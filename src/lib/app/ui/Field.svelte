@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 
 	type Props = {
@@ -10,9 +11,11 @@
 		error?: string;
 		/** Said under the field while there is no error. */
 		note?: string;
-	} & Omit<HTMLInputAttributes, 'value' | 'size'>;
+		/** Shown right under the field. */
+		children?: Snippet;
+	} & Omit<HTMLInputAttributes, 'value' | 'size' | 'children'>;
 
-	let { label, value = $bindable(), size = 'normal', error, note, class: className, ...rest }: Props = $props();
+	let { label, value = $bindable(), size = 'normal', error, note, children, class: className, ...rest }: Props = $props();
 
 	const id = $props.id();
 </script>
@@ -31,6 +34,7 @@
 			{...rest}
 		/>
 	</label>
+	{@render children?.()}
 	{#if error}
 		<p {id} class="leading-[1.45] text-danger">{error}</p>
 	{:else if note}

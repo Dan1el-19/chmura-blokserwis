@@ -51,10 +51,13 @@ it('liczy postęp według rozmiaru i mówi, ile przesłano', async () => {
 	await vi.waitFor(() => expect(sending).toHaveLength(1));
 	expect(api.createUpload.mock.calls[0][0]).toMatchObject({ spaceId: 'main', parentId: 'f1', uploadMode: UploadMode.RUSTFS });
 	expect(transfers.unsafeToClose).toBe(true);
+	// Files already added keep the place chosen before.
+	localStorage.setItem('unisource-cloud:alice:upload-mode', String(UploadMode.R2));
 	sending[0].progress(1, 3);
 	expect(transfers.progress).toBe(24);
 	sending[0].end();
 	await vi.waitFor(() => expect(sending).toHaveLength(2));
+	expect(api.createUpload.mock.calls[1][0].uploadMode).toBe(UploadMode.RUSTFS);
 	expect(transfers.progress).toBe(75);
 	sending[1].end();
 	await vi.waitFor(() => expect(toasts.current?.text).toBe('Przesłano: 2'));
