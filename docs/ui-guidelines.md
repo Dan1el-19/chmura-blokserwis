@@ -22,7 +22,14 @@ Obowiązują dla nowego interfejsu w `src/lib/app`. Decyzje opisuje
 | Pozycja nawigacji | 38 px | 52 px |
 | Tytuł strony | 25 px | 23 px |
 
+Rozmiary pisma podajemy w `rem`, żeby działało powiększenie tekstu w telefonie.
+
+Na telefonie tytuł otwartej strony stoi w górnym pasku. Nazwa „Chmura Blokserwis” jest w menu i na logowaniu. To świadoma różnica względem makiet, tak samo jak większy odstęp nad nagłówkiem grupy niż pod nim.
+
 ## Zachowanie
+
+- Zmianę pliku widać od razu. Po wyrzuceniu do kosza komunikat ma „Cofnij”. O usunięcie do kosza nie pytamy.
+- Każde działanie dostępne przeciąganiem albo skrótem ma też przycisk lub pozycję w menu.
 
 - Cel dotykowy na telefonie ma co najmniej 44 px. Całość działa od 320 px bez przewijania w bok.
 - Długa nazwa jest skracana przed rozszerzeniem.

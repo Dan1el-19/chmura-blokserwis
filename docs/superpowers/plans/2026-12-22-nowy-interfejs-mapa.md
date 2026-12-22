@@ -39,7 +39,7 @@ Backend można robić równolegle z etapami 1 i 2. Musi być wdrożony przed po�
 
 Spis z obecnego kodu. Etap nie kończy się, dopóki jego część nie jest odhaczona w PR.
 
-**Pliki (etap 3)**
+**Pliki (etap 3, gotowe)**
 - foldery: otwieranie, ścieżka, tworzenie, adres `?folder=` do wysłania współpracownikowi
 - sortowanie po nazwie, dacie dodania, dacie zmiany i rozmiarze; filtr typu pliku
 - wyszukiwanie w otwartym folderze, doczytywanie długich list, powrót do miejsca przewinięcia

@@ -62,7 +62,6 @@
 		"bits-ui": "^2.24.3",
 		"pdfjs-dist": "6.5.438",
 		"phosphor-svelte": "^3.1.1",
-		"spark-md5": "3.0.2",
-		"svelte-sonner": "^1.2.3"
+		"spark-md5": "3.0.2"
 	}
 }

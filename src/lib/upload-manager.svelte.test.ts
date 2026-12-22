@@ -1,3 +1,4 @@
+import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { EntryKind, StorageLocation } from './gen/unisourcecfl/catalog/v1/catalog_pb.js';
 import { UploadMode, UploadState } from './gen/unisourcecfl/upload/v1/upload_pb.js';
@@ -7,6 +8,7 @@ const api = vi.hoisted(() => ({
 	listEntries: vi.fn(),
 	createUpload: vi.fn(),
 	completeUpload: vi.fn(),
+	getUpload: vi.fn(),
 	cancelUpload: vi.fn(),
 	uploadToTarget: vi.fn(),
 	hash: vi.fn()
@@ -175,4 +177,23 @@ it('sends nothing more after a reset', async () => {
 	await new Promise((resolve) => setTimeout(resolve, 20));
 	expect(api.completeUpload).not.toHaveBeenCalled();
 	expect(api.createUpload).toHaveBeenCalledTimes(1);
+});
+
+it('asks about a name taken while the file was being sent and keeps the original folder', async () => {
+	const manager = new UploadManager(() => {});
+	const refused = new ConnectError('ALREADY_EXISTS', Code.AlreadyExists);
+	api.completeUpload.mockRejectedValueOnce(refused).mockRejectedValueOnce(refused);
+	api.getUpload.mockResolvedValue({ session: { state: UploadState.OPEN, attemptId: 'attempt-1' } });
+	api.cancelUpload.mockResolvedValue({ session: { state: UploadState.CANCELLED } });
+	await manager.addChecked([named('plan.pdf')], target, 100);
+	const taken = { id: 'p1', name: 'plan.pdf', kind: EntryKind.FILE, revision: 3 };
+	api.listEntries.mockResolvedValue({ entries: [taken], nextPageToken: '' });
+	await expect.poll(() => phases(manager)['plan.pdf']).toBe('conflict');
+
+	await manager.resolveConflict(manager.tasks[0].id, 'keep');
+	await expect.poll(() => api.completeUpload.mock.calls.length).toBe(3);
+	const [first, second] = api.createUpload.mock.calls.map(([request]) => request);
+	expect(second).toMatchObject({ spaceId: first.spaceId, parentId: first.parentId });
+	expect(second.name).not.toBe('plan.pdf');
+	manager.reset();
 });

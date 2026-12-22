@@ -31,13 +31,32 @@ Lists load 50 entries at a time. An entry that moved between pages appears once.
 page fails, the loaded entries stay and only that page is retried. Folder sizes are the
 totals calculated by the backend.
 
+## Changes
+
+`Changes` (`data/changes.svelte.ts`) shows a rename, a move or a move to trash before the
+server answers. The pending change lies over the query data instead of being written into it,
+so a list that was requested earlier cannot bring an old state back, and a failed change
+takes back only itself. After an answer the lists refresh and then the overlay goes away.
+An action on many files goes out in batches of 100. After a lost connection the same request
+is repeated once with the same id, so it never runs twice.
+
+## Uploads
+
+`Transfers` (`data/transfers.svelte.ts`) holds one `UploadManager` for the signed-in person.
+It lives in `Workspace`, above the pages, so uploads go on while the person moves around.
+Signing out stops them and forgets the names. Every file keeps the folder it was added to.
+Taken names are found before anything is sent. Large files go in parts; what was confirmed
+is kept in IndexedDB, and after a reload the person chooses the same file again to finish.
+The browser warns before closing the tab only while bytes are being sent.
+
 ## Addresses
 
 `paths.ts` builds every link: `/` for shared and `/personal` for private files, with
 `?folder=<id>` inside a folder. The address alone decides what is shown, so direct links and
-the Back button need no extra state. `/main` and `/shares` lead to `/` permanently; `/wyceny`
+the Back button need no extra state. Search adds `&szukaj=<text>`. An open preview is kept in
+the history entry (`page.state.podglad`), so Back closes it and leaves the list in place. `/main` and `/shares` lead to `/` permanently; `/wyceny`
 does so temporarily, until stage 6. Whether the folder list in the side panel is collapsed is
-kept in `localStorage`; nothing else is stored in the browser.
+kept in `localStorage`, and so are the sort order and the file kind filter.
 
 ## Verification
 
