@@ -118,7 +118,9 @@ or claim automatic detection of later backend changes.
 
 ## Commands
 
-- `pnpm check` validates Svelte/TypeScript.
+- `pnpm check` validates Svelte/TypeScript with TypeScript 7 (`@typescript/native`).
+  TypeScript 6 stays installed as `typescript` because `typescript-eslint` supports
+  only versions below 6.1.
 - `pnpm lint` checks style and common errors.
 - `pnpm test` runs unit and Chromium component tests. On a fresh machine,
   first run `pnpm exec playwright install chromium`; CI installs Chromium
