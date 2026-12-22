@@ -1,7 +1,14 @@
 import type { Page } from 'playwright/test';
 
 type FakeEntry = Record<string, unknown> & { id: string; parentId?: string };
-type Options = { path?: string; signedIn?: boolean; entries?: object[] };
+type Body = Record<string, string | undefined>;
+type Options = {
+	path?: string;
+	signedIn?: boolean;
+	entries?: object[];
+	/** Milliseconds before the answer to a request. */
+	delay?: (method: string, body: Body) => number;
+};
 
 declare global {
 	interface Window {
@@ -13,9 +20,9 @@ const PAGE_SIZE = 50;
 
 /** Opens the built app with a fake Clerk and a fake API; every name and address here is made up. */
 export async function openApp(page: Page, options: Options = {}): Promise<void> {
-	const { path = '/', signedIn = true, entries = [] } = options;
+	const { path = '/', signedIn = true, entries = [], delay } = options;
 	await fakeClerk(page, signedIn);
-	await fakeApi(page, entries as FakeEntry[]);
+	await fakeApi(page, entries as FakeEntry[], delay);
 	await page.goto(path);
 }
 
@@ -71,7 +78,37 @@ async function fakeClerk(page: Page, signedIn: boolean): Promise<void> {
 	}, signedIn);
 }
 
-async function fakeApi(page: Page, entries: FakeEntry[]): Promise<void> {
+const EXTENSIONS: Record<string, string> = { CATALOG_FILE_TYPE_IMAGE: 'jpg', CATALOG_FILE_TYPE_PDF: 'pdf' };
+const SORT_FIELDS: Record<string, string> = {
+	CATALOG_SORT_BY_CREATED_AT: 'createdAt',
+	CATALOG_SORT_BY_MODIFIED_AT: 'modifiedAt',
+	CATALOG_SORT_BY_SIZE: 'sizeBytes'
+};
+
+/** Folders first, then the requested order, type and page, like the real API. */
+function arrange(entries: FakeEntry[], body: Body): { items: FakeEntry[]; nextPageToken: string } {
+	const extension = EXTENSIONS[body.fileType ?? ''];
+	const field = SORT_FIELDS[body.sortBy ?? ''] ?? 'name';
+	const valueOf = (entry: FakeEntry) =>
+		field === 'sizeBytes' ? Number(entry.sizeBytes) : field === 'name' ? String(entry.name) : Date.parse(new Date(entry[field] as string).toISOString());
+	const sign = body.sortDirection === 'CATALOG_SORT_DIRECTION_DESC' ? -1 : 1;
+	const all = entries
+		.filter((entry) => entry.kind === 1 || !extension || String(entry.name).endsWith(`.${extension}`))
+		.sort((a, b) => {
+			if (a.kind !== b.kind) return Number(a.kind) - Number(b.kind);
+			const [x, y] = [valueOf(a), valueOf(b)];
+			return x === y ? 0 : x > y ? sign : -sign;
+		});
+	const offset = Number(body.pageToken || 0);
+	const next = offset + PAGE_SIZE;
+	return { items: all.slice(offset, next), nextPageToken: all.length > next ? String(next) : '' };
+}
+
+async function fakeApi(page: Page, entries: FakeEntry[], delay: Options['delay']): Promise<void> {
+	const pathOf = (entry: FakeEntry): FakeEntry[] => {
+		const parent = entries.find((item) => item.id === entry.parentId);
+		return parent ? [...pathOf(parent), parent] : [];
+	};
 	await page.route('http://localhost:8787/**', async (route) => {
 		const request = route.request();
 		const headers = {
@@ -85,7 +122,10 @@ async function fakeApi(page: Page, entries: FakeEntry[]): Promise<void> {
 		const body = request.postDataJSON();
 		const reply = (result: object, status = 200) =>
 			route.fulfill({ status, headers, body: JSON.stringify(result) });
-		switch (request.url().split('/').at(-1)) {
+		const method = request.url().split('/').at(-1)!;
+		const wait = delay?.(method, body);
+		if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+		switch (method) {
 			case 'GetMe':
 				return reply({});
 			case 'GetSpaces':
@@ -98,9 +138,18 @@ async function fakeApi(page: Page, entries: FakeEntry[]): Promise<void> {
 				const all = entries.filter(
 					(item) => item.spaceId === body.spaceId && (item.parentId ?? '') === (body.parentId ?? '')
 				);
-				const offset = Number(body.pageToken || 0);
-				const next = offset + PAGE_SIZE;
-				return reply({ entries: all.slice(offset, next), nextPageToken: all.length > next ? String(next) : '' });
+				const { items, nextPageToken } = arrange(all, body);
+				return reply({ entries: items, nextPageToken });
+			}
+			case 'SearchEntries': {
+				const all = entries.filter(
+					(item) =>
+						item.spaceId === body.spaceId &&
+						String(item.name).toLowerCase().includes(body.query.toLowerCase()) &&
+						(!body.parentId || pathOf(item).some((parent) => parent.id === body.parentId))
+				);
+				const { items, nextPageToken } = arrange(all, body);
+				return reply({ results: items.map((entry) => ({ entry, path: pathOf(entry) })), nextPageToken });
 			}
 			default:
 				throw new Error(`Unexpected request ${request.url()}`);

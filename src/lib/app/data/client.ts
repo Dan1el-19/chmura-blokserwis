@@ -18,6 +18,8 @@ export function createAppQueryClient(): QueryClient {
 		defaultOptions: {
 			queries: {
 				staleTime: 30_000,
+				// Long enough for Back to find the list, and with it the scroll position.
+				gcTime: 30 * 60_000,
 				retry: (failures, error) => failures < 2 && !isFinal(error),
 				// Offline requests fail visibly instead of waiting without a message.
 				networkMode: 'always',

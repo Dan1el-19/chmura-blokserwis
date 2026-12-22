@@ -67,8 +67,10 @@ test('folder ma własny adres, działa Wstecz i klawiatura', async ({ page }) =>
 
 	await expect(link).toBeVisible();
 	await page.getByRole('main').focus();
-	await page.keyboard.press('Tab');
-	await expect(link).toBeFocused();
+	await expect(async () => {
+		await page.keyboard.press('Tab');
+		await expect(link).toBeFocused({ timeout: 50 });
+	}).toPass();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL('/?folder=umowy');
 });

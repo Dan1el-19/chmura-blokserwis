@@ -1,17 +1,46 @@
 <script lang="ts">
+	import { CaretDown, CaretUp } from 'phosphor-svelte';
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
+	import type { SortBy } from '../data/catalog.js';
 	import FileRow from './FileRow.svelte';
+	import { groupEntries } from './groups.js';
+	import type { SortChoice } from './sort.svelte.js';
 
-	let { entries, hrefFor }: { entries: Entry[]; hrefFor: (folder: Entry) => string } = $props();
+	type Props = {
+		entries: Entry[];
+		sort: SortChoice;
+		hrefFor: (folder: Entry) => string;
+		/** Where a search result lies; absent in a plain list. */
+		placeOf?: (entry: Entry) => string;
+	};
+	let { entries, sort, hrefFor, placeOf }: Props = $props();
 
-	const now = new Date();
-	const groups = $derived(
-		[
-			{ title: 'Foldery', entries: entries.filter((entry) => entry.kind === EntryKind.FOLDER) },
-			{ title: 'Pliki', entries: entries.filter((entry) => entry.kind !== EntryKind.FOLDER) }
-		].filter((group) => group.entries.length)
-	);
+	const { by, direction } = $derived(sort.value);
+	const added = $derived(by === 'CREATED_AT');
+	// Counted again with every new list, so a page left open overnight moves on to the next day.
+	const now = $derived((void entries, new Date()));
+	const groups = $derived(groupEntries(entries, by, now));
 </script>
+
+{#snippet column(id: SortBy, label: string, end = false)}
+	{const active = $derived(by === id)}
+	<th scope="col" aria-sort={active ? (direction === 'ASC' ? 'ascending' : 'descending') : undefined}>
+		<button
+			type="button"
+			onclick={() => sort.choose(id)}
+			class={['flex h-8 cursor-pointer items-center gap-1.5 font-medium hover:text-ink', end && 'ml-auto']}
+		>
+			{label}
+			{#if active}
+				{#if direction === 'ASC'}
+					<CaretUp size={11} weight="bold" aria-hidden="true" />
+				{:else}
+					<CaretDown size={11} weight="bold" aria-hidden="true" />
+				{/if}
+			{/if}
+		</button>
+	</th>
+{/snippet}
 
 <table
 	class="-mx-2.5 w-[calc(100%+20px)] table-fixed border-separate border-spacing-0 tabular-nums desk:mx-0 desk:w-full"
@@ -23,11 +52,15 @@
 		<col class="w-0 desk:w-[13%]" />
 	</colgroup>
 	<thead class="hidden text-sm text-muted desk:table-header-group">
-		<tr class="[&>*]:h-8 [&>*]:border-b [&>*]:border-line [&>*]:font-medium">
+		<tr class="[&>*]:h-8 [&>*]:border-b [&>*]:border-line [&>*:nth-child(n+3)]:px-2.5">
 			<td></td>
-			<th scope="col" class="text-left">Nazwa</th>
-			<th scope="col" class="px-2.5 text-left">Rozmiar</th>
-			<th scope="col" class="px-2.5 text-right">Zmieniono</th>
+			{@render column('NAME', 'Nazwa')}
+			{@render column('SIZE', 'Rozmiar')}
+			{#if added}
+				{@render column('CREATED_AT', 'Dodano', true)}
+			{:else}
+				{@render column('MODIFIED_AT', 'Zmieniono', true)}
+			{/if}
 		</tr>
 	</thead>
 	{#each groups as group (group.title)}
@@ -42,7 +75,13 @@
 				</th>
 			</tr>
 			{#each group.entries as entry (entry.id)}
-				<FileRow {entry} {now} href={entry.kind === EntryKind.FOLDER ? hrefFor(entry) : undefined} />
+				<FileRow
+					{entry}
+					{now}
+					{added}
+					place={placeOf?.(entry)}
+					href={entry.kind === EntryKind.FOLDER ? hrefFor(entry) : undefined}
+				/>
 			{/each}
 		</tbody>
 	{/each}

@@ -1,17 +1,32 @@
 <script lang="ts">
-	import { List, X } from 'phosphor-svelte';
+	import { List, MagnifyingGlass, X } from 'phosphor-svelte';
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import SearchField from '../files/SearchField.svelte';
 	import Logo from '../ui/Logo.svelte';
 	import NavLinks from './NavLinks.svelte';
 	import SignOut from './SignOut.svelte';
 
 	let { open = $bindable() }: { open: boolean } = $props();
-	let toggle: HTMLButtonElement;
+	let toggle = $state<HTMLButtonElement>();
+	let opener = $state<HTMLButtonElement>();
+	let find = $state(false);
+	const finding = $derived(find || page.url.searchParams.has('szukaj'));
+
+	// Typing changes the address with `goto`; any other navigation leaves the search.
+	afterNavigate(({ type }) => {
+		if (type !== 'goto') find = false;
+	});
+
+	const focusField = (box: HTMLElement) => {
+		if (find) box.querySelector('input')?.focus();
+	};
 
 	const focusFirstLink = (menu: HTMLElement) => menu.querySelector('a')?.focus();
 
 	function close() {
 		open = false;
-		toggle.focus();
+		toggle?.focus();
 	}
 
 	function onkeydown(event: KeyboardEvent) {
@@ -24,8 +39,31 @@
 <svelte:window {onkeydown} />
 
 <header class="sticky top-0 z-30 bg-panel pt-[env(safe-area-inset-top)]">
-	<div class="flex h-[54px] items-center justify-between pr-2 pb-2 pl-5">
-		<Logo />
+	{#if finding && !open}
+		<div class="flex h-[54px] items-center pr-2 pb-2 pl-3" {@attach focusField}>
+			<SearchField
+				phone
+				onclose={() => {
+					find = false;
+					setTimeout(() => opener?.focus());
+				}}
+			/>
+		</div>
+	{:else}
+	<div class="flex h-[54px] items-center pr-2 pb-2 pl-5">
+		<div class="mr-auto"><Logo /></div>
+		<button
+			bind:this={opener}
+			type="button"
+			aria-label="Szukaj"
+			onclick={() => {
+				open = false;
+				find = true;
+			}}
+			class="grid size-11 cursor-pointer place-items-center rounded-[14px] hover:bg-fill"
+		>
+			<MagnifyingGlass size={21} weight="bold" aria-hidden="true" />
+		</button>
 		<button
 			bind:this={toggle}
 			type="button"
@@ -37,6 +75,7 @@
 			{#if open}<X size={21} weight="bold" aria-hidden="true" />{:else}<List size={23} weight="bold" aria-hidden="true" />{/if}
 		</button>
 	</div>
+	{/if}
 	{#if open}
 		<!-- A second way to close; the button above does the same for keyboard and screen reader. -->
 		<div

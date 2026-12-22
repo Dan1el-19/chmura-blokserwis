@@ -1,17 +1,18 @@
 import { Code, ConnectError } from '@connectrpc/connect';
 import { InfiniteQueryObserver, type QueryClient } from '@tanstack/svelte-query';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { entriesOptions, pathOptions, spacesOptions, type EntriesQuery } from './catalog.js';
+import { entriesOptions, pathOptions, searchOptions, spacesOptions, type EntriesQuery } from './catalog.js';
 import { createAppQueryClient } from './client.js';
 import { keys } from './keys.js';
 
-const { listEntries, getEntry, getMe, getSpaces } = vi.hoisted(() => ({
+const { listEntries, searchEntries, getEntry, getMe, getSpaces } = vi.hoisted(() => ({
 	listEntries: vi.fn(),
+	searchEntries: vi.fn(),
 	getEntry: vi.fn(),
 	getMe: vi.fn(),
 	getSpaces: vi.fn()
 }));
-vi.mock('#lib/api.js', () => ({ identity: { getMe }, catalog: { listEntries, getEntry, getSpaces } }));
+vi.mock('#lib/api.js', () => ({ identity: { getMe }, catalog: { listEntries, searchEntries, getEntry, getSpaces } }));
 
 const alice = { userId: 'alice', sessionId: 's1' };
 const query: EntriesQuery = { spaceId: 'main', folderId: '', sortBy: 'MODIFIED_AT', direction: 'DESC' };
@@ -80,4 +81,17 @@ it('ścieżka odróżnia usunięty folder od zerwanego połączenia', async () =
 	const offline = new ConnectError('', Code.Unavailable);
 	getEntry.mockRejectedValueOnce(offline);
 	await expect(client.fetchQuery({ ...pathOptions(alice, 'main', 'x'), retry: false })).rejects.toBe(offline);
+});
+
+it('szukanie obejmuje folder z zapytania, a ten sam tekst gdzie indziej to osobny wynik', async () => {
+	searchEntries.mockResolvedValue({ results: [{ entry: { id: 'a' }, path: [] }], nextPageToken: '' });
+	const top = { ...query, text: 'umowa', fileType: 'PDF' as const };
+	const observer = new InfiniteQueryObserver(client, searchOptions(alice, top));
+	await observer.refetch();
+	expect(observer.getCurrentResult().data).toEqual([{ entry: { id: 'a' }, path: [] }]);
+	expect(searchEntries.mock.calls[0][0]).toMatchObject({ query: 'umowa', fileType: 2 });
+	expect(searchEntries.mock.calls[0][0].parentId).toBeUndefined();
+
+	await client.fetchInfiniteQuery(searchOptions(alice, { ...top, folderId: 'f1' }));
+	expect(searchEntries.mock.calls[1][0]).toMatchObject({ parentId: 'f1' });
 });

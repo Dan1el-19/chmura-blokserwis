@@ -3,12 +3,21 @@
 	import FileIcon from '../ui/FileIcon.svelte';
 	import { formatDay, formatSize, splitName } from './format.js';
 
-	let { entry, href, now }: { entry: Entry; href?: string; now: Date } = $props();
+	type Props = {
+		entry: Entry;
+		href?: string;
+		now: Date;
+		/** Shows when the entry was added instead of when it changed. */
+		added?: boolean;
+		/** The folder that holds a search result. */
+		place?: string;
+	};
+	let { entry, href, now, added = false, place }: Props = $props();
 
 	const folder = $derived(entry.kind === EntryKind.FOLDER);
 	const name = $derived(folder ? { stem: entry.name, ext: '' } : splitName(entry.name));
 	const size = $derived(formatSize(entry.sizeBytes));
-	const changed = $derived(folder ? '' : formatDay(entry.modifiedAt, now));
+	const changed = $derived(added ? formatDay(entry.createdAt, now) : folder ? '' : formatDay(entry.modifiedAt, now));
 </script>
 
 {#snippet label()}
@@ -28,8 +37,11 @@
 			{:else}
 				{@render label()}
 			{/if}
+			{#if place}
+				<span class="ml-3 hidden max-w-[45%] shrink-0 truncate font-normal text-muted desk:inline">{place}</span>
+			{/if}
 		</div>
-		<div class="text-[13px] text-muted desk:hidden">{[size, changed].filter(Boolean).join(', ')}</div>
+		<div class="truncate text-[13px] text-muted desk:hidden">{[place, size, changed].filter(Boolean).join(', ')}</div>
 	</td>
 	<td class="hidden px-2.5 text-muted desk:table-cell">{size}</td>
 	<td class="hidden px-2.5 text-right text-muted desk:table-cell">{changed}</td>
