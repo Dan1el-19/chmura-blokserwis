@@ -52,9 +52,33 @@ it('prowadzi tylko do działających widoków i zaznacza bieżący', async () =>
 	await expect.element(nav.getByRole('link', { name: 'Pliki prywatne' })).toHaveAttribute('aria-current', 'page');
 	expect(nav.getByRole('link').elements().map((link) => [link.textContent!.trim(), link.getAttribute('href')])).toEqual([
 		['Pliki wspólne', '/'],
-		['Pliki prywatne', '/personal']
+		['Pliki prywatne', '/personal'],
+		['Kosz', '/trash']
 	]);
 	expect(nav.getByRole('link', { name: 'Pliki wspólne' }).element().hasAttribute('aria-current')).toBe(false);
+});
+
+it('w koszu i ustawieniach nie zaznacza plików', async () => {
+	fixture.page.url = new URL('http://localhost/trash?pliki=prywatne');
+	const screen = await render(ShellTestShell);
+	await expect.element(screen.getByRole('link', { name: 'Kosz' })).toHaveAttribute('aria-current', 'page');
+	expect(screen.container.querySelectorAll('[aria-current]')).toHaveLength(1);
+	await screen.unmount();
+	fixture.page.url = new URL('http://localhost/settings');
+	const settings = await render(ShellTestShell);
+	await expect.element(settings.getByRole('link', { name: 'Ustawienia' })).toHaveAttribute('aria-current', 'page');
+	expect(settings.container.querySelectorAll('[aria-current]')).toHaveLength(1);
+});
+
+it('na telefonie szuka się tylko w plikach', async () => {
+	await browserPage.viewport(390, 800);
+	const screen = await render(ShellTestShell);
+	await expect.element(screen.getByRole('button', { name: 'Szukaj' })).toBeVisible();
+	await screen.unmount();
+	fixture.page.url = new URL('http://localhost/trash');
+	const trash = await render(ShellTestShell);
+	await expect.element(trash.getByRole('button', { name: 'Otwórz menu' })).toBeVisible();
+	await expect.element(trash.getByRole('button', { name: 'Szukaj' })).not.toBeInTheDocument();
 });
 
 it('pokazuje foldery najwyższego poziomu bieżącej przestrzeni i pamięta zwinięcie', async () => {

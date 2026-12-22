@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { currentView, viewHref } from './paths.js';
+import { currentView, showsFiles, trashHref, trashView, viewHref } from './paths.js';
 
 it('buduje adresy widoków i folderów', () => {
 	expect(viewHref('shared')).toBe('/');
@@ -10,4 +10,11 @@ it('buduje adresy widoków i folderów', () => {
 it('rozpoznaje widok po adresie', () => {
 	expect(currentView('/personal')).toBe('personal');
 	expect(currentView('/')).toBe('shared');
+});
+
+it('kosz ma osobny adres dla plików prywatnych', () => {
+	expect([trashHref('shared'), trashHref('personal')]).toEqual(['/trash', '/trash?pliki=prywatne']);
+	expect(trashView(new URL('http://localhost/trash?pliki=prywatne'))).toBe('personal');
+	expect(trashView(new URL('http://localhost/trash?pliki=cokolwiek'))).toBe('shared');
+	expect(['/', '/personal', '/trash', '/settings'].map(showsFiles)).toEqual([true, true, false, false]);
 });

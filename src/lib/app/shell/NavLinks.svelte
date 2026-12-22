@@ -4,14 +4,15 @@
 	import { getAccount } from '../auth/session.svelte.js';
 	import { spaceIdOf, spacesOptions } from '../data/catalog.js';
 	import { getDrag } from '../files/drag.svelte.js';
-	import { currentView, viewHref, VIEWS, type View } from '../paths.js';
+	import { currentView, showsFiles, TRASH, viewHref, VIEWS, type View } from '../paths.js';
+	import NavItem from './NavItem.svelte';
 
 	let { phone = false }: { phone?: boolean } = $props();
 
 	const drag = getDrag();
 	const account = getAccount();
 	const spaces = createQuery(() => spacesOptions(account));
-	const active = $derived(currentView(page.url.pathname));
+	const active = $derived(showsFiles(page.url.pathname) ? currentView(page.url.pathname) : undefined);
 	const inFolder = $derived(page.url.searchParams.has('folder'));
 </script>
 
@@ -38,19 +39,23 @@
 	{#each VIEWS as { view, label } (view)}
 		{const current = $derived(view === active)}
 		{const spaceId = $derived(spaceIdOf(spaces.data, view))}
-		<a
+		<NavItem
+			{phone}
 			href={viewHref(view)}
-			aria-current={current ? (inFolder ? 'true' : 'page') : undefined}
-			class={[
-				'nav-item',
-				phone && 'nav-item-phone',
-				current && 'font-semibold text-ink [&>svg]:text-folder',
-				current && phone && 'bg-fill',
-				'data-over:bg-selection'
-			]}
-			{@attach drag.onto(spaceId ? { target: { spaceId, folderId: '', label }, path: [] } : undefined)}
+			current={current && (inFolder ? 'true' : 'page')}
+			drop={drag.onto(spaceId ? { target: { spaceId, folderId: '', label }, path: [] } : undefined)}
 		>
 			{@render icon(view)}{label}
-		</a>
+		</NavItem>
 	{/each}
+	<NavItem {phone} href={TRASH} current={page.url.pathname === TRASH && 'page'}>
+		<svg width="22" height="22" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="shrink-0">
+			<g opacity=".45">
+				<rect x="7.2" y="1.9" width="5.6" height="3.6" rx="1.5" />
+				<rect x="2.8" y="3.6" width="14.4" height="2.9" rx="1.45" />
+			</g>
+			<path d="M4.4 7.8h11.2l-.6 7.7a2.7 2.7 0 0 1-2.7 2.5H7.7A2.7 2.7 0 0 1 5 15.5Z" />
+		</svg>
+		Kosz
+	</NavItem>
 </nav>

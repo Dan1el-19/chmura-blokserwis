@@ -22,3 +22,19 @@ export function searchHref(url: Pick<URL, 'pathname' | 'search'>, text: string):
 export function currentView(pathname: string): View {
 	return pathname === PATHS.personal ? 'personal' : 'shared';
 }
+
+export const TRASH = '/trash';
+export const SETTINGS = '/settings';
+
+export function trashHref(view: View): string {
+	return view === 'personal' ? `${TRASH}?pliki=prywatne` : TRASH;
+}
+
+export function trashView(url: { searchParams: Pick<URLSearchParams, 'get'> }): View {
+	return url.searchParams.get('pliki') === 'prywatne' ? 'personal' : 'shared';
+}
+
+/** Whether the address shows a list of files, not the trash or settings. */
+export function showsFiles(pathname: string): boolean {
+	return pathname !== TRASH && pathname !== SETTINGS;
+}
