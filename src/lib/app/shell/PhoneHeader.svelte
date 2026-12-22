@@ -1,13 +1,16 @@
 <script lang="ts">
-	import { List, MagnifyingGlass, X } from 'phosphor-svelte';
+	import { CaretLeft, List, MagnifyingGlass, X } from 'phosphor-svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import SearchField from '../files/SearchField.svelte';
 	import Logo from '../ui/Logo.svelte';
 	import NavLinks from './NavLinks.svelte';
 	import SignOut from './SignOut.svelte';
+	import { getPageTitle } from './title.svelte.js';
 
 	let { open = $bindable() }: { open: boolean } = $props();
+	const pageTitle = getPageTitle();
+	const title = $derived(pageTitle.current);
 	let toggle = $state<HTMLButtonElement>();
 	let opener = $state<HTMLButtonElement>();
 	let find = $state(false);
@@ -40,6 +43,7 @@
 
 <header class="sticky top-0 z-30 bg-panel pt-[env(safe-area-inset-top)]">
 	{#if finding && !open}
+		<h1 class="sr-only">{title?.name}</h1>
 		<div class="flex h-[54px] items-center pr-2 pb-2 pl-3" {@attach focusField}>
 			<SearchField
 				phone
@@ -50,8 +54,26 @@
 			/>
 		</div>
 	{:else}
-	<div class="flex h-[54px] items-center pr-2 pb-2 pl-5">
-		<div class="mr-auto"><Logo /></div>
+	<div class="flex min-h-[54px] items-center pr-2 pb-2 pl-5">
+		{#if title && !open}
+			{#if title.parent}
+				<a
+					href={title.parent.href}
+					aria-label="Wróć do: {title.parent.name}"
+					class="-ml-3.5 grid size-11 shrink-0 place-items-center rounded-[14px] text-muted hover:bg-fill"
+				>
+					<CaretLeft size={18} weight="bold" aria-hidden="true" />
+				</a>
+			{/if}
+			<div class="min-w-0 grow leading-[1.2]">
+				{#if title.parent}<div class="truncate text-[0.8125rem] text-muted">{title.parent.name}</div>{/if}
+				<h1 class="line-clamp-2 min-h-[1.2em] text-[1.1875rem] font-semibold tracking-[-0.01em] wrap-anywhere">
+					{title.name}
+				</h1>
+			</div>
+		{:else}
+			<div class="mr-auto"><Logo /></div>
+		{/if}
 		<button
 			bind:this={opener}
 			type="button"
@@ -60,7 +82,7 @@
 				open = false;
 				find = true;
 			}}
-			class="grid size-11 cursor-pointer place-items-center rounded-[14px] hover:bg-fill"
+			class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[14px] hover:bg-fill"
 		>
 			<MagnifyingGlass size={21} weight="bold" aria-hidden="true" />
 		</button>
@@ -70,7 +92,7 @@
 			aria-label={open ? 'Zamknij menu' : 'Otwórz menu'}
 			aria-expanded={open}
 			onclick={() => (open = !open)}
-			class="grid size-11 cursor-pointer place-items-center rounded-[14px] hover:bg-fill"
+			class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[14px] hover:bg-fill"
 		>
 			{#if open}<X size={21} weight="bold" aria-hidden="true" />{:else}<List size={23} weight="bold" aria-hidden="true" />{/if}
 		</button>

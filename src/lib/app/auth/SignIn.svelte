@@ -47,7 +47,7 @@
 	}
 
 	const focus = (input: HTMLInputElement) => input.focus();
-	const heading = 'text-[25px] leading-[1.2] font-semibold tracking-[-0.015em] desk:text-[26px]';
+	const heading = 'text-[1.5625rem] leading-[1.2] font-semibold tracking-[-0.015em] desk:text-[1.625rem]';
 	const link =
 		'-mx-2 h-11 cursor-pointer rounded-lg px-2 font-medium text-accent hover:underline disabled:cursor-default disabled:opacity-55 dark:text-focus';
 </script>

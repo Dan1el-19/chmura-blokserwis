@@ -1,14 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { MediaQuery } from 'svelte/reactivity';
 	import { afterNavigate } from '$app/navigation';
+	import { desk } from '../ui/desk.js';
 	import PhoneHeader from './PhoneHeader.svelte';
 	import Sidebar from './Sidebar.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
-	// The same width as `--breakpoint-desk` in app.css.
-	const desk = new MediaQuery('min-width: 900px');
 	let menuOpen = $state(false);
 
 	afterNavigate(() => {

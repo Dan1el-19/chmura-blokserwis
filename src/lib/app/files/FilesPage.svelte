@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Code, ConnectError } from '@connectrpc/connect';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
-	import { CaretLeft } from 'phosphor-svelte';
 	import { page } from '$app/state';
 	import { storageErrorMessage } from '#lib/storage-error.js';
 	import { getAccount } from '../auth/session.svelte.js';
@@ -14,10 +13,18 @@
 		spacesOptions
 	} from '../data/catalog.js';
 	import { getChanges } from '../data/changes.svelte.js';
+	import { getPageTitle } from '../shell/title.svelte.js';
 	import { viewHref, type View } from '../paths.js';
 	import Button from '../ui/Button.svelte';
+	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
+	import { download, downloadMessage } from '../data/download.js';
+	import { getToasts } from '../ui/toast.svelte.js';
+	import DetailsDialog from './DetailsDialog.svelte';
 	import FileList from './FileList.svelte';
+	import NameDialog from './NameDialog.svelte';
 	import SearchField from './SearchField.svelte';
+	import { Selection } from './selection.svelte.js';
+	import SelectionBar from './SelectionBar.svelte';
 	import SortMenu from './SortMenu.svelte';
 	import { SortChoice } from './sort.svelte.js';
 
@@ -25,6 +32,7 @@
 
 	const account = getAccount();
 	const changes = getChanges();
+	const toasts = getToasts();
 	const root = $derived(view === 'personal' ? 'Pliki prywatne' : 'Pliki wspólne');
 	const folderId = $derived(page.url.searchParams.get('folder') ?? '');
 	const text = $derived(page.url.searchParams.get('szukaj')?.trim() ?? '');
@@ -55,23 +63,47 @@
 	const entries = $derived(text ? search : listing);
 	const loaded = $derived(text ? search.data?.map((hit) => hit.entry) : listing.data);
 	const rows = $derived(loaded && changes.apply(loaded));
-	const places = $derived(new Map(search.data?.map((hit) => [hit.entry.id, hit.path.at(-1)?.name ?? root])));
+	/** Folders from the top down to the one that holds the entry. */
+	const pathsOfHits = $derived(new Map(search.data?.map((hit) => [hit.entry.id, hit.path])));
+	const pathOf = (entry: Entry) => (text ? pathsOfHits.get(entry.id) : path.data) ?? [];
+
+	// Every folder and every search starts with nothing selected.
+	const selection = $derived.by(() => {
+		void [view, folderId, text];
+		return new Selection(() => rows ?? []);
+	});
+	/** A folder takes its content along, so entries found inside a selected folder are left out. */
+	const chosen = $derived(
+		selection.entries.filter((entry) => !pathOf(entry).some((parent) => selection.has(parent.id)))
+	);
+
+	let dialog = $state.raw<{ kind: 'rename' | 'details'; entry: Entry } | null>(null);
+	const closeDialog = () => (dialog = null);
 
 	const folder = $derived(path.data?.at(-1));
 	const parents = $derived([
 		{ name: root, href: viewHref(view) },
 		...(path.data ?? []).slice(0, -1).map((entry) => ({ name: entry.name, href: viewHref(view, entry.id) }))
 	]);
-	const parent = $derived(parents[parents.length - 1]);
 
 	const missing = $derived(
 		path.error instanceof FolderNotFoundError ||
 			(folderId !== '' && entries.error instanceof ConnectError && entries.error.code === Code.NotFound)
 	);
+	getPageTitle().show(() =>
+		missing ? undefined : folderId ? { name: folder?.name, parent: parents.at(-1) } : { name: root }
+	);
 	/** Without these answers there is nothing to show; a later failure keeps the loaded list. */
 	const blocked = $derived(
 		[spaces, path, entries].filter((query) => query.isError && query.data === undefined)
 	);
+
+	async function downloadChosen() {
+		const target = selection;
+		const result = await download(target.entries);
+		toasts.show(downloadMessage(result));
+		if (!result.failed.length) target.clear();
+	}
 
 	function retry() {
 		for (const query of blocked) void query.refetch();
@@ -114,46 +146,32 @@
 
 {#if missing}
 	<div class="py-9 desk:px-2.5">
-		<h1 class="text-[23px] leading-[1.2] font-semibold tracking-[-0.01em]">Nie znaleziono tego folderu.</h1>
+		<h1 class="text-[1.4375rem] leading-[1.2] font-semibold tracking-[-0.01em]">Nie znaleziono tego folderu.</h1>
 		<p class="mt-2.5 text-muted">
 			Mógł zostać usunięty albo przeniesiony. Przejdź do:
 			<a href={viewHref(view)} class="inline-flex min-h-11 items-center font-medium text-ink underline">{root}</a>
 		</p>
 	</div>
 {:else}
-	<div
-		class={[
-			'flex items-center pt-3.5 pb-1.5 tracking-[-0.01em] desk:mx-0 desk:px-2.5 desk:pt-3 desk:pb-5',
-			folderId && '-mr-2.5 -ml-3.5'
-		]}
-	>
-		{#if folderId}
-			<a
-				href={parent.href}
-				aria-label="Wróć do: {parent.name}"
-				class="grid size-11 shrink-0 place-items-center rounded-[14px] text-muted hover:bg-fill desk:hidden"
-			>
-				<CaretLeft size={18} weight="bold" aria-hidden="true" />
-			</a>
-		{/if}
-		<div
-			class="flex min-h-[46px] min-w-0 flex-col justify-center leading-[1.2] desk:min-h-0 desk:flex-row desk:flex-wrap desk:justify-start desk:gap-x-2.5 desk:text-[25px]"
-		>
+	<!-- On the phone the header shows the title. -->
+	<div class="hidden items-center px-2.5 pt-3 pb-5 text-[1.5625rem] leading-[1.2] tracking-[-0.01em] desk:flex">
+		<div class="flex min-w-0 flex-wrap gap-x-2.5">
 			{#if folderId}
-				<div class="truncate text-[13.5px] leading-[18px] tracking-normal text-muted desk:hidden">{parent.name}</div>
-				<nav aria-label="Ścieżka" class="hidden max-w-full flex-wrap gap-x-2.5 text-muted desk:flex">
+				<nav aria-label="Ścieżka" class="flex max-w-full flex-wrap gap-x-2.5 text-muted">
 					{#each parents as item (item.href)}
 						<a href={item.href} class="max-w-full truncate hover:text-ink">{item.name}</a>
 						<span aria-hidden="true">/</span>
 					{/each}
 				</nav>
 			{/if}
-			<h1 class="min-h-[1.2em] text-[23px] font-semibold wrap-anywhere desk:text-[25px]">
-				{folderId ? folder?.name : root}
-			</h1>
+			<h1 class="min-h-[1.2em] font-semibold wrap-anywhere">{folderId ? folder?.name : root}</h1>
 		</div>
-		{#if spaceId !== undefined}<div class="ml-auto pl-2 desk:-my-2.5"><SortMenu {sort} /></div>{/if}
+		{#if spaceId !== undefined}<div class="-my-2.5 ml-auto pl-2"><SortMenu {sort} /></div>{/if}
 	</div>
+	{#if spaceId !== undefined}
+		<!-- Shares the line with the first heading of the list. -->
+		<div class={['relative z-10 -mr-3 ml-auto w-fit pt-2.5 desk:hidden', rows?.length && '-mb-11']}><SortMenu {sort} /></div>
+	{/if}
 
 	{#if blocked.length}
 		{@render failure(blocked[0].error, retry, blocked.some((query) => query.isFetching))}
@@ -167,7 +185,9 @@
 				entries={rows}
 				{sort}
 				hrefFor={(entry) => viewHref(view, entry.id)}
-				placeOf={text ? (entry) => places.get(entry.id) ?? '' : undefined}
+				{selection}
+				placeOf={text ? (entry) => pathOf(entry).at(-1)?.name ?? root : undefined}
+				onopen={(file) => selection.toggle(file.id)}
 			/>
 		{:else if !entries.hasNextPage}
 			<p class="py-8 text-muted desk:px-2.5">
@@ -190,4 +210,33 @@
 			</div>
 		{/if}
 	{/if}
+{/if}
+
+<SelectionBar
+	{selection}
+	ondownload={downloadChosen}
+	onrename={(entry) => (dialog = { kind: 'rename', entry })}
+	ondetails={(entry) => (dialog = { kind: 'details', entry })}
+	ontrash={() => void changes.trash(chosen)}
+/>
+
+{#if dialog?.kind === 'rename'}
+	{const entry = $derived(dialog.entry)}
+	<NameDialog
+		title="Zmień nazwę"
+		action="Zapisz"
+		name={entry.name}
+		file={entry.kind === EntryKind.FILE}
+		run={(name) => {
+			void changes.rename(entry, name);
+			selection.clear();
+		}}
+		onclose={closeDialog}
+	/>
+{:else if dialog?.kind === 'details'}
+	<DetailsDialog
+		entry={dialog.entry}
+		place={[root, ...pathOf(dialog.entry).map((folder) => folder.name)].join(' / ')}
+		onclose={closeDialog}
+	/>
 {/if}

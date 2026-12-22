@@ -36,7 +36,7 @@
 </script>
 
 <aside
-	class="sticky top-0 flex h-dvh w-[264px] shrink-0 flex-col overflow-y-auto border-r border-line bg-panel px-3 pt-4 pb-3 text-[14.5px]"
+	class="sticky top-0 flex h-dvh w-[264px] shrink-0 flex-col overflow-y-auto border-r border-line bg-panel px-3 pt-4 pb-3 text-[0.90625rem]"
 >
 	<div class="mb-[18px] flex h-10 shrink-0 items-center px-3"><Logo /></div>
 	<NavLinks />
@@ -45,7 +45,7 @@
 			type="button"
 			aria-expanded={open}
 			onclick={toggle}
-			class="nav-item mt-[22px] justify-between text-[13.5px] font-semibold text-ink"
+			class="nav-item mt-[22px] justify-between text-[0.84375rem] font-semibold text-ink"
 		>
 			Foldery
 			{#if open}

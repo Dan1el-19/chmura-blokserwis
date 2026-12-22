@@ -44,7 +44,7 @@
 		<DropdownMenu.Content
 			align="end"
 			{side}
-			sideOffset={6}
+			sideOffset={side === 'top' ? 14 : 6}
 			collisionPadding={8}
 			class="z-50 max-h-(--bits-dropdown-menu-content-available-height) w-[210px] overflow-y-auto rounded-[14px] bg-pop p-1.5 text-ink shadow-pop ring-1 ring-edge backdrop-blur-xl outline-none"
 		>
@@ -54,7 +54,7 @@
 					disabled={item.disabled}
 					onSelect={item.run}
 					class={[
-						'flex h-[46px] cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-base font-medium outline-none desk:text-[15px] select-none data-disabled:cursor-default data-disabled:opacity-50 data-highlighted:bg-fill desk:h-[38px]',
+						'flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-base font-medium outline-none desk:text-[0.9375rem] select-none data-disabled:cursor-default data-disabled:opacity-50 data-highlighted:bg-fill desk:min-h-[38px]',
 						item.danger && 'text-danger'
 					]}
 				>

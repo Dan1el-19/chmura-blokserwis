@@ -1,13 +1,15 @@
 import type { Page } from 'playwright/test';
 
 type FakeEntry = Record<string, unknown> & { id: string; parentId?: string };
-type Body = Record<string, string | undefined>;
+type Body = Record<string, string | undefined> & { items?: { entryId: string; expectedRevision: number }[] };
 type Options = {
 	path?: string;
 	signedIn?: boolean;
 	entries?: object[];
 	/** Milliseconds before the answer to a request. */
 	delay?: (method: string, body: Body) => number;
+	/** Entries that every bulk change refuses, with the error code. */
+	refuse?: Record<string, string>;
 };
 
 declare global {
@@ -20,9 +22,9 @@ const PAGE_SIZE = 50;
 
 /** Opens the built app with a fake Clerk and a fake API; every name and address here is made up. */
 export async function openApp(page: Page, options: Options = {}): Promise<void> {
-	const { path = '/', signedIn = true, entries = [], delay } = options;
+	const { path = '/', signedIn = true, entries = [], delay, refuse = {} } = options;
 	await fakeClerk(page, signedIn);
-	await fakeApi(page, entries as FakeEntry[], delay);
+	await fakeApi(page, entries as FakeEntry[], delay, refuse);
 	await page.goto(path);
 }
 
@@ -104,7 +106,35 @@ function arrange(entries: FakeEntry[], body: Body): { items: FakeEntry[]; nextPa
 	return { items: all.slice(offset, next), nextPageToken: all.length > next ? String(next) : '' };
 }
 
-async function fakeApi(page: Page, entries: FakeEntry[], delay: Options['delay']): Promise<void> {
+async function fakeApi(
+	page: Page,
+	initial: FakeEntry[],
+	delay: Options['delay'],
+	refuse: Record<string, string>
+): Promise<void> {
+	const entries = initial.map((entry) => ({ ...entry }));
+	const trashed = new Set<string>();
+	const taken = (entry: { id?: string; spaceId?: unknown; parentId?: string }, name: string) =>
+		entries.some(
+			(item) =>
+				item.id !== entry.id &&
+				!trashed.has(item.id) &&
+				item.spaceId === entry.spaceId &&
+				(item.parentId ?? '') === (entry.parentId ?? '') &&
+				item.name === name
+		);
+	/** Answers for every item on its own, and checks revisions like the real API. */
+	const bulk = (body: Body, change: (entry: FakeEntry) => void) => ({
+		results: body.items!.map(({ entryId, expectedRevision }) => {
+			const entry = entries.find((item) => item.id === entryId && item.spaceId === body.spaceId);
+			const error =
+				refuse[entryId] ?? (!entry ? 'NOT_FOUND' : entry.revision !== expectedRevision ? 'REVISION_CONFLICT' : '');
+			if (error) return { entryId, success: false, error };
+			change(entry!);
+			entry!.revision = expectedRevision + 1;
+			return { entryId, success: true };
+		})
+	});
 	const pathOf = (entry: FakeEntry): FakeEntry[] => {
 		const parent = entries.find((item) => item.id === entry.parentId);
 		return parent ? [...pathOf(parent), parent] : [];
@@ -117,9 +147,15 @@ async function fakeApi(page: Page, entries: FakeEntry[], delay: Options['delay']
 			'access-control-allow-methods': 'POST, OPTIONS',
 			'content-type': 'application/json'
 		};
+		if (request.url().includes('/pobrane/'))
+			return route.fulfill({
+				headers: { 'content-disposition': 'attachment' },
+				contentType: 'application/octet-stream',
+				body: 'x'
+			});
 		if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
 
-		const body = request.postDataJSON();
+		const body: Body = request.postDataJSON();
 		const reply = (result: object, status = 200) =>
 			route.fulfill({ status, headers, body: JSON.stringify(result) });
 		const method = request.url().split('/').at(-1)!;
@@ -136,7 +172,10 @@ async function fakeApi(page: Page, entries: FakeEntry[], delay: Options['delay']
 			}
 			case 'ListEntries': {
 				const all = entries.filter(
-					(item) => item.spaceId === body.spaceId && (item.parentId ?? '') === (body.parentId ?? '')
+					(item) =>
+						!trashed.has(item.id) &&
+						item.spaceId === body.spaceId &&
+						(item.parentId ?? '') === (body.parentId ?? '')
 				);
 				const { items, nextPageToken } = arrange(all, body);
 				return reply({ entries: items, nextPageToken });
@@ -144,13 +183,39 @@ async function fakeApi(page: Page, entries: FakeEntry[], delay: Options['delay']
 			case 'SearchEntries': {
 				const all = entries.filter(
 					(item) =>
+						!trashed.has(item.id) &&
 						item.spaceId === body.spaceId &&
-						String(item.name).toLowerCase().includes(body.query.toLowerCase()) &&
+						String(item.name).toLowerCase().includes(body.query!.toLowerCase()) &&
 						(!body.parentId || pathOf(item).some((parent) => parent.id === body.parentId))
 				);
 				const { items, nextPageToken } = arrange(all, body);
 				return reply({ results: items.map((entry) => ({ entry, path: pathOf(entry) })), nextPageToken });
 			}
+			case 'RenameEntry': {
+				const entry = entries.find((item) => item.id === body.entryId)!;
+				if (taken(entry, body.name!)) return reply({ code: 'already_exists', message: 'ALREADY_EXISTS' }, 409);
+				Object.assign(entry, { name: body.name, revision: Number(entry.revision) + 1 });
+				return reply({ entry });
+			}
+			case 'CreateFolder': {
+				const { spaceId, parentId, name } = body;
+				if (taken({ spaceId, parentId }, name!)) return reply({ code: 'already_exists', message: 'ALREADY_EXISTS' }, 409);
+				const entry = { ...(folder(name!, { id: `nowy-${name}`, spaceId, parentId, sizeBytes: '0' }) as FakeEntry) };
+				entries.push(entry);
+				return reply({ entry });
+			}
+			case 'BulkMoveEntries':
+				return reply(
+					bulk(body, (entry) =>
+						Object.assign(entry, { parentId: body.parentId, spaceId: body.targetSpaceId ?? entry.spaceId })
+					)
+				);
+			case 'BulkTrashEntries':
+				return reply(bulk(body, (entry) => trashed.add(entry.id)));
+			case 'BulkRestoreEntries':
+				return reply(bulk(body, (entry) => trashed.delete(entry.id)));
+			case 'GetDownload':
+				return reply({ url: `http://localhost:8787/pobrane/${body.entryId}` });
 			default:
 				throw new Error(`Unexpected request ${request.url()}`);
 		}

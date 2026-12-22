@@ -3,17 +3,21 @@
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import type { SortBy } from '../data/catalog.js';
 	import FileRow from './FileRow.svelte';
+	import { desk } from '../ui/desk.js';
 	import { groupEntries } from './groups.js';
+	import type { Selection } from './selection.svelte.js';
 	import type { SortChoice } from './sort.svelte.js';
 
 	type Props = {
 		entries: Entry[];
 		sort: SortChoice;
+		selection: Selection;
 		hrefFor: (folder: Entry) => string;
 		/** Where a search result lies; absent in a plain list. */
 		placeOf?: (entry: Entry) => string;
+		onopen: (file: Entry) => void;
 	};
-	let { entries, sort, hrefFor, placeOf }: Props = $props();
+	let { entries, sort, selection, hrefFor, placeOf, onopen }: Props = $props();
 
 	const { by, direction } = $derived(sort.value);
 	const added = $derived(by === 'CREATED_AT');
@@ -64,12 +68,12 @@
 		</tr>
 	</thead>
 	{#each groups as group (group.title)}
-		<tbody>
+		<tbody class="group/files">
 			<tr>
 				<th
 					colspan="4"
 					scope="rowgroup"
-					class="h-10 px-2.5 text-left desk:h-[50px] desk:border-b desk:border-line desk:pb-[9px] desk:align-bottom"
+					class="h-[50px] px-2.5 pb-1 text-left align-bottom group-first-of-type/files:h-11 group-first-of-type/files:pb-0 group-first-of-type/files:align-middle desk:h-[50px]! desk:border-b desk:border-line desk:pb-[9px]! desk:align-bottom!"
 				>
 					<h2 class="text-sm font-semibold">{group.title}</h2>
 				</th>
@@ -81,6 +85,10 @@
 					{added}
 					place={placeOf?.(entry)}
 					href={entry.kind === EntryKind.FOLDER ? hrefFor(entry) : undefined}
+					selected={selection.has(entry.id)}
+					selecting={!desk.current && selection.count > 0}
+					onselect={(range) => selection.toggle(entry.id, range)}
+					onopen={() => onopen(entry)}
 				/>
 			{/each}
 		</tbody>

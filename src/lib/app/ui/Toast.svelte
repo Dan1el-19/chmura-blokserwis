@@ -19,7 +19,7 @@
 		<div
 			class="pointer-events-auto flex min-w-0 items-center rounded-2xl bg-pop p-1.5 shadow-pop ring-1 ring-edge backdrop-blur-xl"
 		>
-			<span class="min-w-0 px-3.5 py-2 leading-[22px] wrap-anywhere">{notice.text}</span>
+			<span class="min-w-0 px-3.5 py-2 leading-[1.375rem] wrap-anywhere">{notice.text}</span>
 			{#if notice.undo}
 				<button
 					type="button"
@@ -49,6 +49,9 @@
 		.toast {
 			bottom: 26px;
 		}
+	}
+	:global(body:has([data-selection-bar])) .toast {
+		bottom: calc(96px + env(safe-area-inset-bottom));
 	}
 	/* An open window covers the bottom of the page. */
 	:global(body:has([role='dialog'][data-state='open'])) .toast {

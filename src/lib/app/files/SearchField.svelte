@@ -106,7 +106,7 @@
 					<X size={14} weight="bold" aria-hidden="true" />
 				</button>
 			{:else}
-				<kbd class="mr-2 rounded-[5px] px-[5px] font-sans text-xs leading-[18px] inset-ring inset-ring-line" aria-hidden="true">/</kbd>
+				<kbd class="mr-2 rounded-[5px] px-[5px] font-sans text-xs leading-[1.125rem] inset-ring inset-ring-line" aria-hidden="true">/</kbd>
 			{/if}
 		{/if}
 	</label>

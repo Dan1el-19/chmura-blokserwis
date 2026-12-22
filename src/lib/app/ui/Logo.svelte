@@ -1,4 +1,4 @@
-<div class="flex items-center gap-[11px] text-[17px] font-semibold whitespace-nowrap desk:gap-3 desk:text-base">
+<div class="flex items-center gap-[11px] text-[1.0625rem] font-semibold whitespace-nowrap desk:gap-3 desk:text-base">
 	<svg width="28" height="21" viewBox="0 0 32 24" fill="currentColor" aria-hidden="true" class="shrink-0 text-logo">
 		<path
 			fill-rule="evenodd"

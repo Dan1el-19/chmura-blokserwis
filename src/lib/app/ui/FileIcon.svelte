@@ -9,6 +9,12 @@
 		doc: { color: 'text-file-doc', body: PAGE, lines: 'M7 9.6h6.5M7 12.2h6.5M7 14.8h4' },
 		sheet: { color: 'text-file-sheet', body: PAGE, lines: 'M7 9.4h6.5v5.6H7ZM7 12.2h6.5M10.2 9.4V15' },
 		text: { color: 'text-file-text', body: PAGE, lines: 'M7 9.8h6.5M7 12.4h3.6' },
+		archive: {
+			color: 'text-file-text',
+			body: CARD,
+			lines: 'M8.9 5.5H10M10 7.4h1.1M8.9 9.3H10M8.9 11.5h2.2v2.6H8.9Z'
+		},
+		other: { color: 'text-file-text', body: PAGE, lines: '' },
 		dwg: { color: 'text-file-dwg', body: CARD, lines: 'M5 6.8h10v6.4H5ZM9.4 6.8v2.4M9.4 13.2v-1.6M9.4 9.4H7.6' },
 		video: { color: 'text-file-video', body: CARD, lines: '' },
 		image: { color: 'text-file-image', body: CARD, lines: 'm4.6 13.6 3.5-4 2.6 2.8 1.6-1.7 3.1 2.9' }
@@ -22,7 +28,9 @@
 		dwg: 'dwg dxf dwf rvt ifc skp',
 		video: 'mp4 mov avi mkv webm m4v',
 		image: 'jpg jpeg png gif webp avif heic svg bmp tif tiff',
-		text: ''
+		text: 'txt md log xml json',
+		archive: 'zip rar 7z tar gz tgz bz2 xz',
+		other: ''
 	};
 	const KIND_BY_EXTENSION = new Map(
 		(Object.keys(EXTENSIONS) as Kind[]).flatMap((kind) =>
@@ -32,7 +40,7 @@
 
 	function kindOf(name: string): Kind {
 		const dot = name.lastIndexOf('.');
-		return (dot > 0 && KIND_BY_EXTENSION.get(name.slice(dot + 1).toLowerCase())) || 'text';
+		return (dot > 0 && KIND_BY_EXTENSION.get(name.slice(dot + 1).toLowerCase())) || 'other';
 	}
 </script>
 

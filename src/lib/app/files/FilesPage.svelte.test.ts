@@ -69,7 +69,7 @@ it('w podfolderze prowadzi do folderów wyżej', async () => {
 	await expect.element(screen.getByRole('heading', { level: 1, name: 'Aneksy' })).toBeVisible();
 	const hrefs = [...screen.container.querySelectorAll('nav[aria-label="Ścieżka"] a')].map((a) => a.getAttribute('href'));
 	expect(hrefs).toEqual(['/personal', '/personal?folder=f1']);
-	expect(screen.container.querySelector('[aria-label="Wróć do: Umowy"]')!.getAttribute('href')).toBe('/personal?folder=f1');
+	await expect.element(screen.getByRole('link', { name: 'Umowy' })).toHaveAttribute('href', '/personal?folder=f1');
 	expect(fixture.listEntries.mock.calls[0][0]).toMatchObject({ spaceId: 'private', parentId: 'f2' });
 });
 
