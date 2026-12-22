@@ -1,6 +1,6 @@
 # Nowy interfejs Chmury Blokserwis
 
-Status: do akceptacji. Data: 22 grudnia 2026.
+Status: zaakceptowany 22 grudnia 2026.
 
 ## Po co
 
@@ -93,6 +93,7 @@ Nie sprawdzono: Firefoksa, osobnych zestawów testów wycen (`quotes-layout`, `q
 | Brak podglądu DWG (jest w makiecie) | ikona i „Pobierz” |
 | Plik może mieć dziś kilka linków | okno pokazuje najnowszy, a w menu „⋯” jest „Usuń starsze linki”, tylko gdy istnieją |
 | Kosz nie podaje folderu, z którego pochodzi plik | nie pokazujemy go |
+| Wyszukiwanie obejmuje całą przestrzeń, nie jeden folder (makieta mówi „w tym folderze”) | pole nazywa się „Szukaj w plikach wspólnych” lub „prywatnych”, wynik pokazuje folder |
 
 ## Kolejność prac
 
