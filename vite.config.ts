@@ -23,6 +23,17 @@ export default defineConfig({
 		projects: [
 			{
 				extends: './vite.config.ts',
+				// Found late, these make Vite reload the page in the middle of a test.
+				optimizeDeps: {
+					include: [
+						'@bufbuild/protobuf',
+						'@connectrpc/connect',
+						'@connectrpc/connect-web',
+						'@tanstack/svelte-query',
+						'bits-ui',
+						'phosphor-svelte'
+					]
+				},
 				test: {
 					name: 'client',
 					browser: {

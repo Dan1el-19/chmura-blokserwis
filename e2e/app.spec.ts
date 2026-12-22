@@ -1,7 +1,8 @@
 import { expect, test } from 'playwright/test';
+import { openApp } from './support/app.js';
 
 test('główny adres pokazuje nowy interfejs, a stare adresy do niego prowadzą', async ({ page }) => {
-	await page.goto('/');
+	await openApp(page);
 	await expect(page.getByRole('heading', { name: 'Pliki wspólne' })).toBeVisible();
 	const fonts = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--font-mono'));
 	expect(fonts).not.toContain('JetBrains Mono');

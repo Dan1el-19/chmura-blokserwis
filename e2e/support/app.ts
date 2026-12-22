@@ -1,0 +1,119 @@
+import type { Page } from 'playwright/test';
+
+type FakeEntry = Record<string, unknown> & { id: string; parentId?: string };
+type Options = { path?: string; signedIn?: boolean; entries?: object[] };
+
+declare global {
+	interface Window {
+		clerkCalls: { method: string; params: unknown }[];
+	}
+}
+
+const PAGE_SIZE = 50;
+
+/** Opens the built app with a fake Clerk and a fake API; every name and address here is made up. */
+export async function openApp(page: Page, options: Options = {}): Promise<void> {
+	const { path = '/', signedIn = true, entries = [] } = options;
+	await fakeClerk(page, signedIn);
+	await fakeApi(page, entries as FakeEntry[]);
+	await page.goto(path);
+}
+
+/** Accepts the password `dobre-haslo` and the code `123456`; every sign-in is treated as a new device. */
+async function fakeClerk(page: Page, signedIn: boolean): Promise<void> {
+	await page.addInitScript((initiallySignedIn) => {
+		const listeners = new Set<() => void>();
+		const calls: Window['clerkCalls'] = (window.clerkCalls = []);
+		const record = (method: string, params: unknown) => calls.push({ method, params });
+		const fail = (code: string, paramName: string) => Promise.reject({ errors: [{ code, meta: { paramName } }] });
+		const session = { id: 'e2e-session', status: 'active', getToken: async () => 'e2e-token' };
+		const clerk = {
+			user: initiallySignedIn ? { id: 'e2e-user' } : null,
+			session: initiallySignedIn ? session : null,
+			load: async () => {},
+			addListener(listener: () => void) {
+				listeners.add(listener);
+				return () => listeners.delete(listener);
+			},
+			async setActive() {
+				Object.assign(clerk, { user: { id: 'e2e-user' }, session });
+				listeners.forEach((listener) => listener());
+			},
+			async signOut() {
+				Object.assign(clerk, { user: null, session: null });
+				listeners.forEach((listener) => listener());
+			},
+			async handleRedirectCallback(params: unknown) {
+				record('handleRedirectCallback', params);
+			},
+			client: {
+				signIn: {
+					async create(params: { password?: string }) {
+						record('create', params);
+						if (params.password && params.password !== 'dobre-haslo') return fail('form_password_incorrect', 'password');
+						return {
+							status: params.password ? 'needs_client_trust' : 'needs_first_factor',
+							supportedFirstFactors: [{ strategy: 'reset_password_email_code', emailAddressId: 'e1' }],
+							supportedSecondFactors: [{ strategy: 'email_code', emailAddressId: 'e1' }]
+						};
+					},
+					prepareFirstFactor: async () => {},
+					prepareSecondFactor: async () => {},
+					attemptFirstFactor: async () => ({ status: 'complete', createdSessionId: 'e2e-session' }),
+					attemptSecondFactor: async ({ code }: { code: string }) =>
+						code === '123456'
+							? { status: 'complete', createdSessionId: 'e2e-session' }
+							: fail('form_code_incorrect', 'code')
+				}
+			}
+		};
+		Object.assign(window, { Clerk: clerk });
+	}, signedIn);
+}
+
+async function fakeApi(page: Page, entries: FakeEntry[]): Promise<void> {
+	await page.route('http://localhost:8787/**', async (route) => {
+		const request = route.request();
+		const headers = {
+			'access-control-allow-origin': '*',
+			'access-control-allow-headers': '*',
+			'access-control-allow-methods': 'POST, OPTIONS',
+			'content-type': 'application/json'
+		};
+		if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+
+		const body = request.postDataJSON();
+		const reply = (result: object, status = 200) =>
+			route.fulfill({ status, headers, body: JSON.stringify(result) });
+		switch (request.url().split('/').at(-1)) {
+			case 'GetMe':
+				return reply({});
+			case 'GetSpaces':
+				return reply({ spaces: [{ id: 'personal', kind: 2 }, { id: 'main', kind: 1 }] });
+			case 'GetEntry': {
+				const entry = entries.find((item) => item.id === body.entryId && item.spaceId === body.spaceId);
+				return entry ? reply({ entry }) : reply({ code: 'not_found', message: 'NOT_FOUND' }, 404);
+			}
+			case 'ListEntries': {
+				const all = entries.filter(
+					(item) => item.spaceId === body.spaceId && (item.parentId ?? '') === (body.parentId ?? '')
+				);
+				const offset = Number(body.pageToken || 0);
+				const next = offset + PAGE_SIZE;
+				return reply({ entries: all.slice(offset, next), nextPageToken: all.length > next ? String(next) : '' });
+			}
+			default:
+				throw new Error(`Unexpected request ${request.url()}`);
+		}
+	});
+}
+
+const base = { spaceId: 'main', revision: 1, createdAt: '2026-11-02T09:00:00Z', modifiedAt: '2026-12-02T09:00:00Z' };
+
+export function folder(name: string, fields: object = {}): object {
+	return { ...base, id: name, name, kind: 1, sizeBytes: '55000000', ...fields };
+}
+
+export function file(name: string, fields: object = {}): object {
+	return { ...base, id: name, name, kind: 2, sizeBytes: '5400000', storageLocation: 1, ...fields };
+}
