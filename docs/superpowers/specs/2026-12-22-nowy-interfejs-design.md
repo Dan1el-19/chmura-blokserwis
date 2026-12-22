@@ -1,6 +1,6 @@
 # Nowy interfejs Chmury Blokserwis
 
-Status: zaakceptowany 22 grudnia 2026. Tego samego dnia zmieniony po ustaleniach właściciela: strona może nie działać do końca prac, logowanie powstaje od nowa, backend dostaje dwie zmiany. Wygląd logowania czeka na akceptację.
+Status: zaakceptowany 22 grudnia 2026. Tego samego dnia zmieniony po ustaleniach właściciela: strona może nie działać do końca prac, logowanie powstaje od nowa, backend dostaje dwie zmiany. Wygląd logowania zaakceptowany.
 
 Wykonuje osobny projekt Claude. Zaczyna od [mapy prac](../plans/2026-12-22-nowy-interfejs-mapa.md).
 
