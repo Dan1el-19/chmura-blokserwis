@@ -81,7 +81,8 @@ export default defineConfig({
 		reuseExistingServer: !process.env.CI,
 		env: {
 			PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.PUBLIC_CLERK_PUBLISHABLE_KEY ?? 'pk_test_b3JnYW5pYy1nb3NoYXdrLTg2LmNsZXJrLmFjY291bnRzLmRldiQ',
-			PUBLIC_CLOUD_API_URL: process.env.PUBLIC_CLOUD_API_URL ?? 'http://localhost:8787'
+			PUBLIC_CLOUD_API_URL: process.env.PUBLIC_CLOUD_API_URL ?? 'http://localhost:8787',
+			PUBLIC_QUOTES_API_URL: process.env.PUBLIC_QUOTES_API_URL ?? ''
 		}
 	}
 });

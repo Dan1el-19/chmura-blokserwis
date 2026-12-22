@@ -79,7 +79,7 @@ it('keeps typed values after a concurrent save conflict', async () => {
 	const view = await render(QuoteEditor, { id: 'quote-1' });
 	await view.getByLabelText('Tytuł').fill('Moja lokalna zmiana');
 	await view.getByRole('button', { name: 'Zapisz szkic' }).first().click();
-	await expect.element(view.getByRole('alert')).toHaveTextContent('Twoje zmiany pozostają w formularzu');
+	await expect.element(view.getByRole('alert')).toMatchTextContent('Twoje zmiany pozostają w formularzu');
 	await expect.element(view.getByText('Nie udało się zapisać', { exact: true }).last()).toBeVisible();
 	await expect.element(view.getByLabelText('Tytuł')).toHaveValue('Moja lokalna zmiana');
 	expect(api.saveDraft).toHaveBeenCalledWith(expect.objectContaining({
@@ -104,7 +104,7 @@ it('does not report publication when the service returns no quote', async () => 
 	api.approveQuote.mockResolvedValue({});
 	const view = await render(QuoteEditor, { id: 'quote-1' });
 	await view.getByRole('button', { name: 'Zatwierdź wycenę' }).first().click();
-	await expect.element(view.getByRole('alert')).toHaveTextContent('Nie otrzymano potwierdzenia zatwierdzenia wyceny.');
+	await expect.element(view.getByRole('alert')).toMatchTextContent('Nie otrzymano potwierdzenia zatwierdzenia wyceny.');
 	await expect.element(view.getByText('Opublikowano rewizję.', { exact: true })).not.toBeInTheDocument();
 });
 
@@ -531,7 +531,7 @@ it('explains missing required document data on the details screen',async()=>{
  const onstagechange=vi.fn();
  const view=await render(QuoteEditor,{id:'quote-1',wizardMode:{stage:'details',editing:false,onstagechange,onstatechange:vi.fn()}});
  await view.getByRole('button',{name:'Kontynuuj bez AI'}).click();
- await expect.element(view.getByRole('alert')).toHaveTextContent('Uzupełnij nazwę wyceny, klienta i datę.');
+ await expect.element(view.getByRole('alert')).toMatchTextContent('Uzupełnij nazwę wyceny, klienta i datę.');
  await expect.element(view.getByLabelText('Klient')).toHaveAttribute('aria-invalid','true');
  expect(api.generateQuoteText).not.toHaveBeenCalled();
  expect(onstagechange).not.toHaveBeenCalled();

@@ -26,6 +26,8 @@ export default defineConfig({
 					browser: {
 						enabled: true,
 						provider: playwright(),
+						// Vitest 5 matches names exactly by default; these tests query by partial names.
+						locators: { exact: false },
 						instances: [{ browser: 'chromium', headless: true }]
 					},
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],

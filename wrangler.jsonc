@@ -5,7 +5,6 @@
 	"compatibility_flags": [
 		"nodejs_als"
 	],
-	"main": ".svelte-kit/cloudflare/_worker.js",
 	"assets": {
 		"binding": "ASSETS",
 		"directory": ".svelte-kit/cloudflare"
@@ -21,6 +20,8 @@
 		"PUBLIC_QUOTES_API_URL": "https://api.unisource.pl",
 		"PUBLIC_CLOUD_API_URL": "https://api.blokserwis.pl"
 	},
+	// Lets `.env` and the shell override the vars above in local builds, and nothing else.
+	"secrets": { "required": [] },
 	"previews": {
 		"vars": {
 			"PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_b3JnYW5pYy1nb3NoYXdrLTg2LmNsZXJrLmFjY291bnRzLmRldiQ",
