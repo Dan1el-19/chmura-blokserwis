@@ -40,6 +40,21 @@ takes back only itself. After an answer the lists refresh and then the overlay g
 An action on many files goes out in batches of 100. After a lost connection the same request
 is repeated once with the same id, so it never runs twice.
 
+Restoring from the trash goes out as one request. What it refuses is sent again one by one,
+because only that request brings back an entry whose folder is gone. An entry whose name is
+taken comes back to the page, which asks what to do. Deleting for good shows nothing before
+the server answers.
+
+## Links
+
+`sharesOptions` (`data/shares.ts`) loads every link of a space, and the file list matches them
+to entries. If that fails, the files still work. `ShareActions` keeps the id and the address
+of an attempt with an unknown result, so trying again cannot make a second link. A new address
+is made of the file name and 8 random characters. Only changed fields are sent. When the server
+refuses a change, the window loads the link again: a new revision means someone else changed
+it, the same one means the link has ended and only a new one helps. The page for clients,
+`/s/...`, comes back in stage 5.
+
 ## Uploads
 
 `Transfers` (`data/transfers.svelte.ts`) holds one `UploadManager` for the signed-in person.
@@ -48,11 +63,20 @@ Signing out stops them and forgets the names. Every file keeps the folder it was
 Taken names are found before anything is sent. Large files go in parts; what was confirmed
 is kept in IndexedDB, and after a reload the person chooses the same file again to finish.
 The browser warns before closing the tab only while bytes are being sent.
+The place chosen in the settings (`data/upload-mode.ts`) is read when files are added, and
+files already added keep theirs.
+
+## Settings
+
+Limits are saved against the version the person was looking at. If someone saved a newer one,
+the form shows it and sends nothing again. Unsaved values live in `LimitsDraft` in `Workspace`
+until the app closes.
 
 ## Addresses
 
 `paths.ts` builds every link: `/` for shared and `/personal` for private files, with
-`?folder=<id>` inside a folder. The address alone decides what is shown, so direct links and
+`?folder=<id>` inside a folder, `/trash` with `?pliki=prywatne` for private files, and
+`/settings`. The address alone decides what is shown, so direct links and
 the Back button need no extra state. Search adds `&szukaj=<text>`. An open preview is kept in
 the history entry (`page.state.podglad`), so Back closes it and leaves the list in place. `/main` and `/shares` lead to `/` permanently; `/wyceny`
 does so temporarily, until stage 6. Whether the folder list in the side panel is collapsed is

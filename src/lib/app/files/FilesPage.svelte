@@ -3,7 +3,6 @@
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { storageErrorMessage } from '#lib/storage-error.js';
 	import { getAccount } from '../auth/session.svelte.js';
 	import {
 		entriesOptions,
@@ -13,16 +12,18 @@
 		spaceIdOf,
 		spacesOptions
 	} from '../data/catalog.js';
+	import { sharesOptions } from '../data/shares.js';
 	import { getChanges } from '../data/changes.svelte.js';
 	import { getPageTitle } from '../shell/title.svelte.js';
 	import { desk } from '../ui/desk.js';
-	import { loadAhead } from '../ui/load-ahead.js';
 	import { viewHref, VIEWS, type View } from '../paths.js';
-	import Button from '../ui/Button.svelte';
+	import Failure from '../ui/Failure.svelte';
+	import ListEnd from '../ui/ListEnd.svelte';
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import { download, downloadMessage } from '../data/download.js';
 	import { getToasts } from '../ui/toast.svelte.js';
 	import { createAttachmentKey } from 'svelte/attachments';
+	import ShareDialog from '../share/ShareDialog.svelte';
 	import AddMenu from './AddMenu.svelte';
 	import DetailsDialog from './DetailsDialog.svelte';
 	import { getDrag, hasFiles, type DropPlace } from './drag.svelte.js';
@@ -72,6 +73,8 @@
 	const entries = $derived(text ? search : listing);
 	const loaded = $derived(text ? search.data?.map((hit) => hit.entry) : listing.data);
 	const rows = $derived(loaded && changes.apply(loaded));
+	/** The files work also without the links. */
+	const shares = createQuery(() => ({ ...sharesOptions(account, spaceId ?? ''), enabled: spaceId !== undefined }));
 	/** Folders from the top down to the one that holds the entry. */
 	const pathsOfHits = $derived(new Map(search.data?.map((hit) => [hit.entry.id, hit.path])));
 	const pathOf = (entry: Entry) => (text ? pathsOfHits.get(entry.id) : path.data) ?? [];
@@ -86,7 +89,7 @@
 		selection.entries.filter((entry) => !pathOf(entry).some((parent) => selection.has(parent.id)))
 	);
 
-	let dialog = $state.raw<{ kind: 'rename' | 'details'; entry: Entry } | { kind: 'move'; entries: Entry[] } | null>(null);
+	let dialog = $state.raw<{ kind: 'rename' | 'details' | 'share'; entry: Entry } | { kind: 'move'; entries: Entry[] } | null>(null);
 	const closeDialog = () => (dialog = null);
 
 	/** The last folder of the path as a target for dropped files; an empty path means the whole space. */
@@ -198,26 +201,11 @@
 	function retry() {
 		for (const query of blocked) void query.refetch();
 	}
-
-	function loadNext() {
-		if (!entries.isFetching) void entries.fetchNextPage();
-	}
-
-	function retryRest() {
-		void (entries.isFetchNextPageError ? entries.fetchNextPage() : entries.refetch());
-	}
 </script>
 
 <svelte:head>
 	<title>{folder?.name ?? root} | Chmura Blokserwis</title>
 </svelte:head>
-
-{#snippet failure(error: unknown, again: () => void, busy: boolean)}
-	<div role="alert" class="flex flex-col items-start gap-3 py-8 desk:px-2.5">
-		<p class="wrap-anywhere text-danger">{storageErrorMessage(error)}</p>
-		<Button disabled={busy} onclick={again}>Spróbuj ponownie</Button>
-	</div>
-{/snippet}
 
 <svelte:document {ondragover} {ondragleave} {ondrop} />
 
@@ -256,7 +244,7 @@
 	{/if}
 
 	{#if blocked.length}
-		{@render failure(blocked[0].error, retry, blocked.some((query) => query.isFetching))}
+		<Failure error={blocked[0].error} {retry} busy={blocked.some((query) => query.isFetching)} />
 	{:else if spaces.data && spaceId === undefined}
 		<p class="py-8 text-muted desk:px-2.5">To konto nie ma dostępu do tych plików.</p>
 	{:else if !rows}
@@ -270,6 +258,8 @@
 				{selection}
 				placeOf={text ? (entry) => pathOf(entry).at(-1)?.name ?? root : undefined}
 				{dragOf}
+				linkOf={(entry) => shares.data?.get(entry.id)?.[0]}
+				onshare={(entry) => (dialog = { kind: 'share', entry })}
 				onopen={(file) => openPreview(file.id)}
 			/>
 		{:else if !entries.hasNextPage}
@@ -283,15 +273,7 @@
 				{/if}
 			</p>
 		{/if}
-		{#if entries.isError}
-			{@render failure(entries.error, retryRest, entries.isFetching)}
-		{:else if entries.hasNextPage}
-			<div class="flex justify-center py-6" {@attach loadAhead(rows.length, loadNext)}>
-				<Button disabled={entries.isFetchingNextPage} onclick={() => entries.fetchNextPage()}>
-					{entries.isFetchingNextPage ? 'Wczytuję' : 'Pokaż więcej'}
-				</Button>
-			</div>
-		{/if}
+		<ListEnd query={entries} count={rows.length} />
 	{/if}
 {/if}
 
@@ -308,6 +290,7 @@
 <SelectionBar
 	{selection}
 	ondownload={downloadChosen}
+	onshare={(entry) => (dialog = { kind: 'share', entry })}
 	onrename={(entry) => (dialog = { kind: 'rename', entry })}
 	onmove={() => (dialog = { kind: 'move', entries: chosen })}
 	ondetails={(entry) => (dialog = { kind: 'details', entry })}
@@ -320,6 +303,7 @@
 		id={previewed.id}
 		actions={actionsOf}
 		ondownload={(file) => void save([file])}
+		onshare={(file) => (dialog = { kind: 'share', entry: file })}
 		onmove={openPreview}
 		onclose={closePreview}
 	/>
@@ -350,6 +334,8 @@
 		}}
 		onclose={closeDialog}
 	/>
+{:else if dialog?.kind === 'share'}
+	<ShareDialog entry={dialog.entry} onclose={closeDialog} />
 {:else if dialog?.kind === 'details'}
 	<DetailsDialog
 		entry={dialog.entry}

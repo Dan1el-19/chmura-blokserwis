@@ -10,7 +10,7 @@ Każdy etap to osobny pull request. Gotowe są szczegółowe plany etapów 1 i 2
 | [2. Fundament](2026-12-22-nowy-interfejs-etap-2.md) | usunięty stary interfejs; logowanie, panel, menu na telefonie, lista plików do odczytu | da się zalogować i przejść po folderach | konto testowe, sprawdzenie logowania na produkcji |
 | Backend (`UniSourceCFL`: `docs/plans/2026-12-22-search-folder-trash-origin.md`) | szukanie w folderze, pochodzenie elementu w koszu | wdrożone na produkcji | połączenie PR w `UniSourceCFL` |
 | [3. Pliki](2026-12-22-nowy-interfejs-etap-3.md) | wszystkie działania na plikach | część „Pliki” niżej odhaczona | dzień próby |
-| 4. Udostępnij, kosz, ustawienia | okno linku, kosz, jedna strona ustawień | część „Linki, kosz, ustawienia” odhaczona | obejrzenie |
+| [4. Udostępnij, kosz, ustawienia](2026-12-22-nowy-interfejs-etap-4.md) | okno linku, kosz, jedna strona ustawień | część „Linki, kosz, ustawienia” odhaczona | obejrzenie |
 | 5. Strona klienta | `/s/...` w nowym wyglądzie, remote functions | stare linki, hasła i pobieranie działają | otwarcie prawdziwego linku na telefonie |
 | 6. Wyceny | nowy wygląd na obecnym działaniu | testy wycen przechodzą na nowych ekranach | przejście jednej wyceny |
 
@@ -49,8 +49,8 @@ Spis z obecnego kodu. Etap nie kończy się, dopóki jego część nie jest odha
 - przesyłanie wyborem i przeciąganiem, konflikt nazw (zachowaj oba, zastąp, pomiń), wstrzymanie, wznowienie, anulowanie, wznowienie po zamknięciu karty, ostrzeżenie przy zamykaniu karty w trakcie
 - szczegóły pliku, w tym miejsce przechowywania
 
-**Linki, kosz, ustawienia (etap 4)**
-- link: własny adres, etykieta, hasło, limit pobrań, termin, wstrzymanie, unieważnienie, usunięcie, kopiowanie linku i bezpośredniego adresu pobierania
+**Linki, kosz, ustawienia (etap 4, gotowe; bez etykiet i unieważniania, zgodnie z planem etapu)**
+- link: własny adres, hasło, limit pobrań, termin, wstrzymanie, usunięcie, kopiowanie linku i bezpośredniego adresu pobierania
 - kosz plików wspólnych i prywatnych z folderem, z którego pochodzi element; przywracanie z konfliktem nazwy, trwałe usuwanie, działania zbiorcze
 - domyślne miejsce przechowywania; limity magazynu dla administratora
 

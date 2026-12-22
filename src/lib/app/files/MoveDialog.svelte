@@ -10,6 +10,7 @@
 	import Button from '../ui/Button.svelte';
 	import Dialog from '../ui/Dialog.svelte';
 	import FileIcon from '../ui/FileIcon.svelte';
+	import Segments from '../ui/Segments.svelte';
 	import { loadAhead } from '../ui/load-ahead.js';
 	import { alreadyIn } from './drag.svelte.js';
 
@@ -52,22 +53,13 @@
 <Dialog bind:open={() => true, (open) => open || onclose()} title="Przenieś">
 	<div class="flex min-h-0 flex-col gap-3">
 		{#if available.length > 1}
-			<div role="radiogroup" aria-label="Miejsce" class="flex rounded-[14px] bg-fill p-1">
-				{#each available as item (item.view)}
-					<label
-						class="grid min-h-10 grow cursor-pointer place-items-center rounded-[10px] px-2 text-center font-medium text-muted has-checked:bg-canvas has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-focus"
-					>
-						<input
-							type="radio"
-							name="miejsce"
-							class="sr-only"
-							checked={item.view === place.view}
-							onchange={() => (place = { view: item.view, path: [] })}
-						/>
-						{item.label}
-					</label>
-				{/each}
-			</div>
+			<Segments
+				wide
+				label="Miejsce"
+				options={available.map((item) => ({ value: item.view, label: item.label }))}
+				value={place.view}
+				onchange={(view) => (place = { view, path: [] })}
+			/>
 		{/if}
 		<div class="flex min-h-11 items-center gap-1 font-semibold">
 			{#if folder}

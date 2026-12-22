@@ -6,6 +6,8 @@ export type Title = { name: string | undefined; parent?: { name: string; href: s
 /** What the open page is called; on the phone the header shows it. */
 export class PageTitle {
 	#source = $state.raw<(() => Title | undefined) | null>(null);
+	/** Not reactive: while an old page goes away, state still reads as it was before the new page came. */
+	#owner: symbol | undefined;
 
 	get current(): Title | undefined {
 		return this.#source?.();
@@ -14,9 +16,11 @@ export class PageTitle {
 	/** Call while the page component is created; the title goes away with the page. */
 	show(source: () => Title | undefined): void {
 		$effect.pre(() => {
+			const owner = Symbol();
+			this.#owner = owner;
 			this.#source = source;
 			return () => {
-				if (this.#source === source) this.#source = null;
+				if (this.#owner === owner) this.#source = null;
 			};
 		});
 	}

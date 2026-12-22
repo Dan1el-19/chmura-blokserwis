@@ -1,11 +1,9 @@
 import { SvelteSet } from 'svelte/reactivity';
 import type { Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
-
-const plural = new Intl.PluralRules('pl');
-const FORMS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'zaznaczony', few: 'zaznaczone' };
+import { counted } from '../ui/plural.js';
 
 export function countLabel(count: number): string {
-	return `${count} ${FORMS[plural.select(count)] ?? 'zaznaczonych'}`;
+	return counted(count, 'zaznaczony', 'zaznaczone', 'zaznaczonych');
 }
 
 /** What is selected on one list; an entry that leaves the list leaves the selection too. */

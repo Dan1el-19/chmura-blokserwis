@@ -9,9 +9,13 @@ export const keys = {
 	all,
 	spaces: (account: Account) => [...all(account), 'spaces'] as const,
 	limits: (account: Account) => [...all(account), 'limits'] as const,
-	/** Every list of files, search results included. */
+	storageSettings: (account: Account) => [...all(account), 'storage-settings'] as const,
+	allShares: (account: Account) => [...all(account), 'shares'] as const,
+	shares: (account: Account, spaceId: string) => [...all(account), 'shares', spaceId] as const,
+	/** Every list of files, search results and the trash included. */
 	lists,
 	entries: (account: Account, query: EntriesQuery) => [...lists(account), 'entries', query] as const,
+	trash: (account: Account, spaceId: string) => [...lists(account), 'trash', spaceId] as const,
 	search: (account: Account, query: SearchQuery) => [...lists(account), 'search', query] as const,
 	paths: (account: Account) => [...all(account), 'path'] as const,
 	path: (account: Account, spaceId: string, folderId: string) =>

@@ -2,9 +2,11 @@
 	import { CaretLeft, List, MagnifyingGlass, X } from 'phosphor-svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { showsFiles } from '../paths.js';
 	import SearchField from '../files/SearchField.svelte';
 	import Logo from '../ui/Logo.svelte';
 	import NavLinks from './NavLinks.svelte';
+	import SettingsLink from './SettingsLink.svelte';
 	import SignOut from './SignOut.svelte';
 	import { getPageTitle } from './title.svelte.js';
 
@@ -14,7 +16,8 @@
 	let toggle = $state<HTMLButtonElement>();
 	let opener = $state<HTMLButtonElement>();
 	let find = $state(false);
-	const finding = $derived(find || page.url.searchParams.has('szukaj'));
+	const searchable = $derived(showsFiles(page.url.pathname));
+	const finding = $derived(searchable && (find || page.url.searchParams.has('szukaj')));
 
 	// Typing changes the address with `goto`; any other navigation leaves the search.
 	afterNavigate(({ type }) => {
@@ -74,18 +77,20 @@
 		{:else}
 			<div class="mr-auto"><Logo /></div>
 		{/if}
-		<button
-			bind:this={opener}
-			type="button"
-			aria-label="Szukaj"
-			onclick={() => {
-				open = false;
-				find = true;
-			}}
-			class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[14px] hover:bg-fill"
-		>
-			<MagnifyingGlass size={21} weight="bold" aria-hidden="true" />
-		</button>
+		{#if searchable}
+			<button
+				bind:this={opener}
+				type="button"
+				aria-label="Szukaj"
+				onclick={() => {
+					open = false;
+					find = true;
+				}}
+				class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[14px] hover:bg-fill"
+			>
+				<MagnifyingGlass size={21} weight="bold" aria-hidden="true" />
+			</button>
+		{/if}
 		<button
 			bind:this={toggle}
 			type="button"
@@ -108,6 +113,7 @@
 		<div class="menu absolute inset-x-0 top-full rounded-b-[28px] bg-panel px-3 pt-1.5 pb-3.5 shadow-pop" {@attach focusFirstLink}>
 			<NavLinks phone />
 			<div class="mx-4 my-2 h-px bg-line"></div>
+			<SettingsLink phone />
 			<SignOut phone />
 		</div>
 	{:else}

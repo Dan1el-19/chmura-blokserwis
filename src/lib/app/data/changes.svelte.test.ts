@@ -6,6 +6,7 @@ import { Toasts } from '../ui/toast.svelte.js';
 import { entriesOptions, searchOptions, type EntriesQuery } from './catalog.js';
 import { Changes } from './changes.svelte.js';
 import { createAppQueryClient } from './client.js';
+import { keys } from './keys.js';
 
 const api = vi.hoisted(() => ({
 	catalog: {
@@ -13,9 +14,10 @@ const api = vi.hoisted(() => ({
 		searchEntries: vi.fn(),
 		renameEntry: vi.fn(),
 		bulkMoveEntries: vi.fn(),
-		createFolder: vi.fn()
+		createFolder: vi.fn(),
+		getEntry: vi.fn()
 	},
-	trash: { bulkTrashEntries: vi.fn(), bulkRestoreEntries: vi.fn() }
+	trash: { bulkTrashEntries: vi.fn(), bulkRestoreEntries: vi.fn(), restoreEntry: vi.fn(), bulkDeletePermanently: vi.fn() }
 }));
 vi.mock('#lib/api.js', () => ({ identity: {}, ...api }));
 
@@ -61,7 +63,7 @@ it('„Cofnij” przywraca z numerem wersji po wyrzuceniu', async () => {
 	await changes.trash([file('a', 4)]);
 	expect(toasts.current?.text).toBe('W koszu: 1');
 	toasts.current?.undo?.();
-	await vi.waitFor(() => expect(toasts.current?.text).toBe('Przywrócono: 1'));
+	await vi.waitFor(() => expect(toasts.current?.text).toBe('Przywrócono'));
 	expect(api.trash.bulkRestoreEntries.mock.lastCall?.[0].items).toMatchObject([{ entryId: 'a', expectedRevision: 5 }]);
 });
 
@@ -157,4 +159,81 @@ it('nowy folder oddaje błąd oknu, a po sukcesie odświeża listy', async () =>
 	expect(api.catalog.createFolder.mock.lastCall?.[0]).toMatchObject({ parentId: 'f0', requestId: 'r2' });
 	expect(refresh).toHaveBeenCalled();
 	expect(toasts.current?.text).toBe('Utworzono: Umowy');
+});
+
+const space = (id: string, kind: number) => ({ id, kind });
+const taken = () => new ConnectError('ALREADY_EXISTS', Code.AlreadyExists);
+
+it('odrzucone zbiorczo przywraca pojedynczo, a zajęte nazwy oddaje do decyzji', async () => {
+	client.setQueryData(keys.spaces(alice), [space('main', 1)]);
+	const [a, b, c] = [file('a'), { ...file('b'), parentId: 'usuniety' } as Entry, file('c.pdf')];
+	const occupant = file('C.pdf', 7);
+	api.trash.bulkRestoreEntries.mockImplementation(answer({ b: 'REVISION_CONFLICT', 'c.pdf': 'ALREADY_EXISTS' }));
+	api.trash.restoreEntry.mockImplementation(async ({ entryId }) => {
+		if (entryId === 'c.pdf') throw taken();
+		return { entry: { ...file('b', 2), parentId: undefined } };
+	});
+	api.catalog.listEntries
+		.mockResolvedValueOnce({ entries: [file('x')], nextPageToken: 't2' })
+		.mockResolvedValueOnce({ entries: [occupant], nextPageToken: '' });
+	expect(await changes.restore([a, b, c])).toEqual([{ entry: c, occupant }]);
+	expect(toasts.current?.text).toBe('Przywrócono: 2 (w tym 1 do: Pliki wspólne)');
+	expect(names(changes.apply([a, b, c]))).toEqual(['a', 'b', 'c.pdf']);
+});
+
+it('plik bez folderu wraca na górę i komunikat to mówi', async () => {
+	client.setQueryData(keys.spaces(alice), [space('main', 1)]);
+	api.trash.bulkRestoreEntries.mockImplementation(answer({ a: 'REVISION_CONFLICT' }));
+	api.trash.restoreEntry.mockResolvedValue({ entry: file('a', 2) });
+	await changes.restore([{ ...file('a'), parentId: 'usuniety' } as Entry]);
+	expect(toasts.current?.text).toBe('Przywrócono do: Pliki wspólne');
+});
+
+it.each([
+	[Code.Unavailable, 'Brak połączenia'],
+	[Code.PermissionDenied, 'nie ma dostępu']
+])('gdy cała prośba przepadnie (%i), nie próbuje pojedynczo', async (code, text) => {
+	api.trash.bulkRestoreEntries.mockRejectedValue(new ConnectError('', code));
+	expect(await changes.restore([file('a')])).toEqual([]);
+	expect(api.trash.restoreEntry).not.toHaveBeenCalled();
+	expect(toasts.current?.text).toContain(text);
+});
+
+it('mówi, że minęło 30 dni', async () => {
+	api.trash.bulkRestoreEntries.mockImplementation(answer({ a: 'TRASH_EXPIRED' }));
+	api.trash.restoreEntry.mockRejectedValue(new ConnectError('TRASH_EXPIRED', Code.FailedPrecondition));
+	await changes.restore([file('a')]);
+	expect(toasts.current?.text).toBe('Minęło 30 dni i tego elementu nie da się już przywrócić.');
+});
+
+it('„Zachowaj oba” wybiera pierwszą wolną nazwę ze wszystkich stron folderu', async () => {
+	const entry = { ...file('Plan.pdf', 3), parentId: 'f1' } as Entry;
+	api.catalog.getEntry.mockResolvedValue({ entry: file('f1') });
+	api.catalog.listEntries
+		.mockResolvedValueOnce({ entries: [file('Plan.pdf')], nextPageToken: 't2' })
+		.mockResolvedValueOnce({ entries: [file('plan (1).PDF')], nextPageToken: '' });
+	api.trash.restoreEntry.mockResolvedValue({ entry: file('Plan.pdf', 4) });
+	await changes.settle({ entry, occupant: file('Plan.pdf') }, 'both');
+	expect(api.catalog.listEntries.mock.calls.map(([request]) => request.parentId)).toEqual(['f1', 'f1']);
+	expect(api.trash.restoreEntry.mock.calls[0][0]).toMatchObject({ expectedRevision: 3, newName: 'Plan (2).pdf' });
+	expect(toasts.current?.text).toBe('Przywrócono jako Plan (2).pdf');
+});
+
+it('„Zastąp” wysyła numery wersji obu plików', async () => {
+	api.trash.restoreEntry.mockResolvedValue({ entry: file('nowy', 8) });
+	await changes.settle({ entry: file('stary', 3), occupant: file('nowy', 7) }, 'replace');
+	const [request] = api.trash.restoreEntry.mock.calls[0];
+	expect(request).toMatchObject({ entryId: 'stary', expectedRevision: 3, replaceEntryId: 'nowy', replaceExpectedRevision: 7 });
+	expect(request.newName).toBeUndefined();
+	expect(toasts.current?.text).toBe('Zastąpiono plik');
+});
+
+it('usuwanie na zawsze nie chowa pliku przed odpowiedzią', async () => {
+	const response = Promise.withResolvers<unknown>();
+	api.trash.bulkDeletePermanently.mockReturnValue(response.promise);
+	const deleting = changes.deleteForever([file('a'), file('b')]);
+	expect(names(changes.apply([file('a'), file('b')]))).toEqual(['a', 'b']);
+	response.resolve(await answer({ b: 'REVISION_CONFLICT' })({ items: [{ entryId: 'a' }, { entryId: 'b' }] }));
+	await deleting;
+	expect(toasts.current?.text).toBe(`Usunięto 1 z 2. ${CONFLICT}`);
 });

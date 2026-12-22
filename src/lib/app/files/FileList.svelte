@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { CaretDown, CaretUp } from 'phosphor-svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
+	import { EntryKind, type Entry, type ShareLink } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import type { SortBy } from '../data/catalog.js';
 	import FileRow from './FileRow.svelte';
 	import { desk } from '../ui/desk.js';
@@ -16,11 +16,13 @@
 		hrefFor: (folder: Entry) => string;
 		/** Where a search result lies; absent in a plain list. */
 		placeOf?: (entry: Entry) => string;
+		linkOf: (entry: Entry) => ShareLink | undefined;
 		onopen: (file: Entry) => void;
+		onshare: (entry: Entry) => void;
 		/** Attributes that let a row be dragged and dropped on. */
 		dragOf: (entry: Entry) => HTMLAttributes<HTMLElement>;
 	};
-	let { entries, sort, selection, hrefFor, placeOf, onopen, dragOf }: Props = $props();
+	let { entries, sort, selection, hrefFor, placeOf, linkOf, onopen, onshare, dragOf }: Props = $props();
 
 	const { by, direction } = $derived(sort.value);
 	const added = $derived(by === 'CREATED_AT');
@@ -55,6 +57,7 @@
 	<colgroup>
 		<col class="w-[46px] desk:w-14" />
 		<col />
+		<col class="w-0 desk:w-[20%]" />
 		<col class="w-0 desk:w-[13%]" />
 		<col class="w-0 desk:w-[13%]" />
 	</colgroup>
@@ -62,6 +65,7 @@
 		<tr class="[&>*]:h-8 [&>*]:border-b [&>*]:border-line [&>*:nth-child(n+3)]:px-2.5">
 			<td></td>
 			{@render column('NAME', 'Nazwa')}
+			<th scope="col" class="text-left font-medium">Link</th>
 			{@render column('SIZE', 'Rozmiar')}
 			{#if added}
 				{@render column('CREATED_AT', 'Dodano', true)}
@@ -74,7 +78,7 @@
 		<tbody class="group/files">
 			<tr>
 				<th
-					colspan="4"
+					colspan="5"
 					scope="rowgroup"
 					class="h-[50px] px-2.5 pb-1 text-left align-bottom group-first-of-type/files:h-11 group-first-of-type/files:pb-0 group-first-of-type/files:align-middle desk:h-[50px]! desk:border-b desk:border-line desk:pb-[9px]! desk:align-bottom!"
 				>
@@ -92,7 +96,9 @@
 					selected={selection.has(entry.id)}
 					selecting={!desk.current && selection.count > 0}
 					onselect={(range) => selection.toggle(entry.id, range)}
+					link={linkOf(entry)}
 					onopen={() => onopen(entry)}
+					onshare={() => onshare(entry)}
 				/>
 			{/each}
 		</tbody>

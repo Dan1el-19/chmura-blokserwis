@@ -3,8 +3,10 @@
 	import { onDestroy, type Snippet } from 'svelte';
 	import { getAccount } from './auth/session.svelte.js';
 	import { setTransfers, Transfers } from './data/transfers.svelte.js';
+	import { setShareActions, ShareActions } from './data/share-actions.js';
 	import { Changes, setChanges, type Target } from './data/changes.svelte.js';
 	import { Drag, filesFrom, setDrag } from './files/drag.svelte.js';
+	import { LimitsDraft, setLimitsDraft } from './settings/limits.svelte.js';
 	import { PageTitle, setPageTitle } from './shell/title.svelte.js';
 	import Toast from './ui/Toast.svelte';
 	import { setToasts, Toasts } from './ui/toast.svelte.js';
@@ -13,10 +15,12 @@
 	let { children }: { children: Snippet } = $props();
 
 	setPageTitle(new PageTitle());
+	setLimitsDraft(new LimitsDraft());
 	const toasts = new Toasts();
 	setToasts(toasts);
 	const client = useQueryClient();
 	const changes = setChanges(new Changes(client, getAccount(), toasts));
+	setShareActions(new ShareActions(client, getAccount()));
 	const transfers = setTransfers(new Transfers(client, getAccount(), toasts));
 	onDestroy(() => transfers.dispose());
 

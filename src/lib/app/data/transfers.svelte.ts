@@ -1,9 +1,6 @@
-import { create } from '@bufbuild/protobuf';
 import type { QueryClient } from '@tanstack/svelte-query';
 import { createContext } from 'svelte';
-import { multipartUploads, storageSettings } from '#lib/api.js';
-import { GetUploadLimitsRequestSchema } from '#lib/gen/unisourcecfl/storage/v1/storage_pb.js';
-import { UploadMode } from '#lib/gen/unisourcecfl/upload/v1/upload_pb.js';
+import { multipartUploads } from '#lib/api.js';
 import { MultipartController, type MultipartControllerOptions } from '#lib/multipart/controller.js';
 import { IndexedDbMultipartSessionStore } from '#lib/multipart/session-store.js';
 import { storageErrorMessage } from '#lib/storage-error.js';
@@ -13,8 +10,9 @@ import type { Account } from '../auth/session.svelte.js';
 import type { Toasts } from '../ui/toast.svelte.js';
 import type { Target } from './changes.svelte.js';
 import { keys } from './keys.js';
+import { limitsOptions } from './settings.js';
+import { readUploadMode } from './upload-mode.js';
 
-const LIMITS_FRESH_MS = 15 * 60_000;
 /** Phases that end by themselves, without the person. */
 const RUNNING = new Set<UploadTask['phase']>(['queued', 'checksum', 'preparing', 'uploading', 'retrying', 'finalizing', 'verifying']);
 
@@ -70,7 +68,7 @@ export class Transfers {
 			const maxBytes = await this.#loadLimits();
 			await this.manager.addChecked(
 				files,
-				{ spaceId: target.spaceId, parentId: target.folderId || undefined, label: target.label, mode: this.#mode() },
+				{ spaceId: target.spaceId, parentId: target.folderId || undefined, label: target.label, mode: readUploadMode(this.#account.userId) },
 				maxBytes
 			);
 		} catch (error) {
@@ -94,20 +92,10 @@ export class Transfers {
 	}
 
 	async #loadLimits(): Promise<number> {
-		const limits = await this.#client.fetchQuery({
-			queryKey: keys.limits(this.#account),
-			queryFn: ({ signal }) => storageSettings.getUploadLimits(create(GetUploadLimitsRequestSchema), { signal }),
-			staleTime: LIMITS_FRESH_MS
-		});
+		const limits = await this.#client.fetchQuery(limitsOptions(this.#account));
 		if (limits.maxUploadBytes > BigInt(MAX_UPLOAD_BYTES)) throw new Error('Nie udało się sprawdzić limitu przesyłania.');
 		this.manager.setMultipartCapabilities(limits.multipart);
 		return Number(limits.maxUploadBytes);
-	}
-
-	/** Chosen in the settings of the previous interface; the new ones come back in stage 4. */
-	#mode(): UploadMode {
-		const saved = Number(localStorage.getItem(`unisource-cloud:${this.#account.userId}:upload-mode`));
-		return saved === UploadMode.R2 || saved === UploadMode.RUSTFS ? saved : UploadMode.AUTO;
 	}
 
 	#sent(task: UploadTask): void {

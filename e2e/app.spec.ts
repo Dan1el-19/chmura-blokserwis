@@ -39,6 +39,30 @@ test('menu na telefonie otwiera się, zamyka i nie zostaje po powrocie', async (
 	await expect(menu).toHaveCount(0);
 });
 
+test('kosz i ustawienia są w nawigacji, a lupa tylko przy plikach', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 800 });
+	await openApp(page);
+	const menu = page.getByRole('navigation', { name: 'Główna nawigacja' });
+	const search = page.getByRole('button', { name: 'Szukaj', exact: true });
+	await expect(search).toBeVisible();
+
+	await page.getByRole('button', { name: 'Otwórz menu' }).click();
+	await menu.getByRole('link', { name: 'Kosz' }).click();
+	await expect(page).toHaveURL('/trash');
+	await expect(page.getByRole('heading', { level: 1, name: 'Kosz' })).toBeVisible();
+	await expect(search).toHaveCount(0);
+	await page.getByRole('radio', { name: 'Pliki prywatne' }).check({ force: true });
+	await expect(page).toHaveURL('/trash?pliki=prywatne');
+	await page.reload();
+	await expect(page.getByRole('radio', { name: 'Pliki prywatne' })).toBeChecked();
+
+	await page.getByRole('button', { name: 'Otwórz menu' }).click();
+	await page.getByRole('link', { name: 'Ustawienia' }).click();
+	await expect(page).toHaveURL('/settings');
+	await expect(page.getByRole('heading', { level: 1, name: 'Ustawienia' })).toBeVisible();
+	await expect(search).toHaveCount(0);
+});
+
 for (const colorScheme of ['light', 'dark'] as const) {
 	for (const width of [320, 390, 1440]) {
 		test(`długa nazwa nie rozpycha listy: ${width}, ${colorScheme}`, async ({ page }) => {

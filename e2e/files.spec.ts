@@ -8,8 +8,11 @@ const many = Array.from({ length: 120 }, (_, index) =>
 /** The field is always visible on the desktop and behind a button on the phone. */
 async function openSearch(page: Page) {
 	const opener = page.getByRole('button', { name: 'Szukaj', exact: true });
+	const field = page.getByRole('searchbox');
+	// `isVisible` does not wait, so the page has to be there first.
+	await expect(opener.or(field)).toBeVisible();
 	if (await opener.isVisible()) await opener.click();
-	return page.getByRole('searchbox');
+	return field;
 }
 
 test('szukanie obejmuje otwarty folder z podfolderami i pokazuje, gdzie leży wynik', async ({ page }) => {

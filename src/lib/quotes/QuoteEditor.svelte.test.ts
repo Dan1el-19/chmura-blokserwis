@@ -1,5 +1,6 @@
 import { create } from '@bufbuild/protobuf';
 import { Code, ConnectError } from '@connectrpc/connect';
+import { tick } from 'svelte';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { QuoteImportResultSchema, QuotePriceMode, QuoteSchema, QuoteVatKind } from '#lib/gen/unisource/v2/quotes_pb.js';
@@ -29,6 +30,20 @@ beforeEach(() => {
 	api.getQuoteConversation.mockResolvedValue({ messages: [] });
 	api.saveQuoteWorkflow.mockImplementation(async (request) => ({ workflow: { ...request.workflow, version: request.expectedVersion + 1n } }));
 });
+
+// The editor saves by itself 800 ms after a change. Clicking through the browser can take longer on a
+// busy machine, so both steps happen here before that timer can run.
+async function editAndSave(view: Awaited<ReturnType<typeof render>>, title: string) {
+	const input = view.getByLabelText('Tytuł');
+	await expect.element(input).toBeVisible();
+	const save = view.getByRole('button', { name: 'Zapisz szkic' }).first().element() as HTMLButtonElement;
+	const field = input.element() as HTMLInputElement;
+	field.value = title;
+	field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+	await tick();
+	expect(view.getByText('Niezapisane zmiany', { exact: true }).last().element()).toBeVisible();
+	save.click();
+}
 
 it.each([
 	{ margin: '20mm 19mm 20mm', top: 76, left: 72 },
@@ -77,8 +92,7 @@ it.each([
 it('keeps typed values after a concurrent save conflict', async () => {
 	api.saveDraft.mockRejectedValue(new ConnectError('draft changed', Code.Aborted));
 	const view = await render(QuoteEditor, { id: 'quote-1' });
-	await view.getByLabelText('Tytuł').fill('Moja lokalna zmiana');
-	await view.getByRole('button', { name: 'Zapisz szkic' }).first().click();
+	await editAndSave(view, 'Moja lokalna zmiana');
 	await expect.element(view.getByRole('alert')).toMatchTextContent('Twoje zmiany pozostają w formularzu');
 	await expect.element(view.getByText('Nie udało się zapisać', { exact: true }).last()).toBeVisible();
 	await expect.element(view.getByLabelText('Tytuł')).toHaveValue('Moja lokalna zmiana');
@@ -92,9 +106,7 @@ it('reports a clean draft and allows retry after a save error', async () => {
 	api.saveDraft.mockResolvedValueOnce({ quote: original });
 	const view = await render(QuoteEditor, { id: 'quote-1' });
 	await expect.element(view.getByText('Zapisano', { exact: true }).last()).toBeVisible();
-	await view.getByLabelText('Tytuł').fill('Zmiana');
-	await expect.element(view.getByText('Niezapisane zmiany', { exact: true }).last()).toBeVisible();
-	await view.getByRole('button', { name: 'Zapisz szkic' }).first().click();
+	await editAndSave(view, 'Zmiana');
 	await expect.element(view.getByText('Nie udało się zapisać', { exact: true }).last()).toBeVisible();
 	await view.getByRole('button', { name: 'Ponów zapis' }).first().click();
 	await expect.element(view.getByText('Zapisano', { exact: true }).last()).toBeVisible();
@@ -115,8 +127,7 @@ it('saves newer edits after an earlier delayed save completes', async () => {
 		id: 'quote-1', draftVersion: 3n, draft: { title: 'Druga zmiana', priceMode: QuotePriceMode.GROSS }
 	}) });
 	const view = await render(QuoteEditor, { id: 'quote-1' });
-	await view.getByLabelText('Tytuł').fill('Pierwsza zmiana');
-	await view.getByRole('button', { name: 'Zapisz szkic' }).first().click();
+	await editAndSave(view, 'Pierwsza zmiana');
 	await expect.poll(() => api.saveDraft.mock.calls.length).toBe(1);
 	await view.getByLabelText('Tytuł').fill('Druga zmiana');
 	completeFirst({ quote: create(QuoteSchema, {
@@ -150,8 +161,7 @@ it('shows when the saved draft preview is still refreshing', async () => {
 	}) });
 	const view = await render(QuoteEditor, { id: 'quote-1' });
 	await expect.poll(() => api.getQuotePreview.mock.calls.length).toBe(1);
-	await view.getByLabelText('Tytuł').fill('Nowy szkic');
-	await view.getByRole('button', { name: 'Zapisz szkic' }).first().click();
+	await editAndSave(view, 'Nowy szkic');
 	await expect.poll(() => api.getQuotePreview.mock.calls.length).toBe(2);
 	await view.getByRole('button', {name:'Pokaż podgląd wyceny'}).click();
 	await expect.element(view.getByText('Odświeżanie podglądu…')).toBeVisible();
@@ -197,8 +207,7 @@ it('retains the draft and previous preview when refreshing fails, and can retry'
 	}) });
 	const view = await render(QuoteEditor, { id: 'quote-1' });
 	await expect.poll(() => api.getQuotePreview.mock.calls.length).toBe(1);
-	await view.getByLabelText('Tytuł').fill('Moja oferta');
-	await view.getByRole('button', { name: 'Zapisz szkic' }).first().click();
+	await editAndSave(view, 'Moja oferta');
 	await view.getByRole('button', {name:'Pokaż podgląd wyceny'}).click();
 	await expect.element(view.getByText(/Nie udało się odświeżyć podglądu/)).toBeVisible();
 	await expect.element(view.getByLabelText('Tytuł')).toHaveValue('Moja oferta');
@@ -263,8 +272,7 @@ it('preserves the price mode of an existing net draft when saving edits', async 
 	}) });
 	api.saveDraft.mockResolvedValue({ quote: original });
 	const view = await render(QuoteEditor, { id: 'quote-1' });
-	await view.getByLabelText('Tytuł').fill('Zmieniona wycena');
-	await view.getByRole('button', { name: 'Zapisz szkic' }).first().click();
+	await editAndSave(view, 'Zmieniona wycena');
 	await expect.poll(() => api.saveDraft.mock.calls.length).toBe(1);
 	expect(api.saveDraft).toHaveBeenCalledWith(expect.objectContaining({
 		draft: expect.objectContaining({ priceMode: QuotePriceMode.NET })
@@ -417,8 +425,7 @@ it('keeps a recoverable copy when loading the server version after a conflict', 
  api.saveDraft.mockRejectedValue(new ConnectError('draft changed',Code.Aborted));
  api.getQuote.mockResolvedValueOnce({quote:original}).mockResolvedValueOnce({quote:create(QuoteSchema,{id:'quote-1',draftVersion:2n,draft:{title:'Wersja serwera',priceMode:QuotePriceMode.GROSS}})});
  const view=await render(QuoteEditor,{id:'quote-1'});
- await view.getByLabelText('Tytuł').fill('Moja wersja');
- await view.getByRole('button',{name:'Zapisz szkic'}).first().click();
+ await editAndSave(view, 'Moja wersja');
  await view.getByRole('button',{name:'Wczytaj wersję serwera'}).click();
  await expect.element(view.getByLabelText('Tytuł')).toHaveValue('Wersja serwera');
  await expect.element(view.getByLabelText('Odzyskane zmiany')).toHaveValue(expect.stringContaining('Moja wersja'));

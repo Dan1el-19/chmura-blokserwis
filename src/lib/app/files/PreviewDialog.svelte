@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
-	import { CaretLeft, CaretRight, DotsThree, X } from 'phosphor-svelte';
+	import { CaretLeft, CaretRight, DotsThree, DownloadSimple, X } from 'phosphor-svelte';
 	import type { ComponentProps } from 'svelte';
 	import type { Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import Button from '../ui/Button.svelte';
@@ -15,10 +15,11 @@
 		id: string;
 		actions: (file: Entry) => ComponentProps<typeof Menu>['items'];
 		ondownload: (file: Entry) => void;
+		onshare: (file: Entry) => void;
 		onmove: (id: string) => void;
 		onclose: () => void;
 	};
-	let { files, id, actions, ondownload, onmove, onclose }: Props = $props();
+	let { files, id, actions, ondownload, onshare, onmove, onclose }: Props = $props();
 
 	let content = $state<HTMLElement | null>(null);
 	const index = $derived(files.findIndex((file) => file.id === id));
@@ -108,7 +109,10 @@
 						{@render arrow(-1)}
 						{@render arrow(1)}
 					{/if}
-					<Button class="ml-auto desk:h-[42px]" onclick={() => ondownload(file)}>Pobierz</Button>
+					<Button class="ml-auto desk:mr-1 desk:h-[42px]" aria-label="Pobierz" onclick={() => ondownload(file)}>
+						{#if desk.current}Pobierz{:else}<DownloadSimple size={20} weight="bold" aria-hidden="true" />{/if}
+					</Button>
+					<Button variant="accent" class="desk:h-[42px]" onclick={() => onshare(file)}>Udostępnij</Button>
 				</div>
 			</div>
 			{#if desk.current}{@render arrow(1)}{/if}
