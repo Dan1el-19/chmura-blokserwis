@@ -25,10 +25,10 @@ test('tytuł strony stoi w górnym pasku, a nazwa Chmury w menu', async ({ page 
 test('powiększony tekst telefonu powiększa też tytuł i opis pliku, a strona się nie rozjeżdża', async ({ page }) => {
 	await openApp(page, { path: '/?folder=u', entries: [folder('Umowy z zarządcami', { id: 'u' }), file('Oferta.pdf', { parentId: 'u' })] });
 	const title = page.getByRole('heading', { level: 1, name: 'Umowy' });
-	const details = page.getByText('5,4 MB');
+	const details = page.getByText('5,4 MB, 2 gru');
 	const sizes = () =>
 		Promise.all([title, details].map((item) => item.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))));
-	await expect(details.first()).toBeVisible();
+	await expect(details).toBeVisible();
 	const before = await sizes();
 	await page.addStyleTag({ content: 'html { font-size: 150% }' });
 	expect(await sizes()).toEqual(before.map((size) => size * 1.5));

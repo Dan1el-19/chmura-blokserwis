@@ -1,13 +1,16 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { currentView, viewHref, type View } from '../paths.js';
+	import { createQuery } from '@tanstack/svelte-query';
+	import { getAccount } from '../auth/session.svelte.js';
+	import { spaceIdOf, spacesOptions } from '../data/catalog.js';
+	import { getDrag } from '../files/drag.svelte.js';
+	import { currentView, viewHref, VIEWS, type View } from '../paths.js';
 
 	let { phone = false }: { phone?: boolean } = $props();
 
-	const views: { view: View; label: string }[] = [
-		{ view: 'shared', label: 'Pliki wspólne' },
-		{ view: 'personal', label: 'Pliki prywatne' }
-	];
+	const drag = getDrag();
+	const account = getAccount();
+	const spaces = createQuery(() => spacesOptions(account));
 	const active = $derived(currentView(page.url.pathname));
 	const inFolder = $derived(page.url.searchParams.has('folder'));
 </script>
@@ -32,8 +35,9 @@
 {/snippet}
 
 <nav aria-label="Główna nawigacja" class={['flex flex-col', !phone && 'gap-0.5']}>
-	{#each views as { view, label } (view)}
+	{#each VIEWS as { view, label } (view)}
 		{const current = $derived(view === active)}
+		{const spaceId = $derived(spaceIdOf(spaces.data, view))}
 		<a
 			href={viewHref(view)}
 			aria-current={current ? (inFolder ? 'true' : 'page') : undefined}
@@ -41,8 +45,10 @@
 				'nav-item',
 				phone && 'nav-item-phone',
 				current && 'font-semibold text-ink [&>svg]:text-folder',
-				current && phone && 'bg-fill'
+				current && phone && 'bg-fill',
+				'data-over:bg-selection'
 			]}
+			{@attach drag.onto(spaceId ? { target: { spaceId, folderId: '', label }, path: [] } : undefined)}
 		>
 			{@render icon(view)}{label}
 		</a>

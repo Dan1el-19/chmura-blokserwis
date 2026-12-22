@@ -1,5 +1,10 @@
 export type View = 'shared' | 'personal';
 
+export const VIEWS: { view: View; label: string }[] = [
+	{ view: 'shared', label: 'Pliki wspólne' },
+	{ view: 'personal', label: 'Pliki prywatne' }
+];
+
 const PATHS: Record<View, string> = { shared: '/', personal: '/personal' };
 
 export function viewHref(view: View, folderId = ''): string {

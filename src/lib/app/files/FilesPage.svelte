@@ -14,13 +14,19 @@
 	} from '../data/catalog.js';
 	import { getChanges } from '../data/changes.svelte.js';
 	import { getPageTitle } from '../shell/title.svelte.js';
-	import { viewHref, type View } from '../paths.js';
+	import { desk } from '../ui/desk.js';
+	import { loadAhead } from '../ui/load-ahead.js';
+	import { viewHref, VIEWS, type View } from '../paths.js';
 	import Button from '../ui/Button.svelte';
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import { download, downloadMessage } from '../data/download.js';
 	import { getToasts } from '../ui/toast.svelte.js';
+	import { createAttachmentKey } from 'svelte/attachments';
+	import AddMenu from './AddMenu.svelte';
 	import DetailsDialog from './DetailsDialog.svelte';
+	import { getDrag, type DropPlace } from './drag.svelte.js';
 	import FileList from './FileList.svelte';
+	import MoveDialog from './MoveDialog.svelte';
 	import NameDialog from './NameDialog.svelte';
 	import SearchField from './SearchField.svelte';
 	import { Selection } from './selection.svelte.js';
@@ -33,7 +39,8 @@
 	const account = getAccount();
 	const changes = getChanges();
 	const toasts = getToasts();
-	const root = $derived(view === 'personal' ? 'Pliki prywatne' : 'Pliki wspólne');
+	const drag = getDrag();
+	const root = $derived(VIEWS.find((item) => item.view === view)!.label);
 	const folderId = $derived(page.url.searchParams.get('folder') ?? '');
 	const text = $derived(page.url.searchParams.get('szukaj')?.trim() ?? '');
 
@@ -77,13 +84,33 @@
 		selection.entries.filter((entry) => !pathOf(entry).some((parent) => selection.has(parent.id)))
 	);
 
-	let dialog = $state.raw<{ kind: 'rename' | 'details'; entry: Entry } | null>(null);
+	let dialog = $state.raw<{ kind: 'rename' | 'details'; entry: Entry } | { kind: 'move'; entries: Entry[] } | null>(null);
 	const closeDialog = () => (dialog = null);
+
+	/** The last folder of the path as a target for dropped files; an empty path means the whole space. */
+	function placeFor(path: Entry[]): DropPlace | undefined {
+		const folder = path.at(-1);
+		return spaceId === undefined
+			? undefined
+			: { target: { spaceId, folderId: folder?.id ?? '', label: folder?.name ?? root }, path };
+	}
+
+	const drop = createAttachmentKey();
+	const dragOf = (entry: Entry) => ({
+		draggable: desk.current,
+		ondragstart: (event: DragEvent) => drag.start(event, selection.has(entry.id) ? chosen : [entry]),
+		ondragend: () => drag.end(),
+		...(entry.kind === EntryKind.FOLDER && { [drop]: drag.onto(placeFor([...pathOf(entry), entry])) })
+	});
 
 	const folder = $derived(path.data?.at(-1));
 	const parents = $derived([
-		{ name: root, href: viewHref(view) },
-		...(path.data ?? []).slice(0, -1).map((entry) => ({ name: entry.name, href: viewHref(view, entry.id) }))
+		{ name: root, href: viewHref(view), place: placeFor([]) },
+		...(path.data ?? []).slice(0, -1).map((entry, index, folders) => ({
+			name: entry.name,
+			href: viewHref(view, entry.id),
+			place: placeFor(folders.slice(0, index + 1))
+		}))
 	]);
 
 	const missing = $derived(
@@ -109,19 +136,8 @@
 		for (const query of blocked) void query.refetch();
 	}
 
-	/** Asks for the next page before its button is reached; runs again after every loaded page. */
-	function loadAhead(count: number) {
-		return (button: HTMLElement) => {
-			void count;
-			const observer = new IntersectionObserver(
-				([{ isIntersecting }]) => {
-					if (isIntersecting && !entries.isFetching) void entries.fetchNextPage();
-				},
-				{ rootMargin: '600px' }
-			);
-			observer.observe(button);
-			return () => observer.disconnect();
-		};
+	function loadNext() {
+		if (!entries.isFetching) void entries.fetchNextPage();
 	}
 
 	function retryRest() {
@@ -142,6 +158,7 @@
 
 <div class="sticky top-0 z-20 -mx-[18px] hidden h-[72px] items-center gap-4 bg-canvas px-7 desk:flex">
 	<SearchField />
+	{#if desk.current && spaceId !== undefined && !missing}<div class="ml-auto"><AddMenu {spaceId} {folderId} /></div>{/if}
 </div>
 
 {#if missing}
@@ -159,7 +176,7 @@
 			{#if folderId}
 				<nav aria-label="Ścieżka" class="flex max-w-full flex-wrap gap-x-2.5 text-muted">
 					{#each parents as item (item.href)}
-						<a href={item.href} class="max-w-full truncate hover:text-ink">{item.name}</a>
+						<a href={item.href} class="-mx-1 max-w-full truncate rounded-lg px-1 hover:text-ink data-over:bg-selection" {@attach drag.onto(item.place)}>{item.name}</a>
 						<span aria-hidden="true">/</span>
 					{/each}
 				</nav>
@@ -187,6 +204,7 @@
 				hrefFor={(entry) => viewHref(view, entry.id)}
 				{selection}
 				placeOf={text ? (entry) => pathOf(entry).at(-1)?.name ?? root : undefined}
+				{dragOf}
 				onopen={(file) => selection.toggle(file.id)}
 			/>
 		{:else if !entries.hasNextPage}
@@ -203,7 +221,7 @@
 		{#if entries.isError}
 			{@render failure(entries.error, retryRest, entries.isFetching)}
 		{:else if entries.hasNextPage}
-			<div class="flex justify-center py-6" {@attach loadAhead(rows.length)}>
+			<div class="flex justify-center py-6" {@attach loadAhead(rows.length, loadNext)}>
 				<Button disabled={entries.isFetchingNextPage} onclick={() => entries.fetchNextPage()}>
 					{entries.isFetchingNextPage ? 'Wczytuję' : 'Pokaż więcej'}
 				</Button>
@@ -212,10 +230,14 @@
 	{/if}
 {/if}
 
+{#if !desk.current && spaceId !== undefined && !missing && !selection.count}
+	<div class="fixed right-5 bottom-[calc(26px+env(safe-area-inset-bottom))] z-20"><AddMenu {spaceId} {folderId} /></div>
+{/if}
 <SelectionBar
 	{selection}
 	ondownload={downloadChosen}
 	onrename={(entry) => (dialog = { kind: 'rename', entry })}
+	onmove={() => (dialog = { kind: 'move', entries: chosen })}
 	ondetails={(entry) => (dialog = { kind: 'details', entry })}
 	ontrash={() => void changes.trash(chosen)}
 />
@@ -231,6 +253,15 @@
 			void changes.rename(entry, name);
 			selection.clear();
 		}}
+		onclose={closeDialog}
+	/>
+{:else if dialog?.kind === 'move'}
+	{const moved = $derived(dialog.entries)}
+	<MoveDialog
+		entries={moved}
+		{view}
+		path={path.data ?? []}
+		onmove={(target) => void changes.move(moved, target)}
 		onclose={closeDialog}
 	/>
 {:else if dialog?.kind === 'details'}

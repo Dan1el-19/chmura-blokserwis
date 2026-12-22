@@ -1,6 +1,7 @@
 import { timestampFromDate } from '@bufbuild/protobuf/wkt';
 import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { page as browser } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import FilesTestShell from './FilesTestShell.svelte';
 
@@ -34,7 +35,8 @@ const list = (entries: object[], nextPageToken = '') => ({ entries, nextPageToke
 // Refused outright, so the test does not wait for automatic retries.
 const refused = () => new ConnectError('', Code.PermissionDenied);
 
-beforeEach(() => {
+beforeEach(async () => {
+	await browser.viewport(1280, 800);
 	vi.resetAllMocks();
 	localStorage.clear();
 	fixture.page.url = new URL('http://localhost/');
@@ -69,7 +71,7 @@ it('w podfolderze prowadzi do folderów wyżej', async () => {
 	await expect.element(screen.getByRole('heading', { level: 1, name: 'Aneksy' })).toBeVisible();
 	const hrefs = [...screen.container.querySelectorAll('nav[aria-label="Ścieżka"] a')].map((a) => a.getAttribute('href'));
 	expect(hrefs).toEqual(['/personal', '/personal?folder=f1']);
-	await expect.element(screen.getByRole('link', { name: 'Umowy' })).toHaveAttribute('href', '/personal?folder=f1');
+	await expect.element(screen.getByRole('navigation', { name: 'Ścieżka' }).getByRole('link', { name: 'Umowy' })).toHaveAttribute('href', '/personal?folder=f1');
 	expect(fixture.listEntries.mock.calls[0][0]).toMatchObject({ spaceId: 'private', parentId: 'f2' });
 });
 

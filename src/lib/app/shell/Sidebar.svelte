@@ -6,6 +6,7 @@
 	import { getAccount } from '../auth/session.svelte.js';
 	import { getChanges } from '../data/changes.svelte.js';
 	import { entriesOptions, spaceIdOf, spacesOptions } from '../data/catalog.js';
+	import { getDrag } from '../files/drag.svelte.js';
 	import { currentView, viewHref } from '../paths.js';
 	import FileIcon from '../ui/FileIcon.svelte';
 	import Logo from '../ui/Logo.svelte';
@@ -15,6 +16,7 @@
 	const STORAGE_KEY = 'chmura:foldery';
 	const account = getAccount();
 	const changes = getChanges();
+	const drag = getDrag();
 
 	const view = $derived(currentView(page.url.pathname));
 	const folderId = $derived(page.url.searchParams.get('folder'));
@@ -62,7 +64,11 @@
 						href={viewHref(view, folder.id)}
 						title={folder.name}
 						aria-current={current ? 'page' : undefined}
-						class={['nav-item pl-3.5', current && 'bg-fill text-ink']}
+						class={['nav-item pl-3.5', current && 'bg-fill text-ink', 'data-over:bg-selection']}
+						{@attach drag.onto({
+							target: { spaceId: folder.spaceId, folderId: folder.id, label: folder.name },
+							path: [folder]
+						})}
 					>
 						<FileIcon name={folder.name} folder size={20} />
 						<span class="truncate">{folder.name}</span>

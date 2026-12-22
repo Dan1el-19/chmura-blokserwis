@@ -9,20 +9,18 @@
 		selection: Selection;
 		ondownload: () => void;
 		onrename: (entry: Entry) => void;
+		onmove: () => void;
 		ondetails: (entry: Entry) => void;
 		ontrash: () => void;
 	};
-	let { selection, ondownload, onrename, ondetails, ontrash }: Props = $props();
+	let { selection, ondownload, onrename, onmove, ondetails, ontrash }: Props = $props();
 
 	const downloadable = $derived(selection.entries.some((entry) => entry.kind !== EntryKind.FOLDER));
 	const single = $derived(selection.count === 1 ? selection.entries[0] : undefined);
 	const items = $derived([
-		...(single
-			? [
-					{ id: 'rename', label: 'Zmień nazwę', run: () => onrename(single) },
-					{ id: 'details', label: 'Szczegóły', run: () => ondetails(single) }
-				]
-			: []),
+		...(single ? [{ id: 'rename', label: 'Zmień nazwę', run: () => onrename(single) }] : []),
+		{ id: 'move', label: 'Przenieś', run: onmove },
+		...(single ? [{ id: 'details', label: 'Szczegóły', run: () => ondetails(single) }] : []),
 		{ id: 'all', label: 'Zaznacz wszystko', run: () => selection.all() },
 		{ id: 'trash', label: 'Do kosza', danger: true, run: ontrash }
 	]);

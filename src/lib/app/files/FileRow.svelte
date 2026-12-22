@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Check } from 'phosphor-svelte';
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import FileIcon from '../ui/FileIcon.svelte';
 	import { formatDay, formatSize, splitName } from './format.js';
 	import { longPress } from './long-press.js';
@@ -18,8 +19,10 @@
 		selecting: boolean;
 		onselect: (range: boolean) => void;
 		onopen: () => void;
+		/** Dragging and dropping. */
+		row?: HTMLAttributes<HTMLElement>;
 	};
-	let { entry, href, now, added = false, place, selected, selecting, onselect, onopen }: Props = $props();
+	let { entry, href, now, added = false, place, selected, selecting, onselect, onopen, row }: Props = $props();
 
 	const folder = $derived(entry.kind === EntryKind.FOLDER);
 	const name = $derived(folder ? { stem: entry.name, ext: '' } : splitName(entry.name));
@@ -40,11 +43,13 @@
 {/snippet}
 
 <tr
+	{...row}
 	class={[
 		'group relative h-[60px] desk:h-11 [&>td]:border-b [&>td]:border-line',
 		selected
 			? '[&>td]:bg-selection [&>td:first-child]:rounded-l-xl [&>td:nth-child(2)]:rounded-r-xl desk:[&>td:nth-child(2)]:rounded-r-none desk:[&>td:last-child]:rounded-r-xl'
-			: 'hover:bg-hover'
+			: 'hover:bg-hover',
+		'data-over:[&>td]:bg-selection'
 	]}
 	{@attach longPress(() => selected || onselect(false))}
 >

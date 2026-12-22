@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { CaretDown, CaretUp } from 'phosphor-svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import type { SortBy } from '../data/catalog.js';
 	import FileRow from './FileRow.svelte';
@@ -16,8 +17,10 @@
 		/** Where a search result lies; absent in a plain list. */
 		placeOf?: (entry: Entry) => string;
 		onopen: (file: Entry) => void;
+		/** Attributes that let a row be dragged and dropped on. */
+		dragOf: (entry: Entry) => HTMLAttributes<HTMLElement>;
 	};
-	let { entries, sort, selection, hrefFor, placeOf, onopen }: Props = $props();
+	let { entries, sort, selection, hrefFor, placeOf, onopen, dragOf }: Props = $props();
 
 	const { by, direction } = $derived(sort.value);
 	const added = $derived(by === 'CREATED_AT');
@@ -81,6 +84,7 @@
 			{#each group.entries as entry (entry.id)}
 				<FileRow
 					{entry}
+					row={dragOf(entry)}
 					{now}
 					{added}
 					place={placeOf?.(entry)}
