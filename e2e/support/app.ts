@@ -9,6 +9,8 @@ type Options = {
 	entries?: object[];
 	/** Links, the newest first; made with `share`. */
 	shares?: object[];
+	/** What lies in the trash, by entry: when it goes away and the folder it came from. */
+	trash?: Record<string, { purgeAt?: string; parentNames?: string[] }>;
 	/** Milliseconds before the answer to a request. */
 	delay?: (method: string, body: Body) => number;
 	/** Entries that every bulk change refuses, with the error code. */
@@ -29,9 +31,9 @@ const PAGE_SIZE = 50;
 
 /** Opens the built app with a fake Clerk and a fake API; every name and address here is made up. */
 export async function openApp(page: Page, options: Options = {}): Promise<void> {
-	const { path = '/', signedIn = true, entries = [], shares = [], delay, refuse = {}, previews = {}, answer } = options;
+	const { path = '/', signedIn = true, entries = [], shares = [], trash = {}, delay, refuse = {}, previews = {}, answer } = options;
 	await fakeClerk(page, signedIn);
-	await fakeApi(page, entries as FakeEntry[], shares as FakeShare[], delay, refuse, previews, answer);
+	await fakeApi(page, entries as FakeEntry[], shares as FakeShare[], trash, delay, refuse, previews, answer);
 	await page.goto(path);
 }
 
@@ -117,13 +119,14 @@ async function fakeApi(
 	page: Page,
 	initial: FakeEntry[],
 	shares: FakeShare[],
+	trash: NonNullable<Options['trash']>,
 	delay: Options['delay'],
 	refuse: Record<string, string>,
 	previews: NonNullable<Options['previews']>,
 	answer: Options['answer']
 ): Promise<void> {
 	const entries = initial.map((entry) => ({ ...entry }));
-	const trashed = new Set<string>();
+	const trashed = new Set(Object.keys(trash));
 	const links = shares.map((item) => ({ ...item, share: { ...item.share } }));
 	const uploads = new Map<string, Body>();
 	const taken = (entry: { id?: string; spaceId?: unknown; parentId?: string }, name: string) =>
@@ -135,12 +138,13 @@ async function fakeApi(
 				(item.parentId ?? '') === (entry.parentId ?? '') &&
 				item.name === name
 		);
+	const active = (id: string) => entries.some((item) => item.id === id) && !trashed.has(id);
 	/** Answers for every item on its own, and checks revisions like the real API. */
-	const bulk = (body: Body, change: (entry: FakeEntry) => void) => ({
+	const bulk = (body: Body, change: (entry: FakeEntry) => void, check: (entry: FakeEntry) => string = () => '') => ({
 		results: body.items!.map(({ entryId, expectedRevision }) => {
 			const entry = entries.find((item) => item.id === entryId && item.spaceId === body.spaceId);
 			const error =
-				refuse[entryId] ?? (!entry ? 'NOT_FOUND' : entry.revision !== expectedRevision ? 'REVISION_CONFLICT' : '');
+				refuse[entryId] ?? (!entry ? 'NOT_FOUND' : entry.revision !== expectedRevision ? 'REVISION_CONFLICT' : check(entry));
 			if (error) return { entryId, success: false, error };
 			change(entry!);
 			entry!.revision = expectedRevision + 1;
@@ -190,7 +194,7 @@ async function fakeApi(
 			case 'GetSpaces':
 				return reply({ spaces: [{ id: 'personal', kind: 2 }, { id: 'main', kind: 1 }] });
 			case 'GetEntry': {
-				const entry = entries.find((item) => item.id === body.entryId && item.spaceId === body.spaceId);
+				const entry = entries.find((item) => item.id === body.entryId && item.spaceId === body.spaceId && !trashed.has(item.id));
 				return entry ? reply({ entry }) : reply({ code: 'not_found', message: 'NOT_FOUND' }, 404);
 			}
 			case 'ListEntries': {
@@ -236,7 +240,42 @@ async function fakeApi(
 			case 'BulkTrashEntries':
 				return reply(bulk(body, (entry) => trashed.add(entry.id)));
 			case 'BulkRestoreEntries':
-				return reply(bulk(body, (entry) => trashed.delete(entry.id)));
+				return reply(
+					bulk(body, (entry) => trashed.delete(entry.id), (entry) =>
+						entry.parentId && !active(entry.parentId) ? 'REVISION_CONFLICT' : taken(entry, String(entry.name)) ? 'ALREADY_EXISTS' : ''
+					)
+				);
+			case 'RestoreEntry': {
+				const entry = entries.find((item) => item.id === body.entryId)!;
+				if (entry.parentId && !active(entry.parentId)) delete entry.parentId;
+				if (body.replaceEntryId) {
+					const target = entries.find((item) => item.id === body.replaceEntryId)!;
+					entries.splice(entries.indexOf(entry), 1);
+					trashed.delete(entry.id);
+					Object.assign(target, { sizeBytes: entry.sizeBytes, revision: Number(target.revision) + 1 });
+					return reply({ entry: target });
+				}
+				if (taken(entry, body.newName ?? String(entry.name))) return reply({ code: 'already_exists', message: 'ALREADY_EXISTS' }, 409);
+				trashed.delete(entry.id);
+				Object.assign(entry, { name: body.newName ?? entry.name, revision: Number(entry.revision) + 1 });
+				return reply({ entry });
+			}
+			case 'BulkDeletePermanently': {
+				const result = bulk(body, () => {});
+				for (const { entryId, success } of result.results)
+					if (success) entries.splice(entries.findIndex((item) => item.id === entryId), 1);
+				return reply(result);
+			}
+			case 'ListTrash': {
+				const all = entries.filter((item) => trashed.has(item.id) && item.spaceId === body.spaceId);
+				const offset = Number(body.pageToken || 0);
+				const items = all.slice(offset, offset + PAGE_SIZE).map((entry) => ({
+					entry,
+					purgeAt: new Date(Date.now() + 29.5 * 86_400_000).toISOString(),
+					...trash[entry.id]
+				}));
+				return reply({ items, nextPageToken: all.length > offset + PAGE_SIZE ? String(offset + PAGE_SIZE) : '' });
+			}
 			case 'GetUploadLimits':
 				return reply({ maxUploadBytes: '100000000' });
 			case 'CreateUpload': {

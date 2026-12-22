@@ -1,4 +1,5 @@
 import { Code, ConnectError } from '@connectrpc/connect';
+import { uploadNameKey } from '#lib/upload-conflict.js';
 import type { BulkEntryResult, Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 
 type Item = { entryId: string; expectedRevision: number };
@@ -12,7 +13,8 @@ const BATCH = 100;
 const RESULT_CODES: Record<string, Code> = {
 	REVISION_CONFLICT: Code.Aborted,
 	NOT_FOUND: Code.NotFound,
-	ALREADY_EXISTS: Code.AlreadyExists
+	ALREADY_EXISTS: Code.AlreadyExists,
+	TRASH_EXPIRED: Code.FailedPrecondition
 };
 const LOST_CONNECTION = new Set([Code.Unknown, Code.Unavailable, Code.DeadlineExceeded]);
 
@@ -40,6 +42,11 @@ export async function sendTwice<T>(send: () => Promise<T>): Promise<T> {
 
 export function idsOf(entries: Entry[]): ReadonlySet<string> {
 	return new Set(entries.map((entry) => entry.id));
+}
+
+/** Names the server treats as taken by these entries. */
+export function takenNames(entries: Entry[]): ReadonlySet<string> {
+	return new Set(entries.map((entry) => uploadNameKey(entry.name)));
 }
 
 /** Sends changes with the right revision, one at a time for each entry. */

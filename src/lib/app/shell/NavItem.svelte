@@ -21,7 +21,7 @@
 		'nav-item',
 		phone && 'nav-item-phone',
 		current && 'font-semibold text-ink [&>svg]:text-folder',
-		current && phone && 'bg-fill',
+		(current === 'page' || (current && phone)) && 'bg-fill',
 		'data-over:bg-selection'
 	]}
 	{@attach drop}

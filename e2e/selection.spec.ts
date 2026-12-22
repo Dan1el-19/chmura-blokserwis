@@ -76,7 +76,7 @@ test('zmiana nazwy, szczegóły i kosz z cofnięciem', async ({ page }) => {
 	await expect(page.getByRole('status')).toContainText('W koszu: 1');
 	await page.getByRole('button', { name: 'Cofnij' }).click();
 	await expect(row(page, 'Oferta 2')).toBeVisible();
-	await expect(page.getByRole('status')).toHaveText('Przywrócono: 1');
+	await expect(page.getByRole('status')).toHaveText('Przywrócono');
 });
 
 test('w wynikach szukania folder zabiera swoją zawartość jednym poleceniem', async ({ page }) => {

@@ -4,23 +4,36 @@ import { createContext } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { catalog, trash } from '#lib/api.js';
 import {
+	BulkDeletePermanentlyRequestSchema,
 	BulkMoveEntriesRequestSchema,
 	BulkRestoreEntriesRequestSchema,
 	BulkTrashEntriesRequestSchema,
 	CreateFolderRequestSchema,
+	GetEntryRequestSchema,
+	ListEntriesRequestSchema,
 	RenameEntryRequestSchema,
+	RestoreEntryRequestSchema,
 	type Entry,
 	type ListEntriesResponse,
-	type SearchEntriesResponse
+	type ListTrashResponse,
+	type SearchEntriesResponse,
+	type Space
 } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
+import { Code, ConnectError } from '@connectrpc/connect';
+import { nextAvailableUploadName, uploadNameKey } from '#lib/upload-conflict.js';
 import { storageErrorMessage } from '#lib/storage-error.js';
 import type { Account } from '../auth/session.svelte.js';
 import type { Toasts } from '../ui/toast.svelte.js';
-import { idsOf, isOutdated, Sender, sendTwice, type Outcome, type Send } from './batches.js';
+import { VIEWS } from '../paths.js';
+import { idsOf, isOutdated, lostConnection, Sender, sendTwice, takenNames, type Outcome, type Send } from './batches.js';
+import { spaceIdOf } from './catalog.js';
 import { keys } from './keys.js';
 
 export type Target = { spaceId: string; folderId: string; label: string };
-type ListPage = ListEntriesResponse | SearchEntriesResponse;
+type ListPage = ListEntriesResponse | SearchEntriesResponse | ListTrashResponse;
+/** An entry of the trash whose name is taken; `occupant` is what has the name. */
+export type NameClash = { entry: Entry; occupant: Entry | undefined };
+export type ClashChoice = 'both' | 'replace';
 
 /**
  * Changes to files. A change shows at once as a layer over the loaded lists and the layer goes away with the
@@ -105,7 +118,7 @@ export class Changes {
 				),
 			({ done }) => [
 				done.length === entries.length ? `W koszu: ${done.length}` : `W koszu: ${done.length} z ${entries.length}.`,
-				() => void this.#restore(done)
+				() => void this.#undoTrash(done)
 			]
 		);
 	}
@@ -126,15 +139,144 @@ export class Changes {
 		void this.#client.invalidateQueries({ queryKey: keys.paths(this.#account) });
 	}
 
-	async #restore(entries: Entry[]): Promise<void> {
-		const send: Send = ({ requestId, items }) =>
-			trash.bulkRestoreEntries(
-				create(BulkRestoreEntriesRequestSchema, { spaceId: entries[0].spaceId, requestId, items })
+	/** Restores from the trash and returns the entries that need a decision, because their names are taken. */
+	async restore(entries: Entry[]): Promise<NameClash[]> {
+		const clashes: NameClash[] = [];
+		if (!entries.length) return clashes;
+		await this.#run(entries, undefined, async (dropFailed) => {
+			const { done, failed, error: refusal } = await this.#sender.send(entries, ({ requestId, items }) =>
+				trash.bulkRestoreEntries(
+					create(BulkRestoreEntriesRequestSchema, { spaceId: entries[0].spaceId, requestId, items })
+				)
 			);
-		const { done, error } = await this.#sender.send(entries, send);
-		this.refresh();
-		const text = done.length === entries.length ? `Przywrócono: ${done.length}` : `Przywrócono ${done.length} z ${entries.length}.`;
-		this.#toasts.show(error === undefined ? text : done.length ? `${text} ${storageErrorMessage(error)}` : storageErrorMessage(error));
+			let error = failed.length && lostConnection(refusal) ? refusal : undefined;
+			/** Entries whose folder is gone, so they came back at the top. */
+			let lifted = 0;
+			// One request for many entries refuses those without a folder; one request for each lets them back.
+			for (const entry of error ? [] : failed) {
+				try {
+					const restored = await this.#restoreOne(entry);
+					done.push(entry);
+					if (restored.parentId !== entry.parentId) lifted++;
+				} catch (cause) {
+					try {
+						if (!(cause instanceof ConnectError && cause.code === Code.AlreadyExists)) throw cause;
+						clashes.push({ entry, occupant: await this.#occupantOf(entry) });
+					} catch (cause) {
+						error ??= cause;
+					}
+				}
+			}
+			dropFailed(entries.filter((entry) => !done.includes(entry)));
+			await this.#write(done);
+			this.#announceRestored(done.length, entries, lifted, error);
+			return true;
+		});
+		return clashes;
+	}
+
+	/** Restores an entry whose name is taken, under another name or in place of the other file. */
+	async settle({ entry, occupant }: NameClash, choice: ClashChoice): Promise<void> {
+		await this.#run([entry], undefined, async () => {
+			try {
+				if (choice === 'replace' && occupant) {
+					await this.#restoreOne(entry, { replaceEntryId: occupant.id, replaceExpectedRevision: occupant.revision });
+					// Its links now lead to the other file.
+					void this.#client.invalidateQueries({ queryKey: keys.allShares(this.#account) });
+				} else {
+					const newName = nextAvailableUploadName(entry.name, takenNames(await this.#siblingsOf(entry)));
+					await this.#restoreOne(entry, { newName });
+					this.#toasts.show(`Przywrócono jako ${newName}`);
+				}
+				await this.#write([entry]);
+				if (choice === 'replace') this.#toasts.show('Zastąpiono plik');
+			} catch (error) {
+				this.#toasts.show(storageErrorMessage(error));
+			}
+			return true;
+		});
+	}
+
+	/** Entries stay on the list until the server takes them, because this cannot be undone. */
+	async deleteForever(entries: Entry[]): Promise<void> {
+		if (!entries.length) return;
+		const { done, error } = await this.#sender.inTurn(entries, () =>
+			this.#sender.send(entries, ({ requestId, items }) =>
+				trash.bulkDeletePermanently(
+					create(BulkDeletePermanentlyRequestSchema, { spaceId: entries[0].spaceId, requestId, items })
+				)
+			)
+		);
+		if (done.length) await this.#write(done);
+		const text = done.length === entries.length ? 'Usunięto na zawsze' : `Usunięto ${done.length} z ${entries.length}.`;
+		this.#toasts.show([done.length && text, error !== undefined && storageErrorMessage(error)].filter(Boolean).join(' '));
+		if (done.length || isOutdated(error)) this.refresh();
+	}
+
+	async #undoTrash(entries: Entry[]): Promise<void> {
+		const clashes = await this.restore(entries);
+		if (clashes.length) this.#toasts.show(`Nazwa jest już zajęta. W koszu: ${clashes.map(({ entry }) => entry.name).join(', ')}`);
+	}
+
+	async #restoreOne(
+		entry: Entry,
+		choice: { newName?: string; replaceEntryId?: string; replaceExpectedRevision?: number } = {}
+	): Promise<Entry> {
+		const { entry: restored } = await trash.restoreEntry(
+			create(RestoreEntryRequestSchema, {
+				spaceId: entry.spaceId,
+				entryId: entry.id,
+				expectedRevision: this.#sender.revisionOf(entry),
+				...choice
+			})
+		);
+		if (!restored) throw new Error('Nie udało się przywrócić elementu.');
+		this.#sender.remember(restored);
+		return restored;
+	}
+
+	#announceRestored(done: number, entries: Entry[], lifted: number, error: unknown): void {
+		const parts: string[] = [];
+		if (error !== undefined) {
+			if (done) parts.push(`Przywrócono ${done} z ${entries.length}.`);
+			parts.push(storageErrorMessage(error));
+		} else if (done) {
+			const place = lifted ? this.#labelOf(entries[0].spaceId) : '';
+			if (done === lifted) parts.push(`Przywrócono do: ${place}`);
+			else parts.push(done === 1 ? 'Przywrócono' : `Przywrócono: ${done}`, ...(lifted ? [`(w tym ${lifted} do: ${place})`] : []));
+		}
+		if (parts.length) this.#toasts.show(parts.join(' '));
+	}
+
+	#labelOf(spaceId: string): string {
+		const spaces = this.#client.getQueryData<Space[]>(keys.spaces(this.#account));
+		return VIEWS.find(({ view }) => spaceIdOf(spaces, view) === spaceId)?.label ?? 'folder główny';
+	}
+
+	/** What lies where the entry would come back: in its folder, or at the top when the folder is gone. */
+	async #siblingsOf(entry: Entry): Promise<Entry[]> {
+		const { spaceId } = entry;
+		let parentId = entry.parentId;
+		if (parentId)
+			try {
+				await catalog.getEntry(create(GetEntryRequestSchema, { spaceId, entryId: parentId }));
+			} catch (error) {
+				if (!(error instanceof ConnectError && error.code === Code.NotFound)) throw error;
+				parentId = undefined;
+			}
+		const siblings: Entry[] = [];
+		let pageToken = '';
+		do {
+			const page = await catalog.listEntries(create(ListEntriesRequestSchema, { spaceId, parentId, pageSize: 100, pageToken }));
+			siblings.push(...page.entries);
+			pageToken = page.nextPageToken;
+		} while (pageToken);
+		return siblings;
+	}
+
+	async #occupantOf(entry: Entry): Promise<Entry | undefined> {
+		const key = uploadNameKey(entry.name);
+		return (await this.#siblingsOf(entry)).find((sibling) => uploadNameKey(sibling.name) === key);
 	}
 
 	async #runBulk(entries: Entry[], send: Send, message: (outcome: Outcome) => [string, (() => void)?]): Promise<void> {
@@ -190,6 +332,8 @@ export class Changes {
 					pages: data.pages.map((page) =>
 						'results' in page
 							? { ...page, results: next(page.results, (hit) => hit.entry, (hit, entry) => ({ ...hit, entry })) }
+							: 'items' in page
+								? { ...page, items: next(page.items, (item) => item.entry, (item, entry) => ({ ...item, entry })) }
 							: { ...page, entries: next(page.entries, (entry) => entry, (_, entry) => entry) }
 					)
 				}

@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { Check, Link } from 'phosphor-svelte';
+	import { Link } from 'phosphor-svelte';
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { ShareLink } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import { downloadsText, stateText } from '../data/shares.js';
-	import FileIcon from '../ui/FileIcon.svelte';
 	import { formatDay, formatSize, splitName } from './format.js';
 	import { longPress } from './long-press.js';
+	import RowCheckbox from './RowCheckbox.svelte';
 
 	type Props = {
 		entry: Entry;
@@ -58,24 +58,7 @@
 	{@attach longPress(() => selected || onselect(false))}
 >
 	<td>
-		<label class="relative z-10 grid h-[60px] cursor-pointer place-items-center select-none desk:h-11 desk:w-[45px]">
-			<input
-				type="checkbox"
-				checked={selected}
-				aria-label="Zaznacz: {entry.name}"
-				onclick={(event) => onselect(event.shiftKey)}
-				class="peer absolute size-6 cursor-pointer appearance-none rounded-[7px] border-[1.5px] border-muted opacity-0 checked:border-accent checked:bg-accent checked:opacity-100 focus-visible:opacity-100 desk:size-[18px] desk:rounded-[5px] desk:group-hover:opacity-100"
-			/>
-			<Check
-				weight="bold"
-				class="pointer-events-none invisible absolute size-[15px] text-on-accent peer-checked:visible desk:size-3"
-				aria-hidden="true"
-			/>
-			<span class="peer-checked:invisible peer-focus-visible:invisible desk:group-hover:invisible">
-				<span class="desk:hidden"><FileIcon name={entry.name} {folder} size={28} /></span>
-				<span class="hidden desk:block"><FileIcon name={entry.name} {folder} /></span>
-			</span>
-		</label>
+		<RowCheckbox {entry} {selected} {onselect} />
 	</td>
 	<td class="pl-1.5 desk:pr-2.5 desk:pl-0">
 		<div class="flex items-center">

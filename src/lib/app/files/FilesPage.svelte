@@ -3,7 +3,6 @@
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { storageErrorMessage } from '#lib/storage-error.js';
 	import { getAccount } from '../auth/session.svelte.js';
 	import {
 		entriesOptions,
@@ -17,9 +16,9 @@
 	import { getChanges } from '../data/changes.svelte.js';
 	import { getPageTitle } from '../shell/title.svelte.js';
 	import { desk } from '../ui/desk.js';
-	import { loadAhead } from '../ui/load-ahead.js';
 	import { viewHref, VIEWS, type View } from '../paths.js';
-	import Button from '../ui/Button.svelte';
+	import Failure from '../ui/Failure.svelte';
+	import ListEnd from '../ui/ListEnd.svelte';
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import { download, downloadMessage } from '../data/download.js';
 	import { getToasts } from '../ui/toast.svelte.js';
@@ -202,26 +201,11 @@
 	function retry() {
 		for (const query of blocked) void query.refetch();
 	}
-
-	function loadNext() {
-		if (!entries.isFetching) void entries.fetchNextPage();
-	}
-
-	function retryRest() {
-		void (entries.isFetchNextPageError ? entries.fetchNextPage() : entries.refetch());
-	}
 </script>
 
 <svelte:head>
 	<title>{folder?.name ?? root} | Chmura Blokserwis</title>
 </svelte:head>
-
-{#snippet failure(error: unknown, again: () => void, busy: boolean)}
-	<div role="alert" class="flex flex-col items-start gap-3 py-8 desk:px-2.5">
-		<p class="wrap-anywhere text-danger">{storageErrorMessage(error)}</p>
-		<Button disabled={busy} onclick={again}>Spróbuj ponownie</Button>
-	</div>
-{/snippet}
 
 <svelte:document {ondragover} {ondragleave} {ondrop} />
 
@@ -260,7 +244,7 @@
 	{/if}
 
 	{#if blocked.length}
-		{@render failure(blocked[0].error, retry, blocked.some((query) => query.isFetching))}
+		<Failure error={blocked[0].error} {retry} busy={blocked.some((query) => query.isFetching)} />
 	{:else if spaces.data && spaceId === undefined}
 		<p class="py-8 text-muted desk:px-2.5">To konto nie ma dostępu do tych plików.</p>
 	{:else if !rows}
@@ -289,15 +273,7 @@
 				{/if}
 			</p>
 		{/if}
-		{#if entries.isError}
-			{@render failure(entries.error, retryRest, entries.isFetching)}
-		{:else if entries.hasNextPage}
-			<div class="flex justify-center py-6" {@attach loadAhead(rows.length, loadNext)}>
-				<Button disabled={entries.isFetchingNextPage} onclick={() => entries.fetchNextPage()}>
-					{entries.isFetchingNextPage ? 'Wczytuję' : 'Pokaż więcej'}
-				</Button>
-			</div>
-		{/if}
+		<ListEnd query={entries} count={rows.length} />
 	{/if}
 {/if}
 
