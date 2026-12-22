@@ -2,12 +2,13 @@ import { defineConfig, devices } from 'playwright/test';
 
 export default defineConfig({
 	testDir: './e2e',
-	globalSetup: './e2e/warm-up.ts',
 	testMatch: ['quotes-layout.spec.ts', 'quotes-v2-layout.spec.ts'],
 	use: { baseURL: 'http://127.0.0.1:3100', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
 	projects: [{ name: 'mobile', use: { ...devices['Pixel 7'], defaultBrowserType: 'chromium' } }],
 	webServer: {
-		command: 'pnpm exec vite dev --host 127.0.0.1 --port 3100 --strictPort',
+		// The built app loads in a few files; the dev server sends hundreds of modules per test.
+		command: 'pnpm exec vite build && pnpm exec vite preview --host 127.0.0.1 --port 3100 --strictPort',
+		timeout: 180_000,
 		url: 'http://127.0.0.1:3100',
 		reuseExistingServer: false,
 		env: {

@@ -123,7 +123,7 @@ or claim automatic detection of later backend changes.
 - `pnpm test` runs unit and Chromium component tests. On a fresh machine,
   first run `pnpm exec playwright install chromium`; CI installs Chromium
   and its Linux system dependencies with `--with-deps`.
-- `pnpm test:e2e` runs actual application navigation in Chromium, Firefox and
+- `pnpm test:e2e` builds the app and runs its navigation in Chromium, Firefox and
   mobile Chromium with controlled external-service fixtures. Install browsers with
   `pnpm exec playwright install chromium firefox` first. Use
   `pnpm test:e2e --project=chromium --project=mobile` for a Chromium-only run.
