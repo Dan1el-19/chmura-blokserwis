@@ -20,7 +20,13 @@ export function storageErrorMessage(error: unknown): string {
 		}
 		if (error.code === Code.AlreadyExists) return 'Element o tej nazwie już istnieje.';
 		if (error.code === Code.NotFound) return 'Nie znaleziono elementu. Odśwież widok.';
-		return error.message || 'Nie udało się wykonać operacji.';
+		if (error.rawMessage.includes('TRASH_EXPIRED')) return 'Minęło 30 dni i tego elementu nie da się już przywrócić.';
+		if (error.code === Code.PermissionDenied) return 'To konto nie ma dostępu do tego elementu.';
+		// The browser reports a lost connection as Unknown, a stopped server as Unavailable.
+		if ([Code.Unknown, Code.Unavailable, Code.DeadlineExceeded].includes(error.code))
+			return 'Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.';
+		return 'Nie udało się wykonać operacji.';
 	}
-	return error instanceof Error ? error.message : 'Nie udało się wykonać operacji.';
+	// A TypeError is a fault in the code, not a message for people.
+	return error instanceof Error && !(error instanceof TypeError) ? error.message : 'Nie udało się wykonać operacji.';
 }

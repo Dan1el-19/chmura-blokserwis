@@ -30,6 +30,9 @@ import {
 	MultipartController,
 	MultipartFileMismatchError,
 	MultipartNameConflictError,
+	MultipartOfflineError,
+	MultipartProviderUnavailableError,
+	MultipartUnavailableError,
 	type MultipartProgressEvent
 } from './multipart/controller.js';
 import { canCreateMultipartUpload, type MultipartCapabilities } from './multipart/protocol.js';
@@ -75,6 +78,20 @@ export type UploadTask = {
 };
 const terminal = (task: UploadTask) => ['done', 'cancelled', 'error'].includes(task.phase);
 
+function isSameFolder(a: UploadDestination, b: UploadDestination): boolean {
+	return a.spaceId === b.spaceId && (a.parentId ?? '') === (b.parentId ?? '');
+}
+
+function uploadErrorMessage(error: unknown): string {
+	if (error instanceof ConnectError) return storageErrorMessage(error);
+	if (!navigator.onLine || error instanceof UploadTransportError || error instanceof MultipartOfflineError)
+		return 'Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.';
+	if (error instanceof MultipartProviderUnavailableError)
+		return 'Magazyn plików jest chwilowo niedostępny. Spróbuj ponownie później.';
+	if (error instanceof MultipartUnavailableError) return 'Tak dużego pliku nie można teraz przesłać.';
+	return 'Nie udało się przesłać pliku. Spróbuj ponownie.';
+}
+
 export class UploadManager {
 	tasks = $state<UploadTask[]>([]);
 	collapsed = $state(true);
@@ -85,7 +102,7 @@ export class UploadManager {
 	private completedTimers = new SvelteMap<string, ReturnType<typeof setTimeout>>();
 	private readonly unsubscribeMultipartProgress?: () => void;
 	constructor(
-		private onComplete: (target: UploadDestination) => void,
+		private onComplete: (task: UploadTask) => void,
 		private readonly multipart?: MultipartController
 	) {
 		this.unsubscribeMultipartProgress = multipart?.subscribeProgress((event) => this.onMultipartProgress(event));
@@ -111,7 +128,39 @@ export class UploadManager {
 		});
 	}
 	enqueue(files: File[], target: UploadDestination, maxBytes: number): void {
-		const tasks = files.map((file) => {
+		this.tasks.push(...this.createTasks(files, target, maxBytes));
+		void this.process();
+	}
+	/** Like `enqueue`, but names already taken in the folder wait for a decision before anything is sent. */
+	async addChecked(files: File[], target: UploadDestination, maxBytes: number): Promise<void> {
+		const generation = this.generation;
+		const first = this.tasks.length;
+		this.tasks.push(...this.createTasks(files, target, maxBytes));
+		const added = this.tasks.slice(first).filter((task) => task.phase === 'queued');
+		if (!added.length) return;
+		for (const task of added) task.phase = 'preparing';
+		try {
+			const byName = new SvelteMap<string, Entry | undefined>();
+			for (const entry of await this.destinationEntries(target)) byName.set(uploadNameKey(entry.name), entry);
+			if (generation !== this.generation) return;
+			for (const task of this.tasks)
+				if (!added.includes(task) && !terminal(task) && isSameFolder(task.target, target)) byName.set(uploadNameKey(task.name), undefined);
+			for (const task of added) {
+				if (task.phase !== 'preparing') continue;
+				const key = uploadNameKey(task.name);
+				task.phase = byName.has(key) ? 'conflict' : 'queued';
+				task.conflictEntry = byName.get(key);
+				if (!byName.has(key)) byName.set(key, undefined);
+			}
+			void this.process();
+		} catch (error) {
+			if (generation !== this.generation) return;
+			for (const task of added)
+				if (task.phase === 'preparing') Object.assign(task, { phase: 'error', error: uploadErrorMessage(error), file: undefined });
+		}
+	}
+	private createTasks(files: File[], target: UploadDestination, maxBytes: number): UploadTask[] {
+		const tasks: UploadTask[] = files.map((file) => {
 			const id = crypto.randomUUID();
 			const multipartEligible = canCreateMultipartUpload(this.capabilities, file.size);
 			return {
@@ -136,8 +185,7 @@ export class UploadManager {
 				Object.assign(task, { file: undefined });
 			}
 		}
-		this.tasks.push(...tasks);
-		void this.process();
+		return tasks;
 	}
 	private async destinationEntries(target: UploadDestination): Promise<Entry[]> {
 		const entries: Entry[] = [];
@@ -164,7 +212,7 @@ export class UploadManager {
 			if (generation !== this.generation || task.phase === 'cancelled') return;
 			if (task.controller?.signal.aborted) { task.phase = 'cancelled'; task.file = undefined; return; }
 			task.phase = 'error';
-			task.error = storageErrorMessage(error);
+			task.error = uploadErrorMessage(error);
 		}
 	}
 	async resolveConflict(id: string, choice: 'keep' | 'replace' | 'skip'): Promise<void> {
@@ -178,7 +226,7 @@ export class UploadManager {
 			if (generation !== this.generation || task.phase !== 'preparing') return;
 			const current = entries.find(entry => uploadNameKey(entry.name) === uploadNameKey(task.name));
 			const occupied = new SvelteSet(entries.map(entry => uploadNameKey(entry.name)));
-			for (const other of this.tasks) if (other.id !== id && !terminal(other) && other.target.spaceId === task.target.spaceId && (other.target.parentId ?? '') === (task.target.parentId ?? '')) occupied.add(uploadNameKey(other.name));
+			for (const other of this.tasks) if (other.id !== id && !terminal(other) && isSameFolder(other.target, task.target)) occupied.add(uploadNameKey(other.name));
 			const {replaceEntryId: _oldId, replaceExpectedRevision: _oldRevision, ...destination} = task.target;
 			void _oldId; void _oldRevision;
 			if (choice === 'replace' && current?.kind === EntryKind.FILE) {
@@ -200,7 +248,7 @@ export class UploadManager {
 		} catch (error) {
 			if (generation !== this.generation || task.phase !== 'preparing') return;
 			task.phase = 'conflict';
-			task.error = storageErrorMessage(error);
+			task.error = uploadErrorMessage(error);
 		}
 	}
 	resume(id: string, file?: File): void {
@@ -235,7 +283,7 @@ export class UploadManager {
 				// create or cancel the session. Keep the queue item recoverable so the
 				// owner can reselect the file and reconcile it with the same request ID.
 				task.phase = 'needsFile';
-				task.error = storageErrorMessage(error);
+				task.error = uploadErrorMessage(error);
 			});
 			return;
 		}
@@ -306,7 +354,7 @@ export class UploadManager {
 			multipartVerifying: verifying,
 			phase: verifying ? 'queued' : 'needsFile',
 			progress: verifying ? 99 : 0,
-			...(session.phase === 'failed' ? { error: 'Sesja wymaga ponownego wyboru pliku lub anulowania.' } : {})
+			...(session.phase === 'failed' ? { error: 'Przesyłanie nie zostało dokończone.' } : {})
 		});
 		this.collapsed = false;
 	}
@@ -329,7 +377,7 @@ export class UploadManager {
 	private async runMultipart(task: UploadTask): Promise<void> {
 		if (!this.multipart || !task.multipartLocalId) {
 			task.phase = 'error';
-			task.error = 'Multipart transfer controller is unavailable.';
+			task.error = uploadErrorMessage(undefined);
 			return;
 		}
 		const generation = this.generation;
@@ -371,11 +419,11 @@ export class UploadManager {
 			if (error instanceof MultipartFileMismatchError) {
 				task.phase = 'needsFile';
 				task.file = undefined;
-				task.error = 'Wybrany plik nie odpowiada zapisanej sesji. Wybierz właściwy plik, aby ją wznowić.';
+				task.error = 'To nie jest ten sam plik. Wybierz ten, którego przesyłanie zostało przerwane.';
 				return;
 			}
 			task.phase = 'error';
-			task.error = storageErrorMessage(error);
+			task.error = uploadErrorMessage(error);
 		}
 	}
 	private async watchMultipartVerification(task: UploadTask, generation: number): Promise<void> {
@@ -401,7 +449,7 @@ export class UploadManager {
 			} catch (error) {
 				if (generation !== this.generation || task.phase !== 'verifying') return;
 				task.phase = 'error';
-				task.error = storageErrorMessage(error);
+				task.error = uploadErrorMessage(error);
 				return;
 			}
 			await new Promise<void>((resolve) => setTimeout(resolve, 1500));
@@ -413,7 +461,7 @@ export class UploadManager {
 		task.file = undefined;
 		task.multipartVerifying = false;
 		task.error = undefined;
-		this.onComplete(task.target);
+		this.onComplete(task);
 		this.completedTimers.set(task.id, setTimeout(() => {
 			this.completedTimers.delete(task.id);
 			if (generation === this.generation) this.tasks = this.tasks.filter((item) => item.id !== task.id);
@@ -592,7 +640,7 @@ export class UploadManager {
 				progress: 100,
 				storageLocation: session.storageLocation
 			});
-			this.onComplete(task.target);
+			this.onComplete(task);
 			this.completedTimers.set(
 				task.id,
 				setTimeout(() => {
@@ -617,7 +665,7 @@ export class UploadManager {
 						cancelSession();
 						await cancellation;
 					} catch (cancelError) {
-						task.error = `Upload przerwano w przeglądarce, ale nie udało się anulować sesji: ${storageErrorMessage(cancelError)}`;
+						task.error = `Przesyłanie przerwano, ale serwer tego nie potwierdził. ${uploadErrorMessage(cancelError)}`;
 					}
 				}
 			} else if (error instanceof ConnectError && (error.code === Code.AlreadyExists || (error.code === Code.Aborted && error.findDetails(UploadErrorDetailSchema).some(detail => detail.code === 'REVISION_CONFLICT')))) {
@@ -629,12 +677,12 @@ export class UploadManager {
 							catch { state = (await uploads.getUpload(create(GetUploadRequestSchema, {uploadId}))).session?.state; }
 							if (generation !== this.generation) return;
 							if (state === UploadState.COMPLETED) {
-								task.phase = 'done'; task.progress = 100; task.error = undefined; this.onComplete(task.target);
+								task.phase = 'done'; task.progress = 100; task.error = undefined; this.onComplete(task);
 							} else if (state === UploadState.CANCELLED || state === UploadState.EXPIRED) {
 								await this.markConflict(task, generation);
 							} else throw new Error('Nie udało się potwierdzić anulowania poprzedniej sesji.', { cause: error });
 						} catch (cancelError) {
-							if (generation === this.generation) { task.phase = 'error'; task.error = storageErrorMessage(cancelError); }
+							if (generation === this.generation) { task.phase = 'error'; task.error = uploadErrorMessage(cancelError); }
 						}
 				}
 			} else {
@@ -643,7 +691,7 @@ export class UploadManager {
 					phase: 'error',
 					progress: 0,
 					storageLocation: task.storageLocation,
-					error: storageErrorMessage(error)
+					error: uploadErrorMessage(error)
 				});
 			}
 		} finally {

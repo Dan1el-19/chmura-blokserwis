@@ -25,7 +25,7 @@
 {#snippet notice(title: string, text: string, action: string, run: () => void)}
 	<main class="flex min-h-dvh flex-col items-start gap-4 bg-canvas px-6 py-9 desk:mx-auto desk:w-[460px] desk:justify-center">
 		<Logo />
-		<h1 class="mt-4 text-[25px] leading-[1.2] font-semibold tracking-[-0.015em]">{title}</h1>
+		<h1 class="mt-4 text-[1.5625rem] leading-[1.2] font-semibold tracking-[-0.015em]">{title}</h1>
 		<p class="text-base leading-normal wrap-anywhere text-muted">{text}</p>
 		<Button variant="accent" onclick={run}>{action}</Button>
 	</main>

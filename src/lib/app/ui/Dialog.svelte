@@ -8,7 +8,7 @@
 
 <Dialog.Root bind:open>
 	<Dialog.Portal>
-		<Dialog.Overlay class="fixed inset-0 z-40 bg-veil backdrop-blur-[7px]" />
+		<Dialog.Overlay class="fixed inset-0 z-50 bg-veil backdrop-blur-[7px]" />
 		<Dialog.Content
 			aria-describedby={undefined}
 			class="fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-24px)] flex-col gap-5 overflow-y-auto rounded-t-[26px] bg-canvas p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-ink shadow-pop outline-none desk:inset-x-auto desk:top-1/2 desk:bottom-auto desk:left-1/2 desk:w-[440px] desk:-translate-x-1/2 desk:-translate-y-1/2 desk:rounded-3xl desk:p-6"

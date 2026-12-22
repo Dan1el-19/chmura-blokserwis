@@ -3,15 +3,18 @@ import { Code, ConnectError } from '@connectrpc/connect';
 import { infiniteQueryOptions, queryOptions, type InfiniteData } from '@tanstack/svelte-query';
 import { catalog, identity } from '#lib/api.js';
 import {
+	CatalogFileType,
 	CatalogSortBy,
 	CatalogSortDirection,
 	EntryKind,
 	GetEntryRequestSchema,
 	GetSpacesRequestSchema,
 	ListEntriesRequestSchema,
+	SearchEntriesRequestSchema,
 	SpaceKind,
 	type Entry,
 	type ListEntriesResponse,
+	type SearchEntriesResponse,
 	type Space
 } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 import { GetMeRequestSchema } from '#lib/gen/unisourcecfl/identity/v1/identity_pb.js';
@@ -22,12 +25,17 @@ import { keys } from './keys.js';
 const PAGE_SIZE = 50;
 
 export type SortBy = 'NAME' | 'CREATED_AT' | 'MODIFIED_AT' | 'SIZE';
+export type FileType = 'ALL' | 'IMAGE' | 'PDF' | 'AUDIO' | 'VIDEO' | 'TEXT' | 'OTHER';
 export type EntriesQuery = {
 	spaceId: string;
 	folderId: string;
 	sortBy: SortBy;
 	direction: 'ASC' | 'DESC';
+	fileType?: FileType;
 };
+export type SearchQuery = EntriesQuery & { text: string };
+/** `path` leads from the top of the space to the folder that holds the entry. */
+export type SearchHit = { entry: Entry; path: Entry[] };
 
 export class FolderNotFoundError extends Error {
 	constructor() {
@@ -61,24 +69,63 @@ function flattenPages(data: InfiniteData<ListEntriesResponse, string>): Entry[] 
 	return [...byId.values()];
 }
 
+function flattenHits(data: InfiniteData<SearchEntriesResponse, string>): SearchHit[] {
+	const byId = new Map<string, SearchHit>();
+	for (const page of data.pages)
+		for (const { entry, path } of page.results)
+			if (entry && !byId.has(entry.id)) byId.set(entry.id, { entry, path });
+	return [...byId.values()];
+}
+
+function listRequest(query: EntriesQuery, pageToken: string) {
+	return {
+		spaceId: query.spaceId,
+		parentId: query.folderId || undefined,
+		pageSize: PAGE_SIZE,
+		pageToken,
+		sortBy: CatalogSortBy[query.sortBy],
+		sortDirection: CatalogSortDirection[query.direction],
+		fileType:
+			query.fileType && query.fileType !== 'ALL' ? CatalogFileType[query.fileType] : CatalogFileType.UNSPECIFIED
+	};
+}
+
+/** Keeps the rows on screen while the same folder loads in another order or for another text. */
+function sameFolder<T>(query: EntriesQuery) {
+	return (previous: T | undefined, from: { queryKey: readonly unknown[] } | undefined): T | undefined => {
+		const old = from?.queryKey.at(-1) as EntriesQuery | undefined;
+		return old?.spaceId === query.spaceId && old.folderId === query.folderId ? previous : undefined;
+	};
+}
+
 export function entriesOptions(account: Account, query: EntriesQuery) {
 	return infiniteQueryOptions({
 		queryKey: keys.entries(account, query),
 		queryFn: ({ pageParam, signal }) =>
 			catalog.listEntries(
-				create(ListEntriesRequestSchema, {
-					spaceId: query.spaceId,
-					parentId: query.folderId || undefined,
-					pageSize: PAGE_SIZE,
-					pageToken: pageParam,
-					sortBy: CatalogSortBy[query.sortBy],
-					sortDirection: CatalogSortDirection[query.direction]
-				}),
+				create(ListEntriesRequestSchema, listRequest(query, pageParam)),
 				{ signal }
 			),
 		initialPageParam: '',
 		getNextPageParam: (page) => page.nextPageToken || undefined,
+		placeholderData: sameFolder(query),
 		select: flattenPages
+	});
+}
+
+/** Searches the open folder with everything below it, or the whole space at the top. */
+export function searchOptions(account: Account, query: SearchQuery) {
+	return infiniteQueryOptions({
+		queryKey: keys.search(account, query),
+		queryFn: ({ pageParam, signal }) =>
+			catalog.searchEntries(
+				create(SearchEntriesRequestSchema, { ...listRequest(query, pageParam), query: query.text }),
+				{ signal }
+			),
+		initialPageParam: '',
+		getNextPageParam: (page) => page.nextPageToken || undefined,
+		placeholderData: sameFolder(query),
+		select: flattenHits
 	});
 }
 

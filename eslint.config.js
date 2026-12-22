@@ -32,9 +32,9 @@ export default defineConfig(
 		}
 	},
 	{
-		// Links of the new interface come from src/lib/app/paths.ts; the app is served without a base path.
+		// Addresses in the new interface come from src/lib/app/paths.ts; the app is served without a base path.
 		files: ['src/lib/app/**/*.svelte'],
-		rules: { 'svelte/no-navigation-without-resolve': ['error', { ignoreLinks: true }] }
+		rules: { 'svelte/no-navigation-without-resolve': ['error', { ignoreLinks: true, ignoreGoto: true }] }
 	},
 	{
 		// Override or add rule settings here, such as:

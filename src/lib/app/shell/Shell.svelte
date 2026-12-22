@@ -1,14 +1,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { MediaQuery } from 'svelte/reactivity';
 	import { afterNavigate } from '$app/navigation';
+	import { desk } from '../ui/desk.js';
 	import PhoneHeader from './PhoneHeader.svelte';
 	import Sidebar from './Sidebar.svelte';
+	import TransferCard from './TransferCard.svelte';
+	import TransferDialog from './TransferDialog.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
-	// The same width as `--breakpoint-desk` in app.css.
-	const desk = new MediaQuery('min-width: 900px');
 	let menuOpen = $state(false);
 
 	afterNavigate(() => {
@@ -28,8 +28,10 @@
 		id="tresc"
 		tabindex="-1"
 		inert={menuOpen && !desk.current}
-		class="min-w-0 grow px-5 pb-10 outline-none desk:px-[18px] desk:pt-5"
+		class="min-w-0 grow px-5 pb-[108px] outline-none desk:px-[18px]"
 	>
 		{@render children()}
 	</main>
 </div>
+{#if !desk.current}<TransferCard phone />{/if}
+<TransferDialog />

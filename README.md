@@ -25,12 +25,12 @@ The interface is being rebuilt from scratch in `src/lib/app`; the stages are in 
 [work map](docs/superpowers/plans/2026-12-22-nowy-interfejs-mapa.md).
 
 Working: sign-in (password, new-device code, password reset, Google, passkey), shared and
-private files, folders, and loading further pages.
+private files, folders, search, sorting, preview, download, upload (also of large files),
+renaming, moving, moving to trash with undo, and actions on many files at once.
 
-Not there yet: opening, downloading, uploading, sharing, searching and changing files
-(stage 3), trash and settings (stage 4), the client page at `/s/...` (stage 5) and quotes
-(stage 6). The last commit with the previous interface is `4a8cb99`. The backend is
-unchanged.
+Not there yet: sharing, trash and settings (stage 4), the client page at `/s/...` (stage 5)
+and quotes (stage 6). The last commit with the previous interface is `4a8cb99`. The
+interface needs a backend that searches inside a folder (`SearchEntries.parentId`).
 
 ## Cloudflare deployment
 
