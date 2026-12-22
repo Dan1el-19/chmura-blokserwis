@@ -20,19 +20,19 @@
 		"proto:format": "buf format --diff --exit-code",
 		"proto:check": "pnpm proto:lint && pnpm proto:format && node scripts/check-proto.mjs",
 		"proto:check:backend": "node scripts/check-proto.mjs --backend",
-		"test:e2e": "playwright test",
-		"test:e2e:quotes-wizard": "playwright test --config=playwright.quotes-wizard.config.ts --workers=1",
-		"test:e2e:quotes-layout": "playwright test --config=playwright.quotes-layout.config.ts"
+		"test:e2e": "playwright test"
 	},
 	"devDependencies": {
 		"@bufbuild/protoc-gen-es": "2.17.0",
 		"@clerk/clerk-js": "6.50.6",
 		"@eslint/js": "^10.0.1",
+		"@fontsource-variable/figtree": "^5.3.1",
 		"@sveltejs/adapter-cloudflare": "10.0.1",
 		"@sveltejs/kit": "3.5.3",
 		"@sveltejs/ts-content-mapper": "0.2.1",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@tailwindcss/vite": "^4.3.5",
+		"@tanstack/svelte-query": "^6.4.12",
 		"@types/node": "^24",
 		"@types/spark-md5": "3.0.5",
 		"@typescript/native": "npm:typescript@7.1.2",
@@ -53,7 +53,6 @@
 		"wrangler": "^4.176.1"
 	},
 	"imports": {
-		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {

@@ -1,0 +1,50 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import { currentView, viewHref, type View } from '../paths.js';
+
+	let { phone = false }: { phone?: boolean } = $props();
+
+	const views: { view: View; label: string }[] = [
+		{ view: 'shared', label: 'Pliki wspólne' },
+		{ view: 'personal', label: 'Pliki prywatne' }
+	];
+	const active = $derived(currentView(page.url.pathname));
+	const inFolder = $derived(page.url.searchParams.has('folder'));
+</script>
+
+{#snippet icon(view: View)}
+	<svg width="22" height="22" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="shrink-0">
+		{#if view === 'shared'}
+			<g opacity=".45">
+				<circle cx="13.4" cy="7" r="2.5" />
+				<path d="M13.4 10.7c2.7 0 4.6 1.6 4.6 4 0 .8-.6 1.3-1.3 1.3h-2.6c.2-2.2-.7-3.9-2.3-4.9.5-.3 1-.4 1.6-.4Z" />
+			</g>
+			<circle cx="7.4" cy="6.5" r="3" />
+			<path d="M2 15.3c0-2.8 2.4-4.6 5.4-4.6s5.4 1.8 5.4 4.6c0 .9-.6 1.5-1.5 1.5H3.5c-.9 0-1.5-.6-1.5-1.5Z" />
+		{:else}
+			<path d="M6.4 10V6.7a3.6 3.6 0 0 1 7.2 0V10" fill="none" stroke="currentColor" stroke-width="2.1" opacity=".45" />
+			<path
+				fill-rule="evenodd"
+				d="M6.3 8.6h7.4a2.8 2.8 0 0 1 2.8 2.8v3.8a2.8 2.8 0 0 1-2.8 2.8H6.3a2.8 2.8 0 0 1-2.8-2.8v-3.8a2.8 2.8 0 0 1 2.8-2.8Zm3.7 3.1a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2Z"
+			/>
+		{/if}
+	</svg>
+{/snippet}
+
+<nav aria-label="Główna nawigacja" class={['flex flex-col', !phone && 'gap-0.5']}>
+	{#each views as { view, label } (view)}
+		{const current = $derived(view === active)}
+		<a
+			href={viewHref(view)}
+			aria-current={current ? (inFolder ? 'true' : 'page') : undefined}
+			class={[
+				'nav-item',
+				phone && 'nav-item-phone',
+				current && 'font-semibold text-ink [&>svg]:text-folder',
+				current && phone && 'bg-fill'
+			]}
+		>
+			{@render icon(view)}{label}
+		</a>
+	{/each}
+</nav>

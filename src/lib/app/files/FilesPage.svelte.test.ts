@@ -1,0 +1,116 @@
+import { timestampFromDate } from '@bufbuild/protobuf/wkt';
+import { Code, ConnectError } from '@connectrpc/connect';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import FilesTestShell from './FilesTestShell.svelte';
+
+const fixture = vi.hoisted(() => ({
+	page: { url: new URL('http://localhost/') },
+	listEntries: vi.fn(),
+	getEntry: vi.fn(),
+	getSpaces: vi.fn(),
+	clerk: {
+		user: { id: 'alice' },
+		session: { id: 's1', status: 'active', getToken: async () => 'token' },
+		addListener: () => () => {}
+	}
+}));
+vi.mock('$app/env/public', () => ({ PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_fixture' }));
+vi.mock('$app/state', () => ({ page: fixture.page }));
+vi.mock('$app/navigation', () => ({ replaceState: vi.fn(), afterNavigate: vi.fn() }));
+vi.mock('../auth/clerk.js', () => ({ loadClerk: async () => fixture.clerk }));
+vi.mock('#lib/api.js', () => ({
+	setSessionTokenProvider: vi.fn(),
+	identity: { getMe: async () => ({}) },
+	catalog: { getSpaces: fixture.getSpaces, listEntries: fixture.listEntries, getEntry: fixture.getEntry }
+}));
+
+const modifiedAt = timestampFromDate(new Date(new Date().getFullYear() - 1, 11, 21, 12));
+const folder = { id: 'f1', spaceId: 'main', name: 'Umowy', kind: 1, sizeBytes: 55_000_000n, modifiedAt };
+const file = { id: 'p1', spaceId: 'main', name: 'Rzut parteru.dwg', kind: 2, sizeBytes: 5_400_000n, modifiedAt };
+const list = (entries: object[], nextPageToken = '') => ({ entries, nextPageToken });
+// Refused outright, so the test does not wait for automatic retries.
+const refused = () => new ConnectError('STORAGE', Code.PermissionDenied);
+
+beforeEach(() => {
+	vi.resetAllMocks();
+	fixture.page.url = new URL('http://localhost/');
+	fixture.getSpaces.mockResolvedValue({ spaces: [{ id: 'main', kind: 1 }, { id: 'private', kind: 2 }] });
+	fixture.listEntries.mockResolvedValue(list([folder, file]));
+});
+
+it('pokazuje foldery i pliki, od ostatnio zmienionych', async () => {
+	const screen = await render(FilesTestShell, { view: 'shared' });
+	await expect.element(screen.getByRole('heading', { level: 1, name: 'Pliki wspólne' })).toBeVisible();
+	await expect.element(screen.getByRole('heading', { level: 2, name: 'Foldery' })).toBeVisible();
+	await expect.element(screen.getByRole('heading', { level: 2, name: 'Pliki', exact: true })).toBeVisible();
+	const row = screen.getByRole('row', { name: 'Umowy' });
+	await expect.element(row.getByRole('link', { name: 'Umowy' })).toHaveAttribute('href', '/?folder=f1');
+	await expect.element(row).toMatchTextContent('55 MB');
+	const fileRow = screen.getByRole('row', { name: 'Rzut parteru' });
+	await expect.element(fileRow).toMatchTextContent('5,4 MB');
+	await expect.element(fileRow).toMatchTextContent('21 gru');
+	expect(fileRow.getByRole('link').elements()).toEqual([]);
+	expect(fixture.listEntries.mock.calls[0][0]).toMatchObject({ spaceId: 'main', sortBy: 4, sortDirection: 2 });
+});
+
+it('w podfolderze prowadzi do folderów wyżej', async () => {
+	fixture.page.url = new URL('http://localhost/personal?folder=f2');
+	fixture.getEntry.mockImplementation(async ({ entryId }) => ({
+		entry:
+			entryId === 'f2'
+				? { ...folder, id: 'f2', spaceId: 'private', name: 'Aneksy', parentId: 'f1' }
+				: { ...folder, spaceId: 'private' }
+	}));
+	const screen = await render(FilesTestShell, { view: 'personal' });
+	await expect.element(screen.getByRole('heading', { level: 1, name: 'Aneksy' })).toBeVisible();
+	const hrefs = [...screen.container.querySelectorAll('nav[aria-label="Ścieżka"] a')].map((a) => a.getAttribute('href'));
+	expect(hrefs).toEqual(['/personal', '/personal?folder=f1']);
+	expect(screen.container.querySelector('[aria-label="Wróć do: Umowy"]')!.getAttribute('href')).toBe('/personal?folder=f1');
+	expect(fixture.listEntries.mock.calls[0][0]).toMatchObject({ spaceId: 'private', parentId: 'f2' });
+});
+
+it('odróżnia pusty folder od pustej przestrzeni', async () => {
+	fixture.listEntries.mockResolvedValue(list([]));
+	const root = await render(FilesTestShell, { view: 'shared' });
+	await expect.element(root.getByText('Nie ma tu jeszcze plików.')).toBeVisible();
+	await root.unmount();
+
+	fixture.page.url = new URL('http://localhost/?folder=f1');
+	fixture.getEntry.mockResolvedValue({ entry: folder });
+	const inside = await render(FilesTestShell, { view: 'shared' });
+	await expect.element(inside.getByText('Ten folder jest pusty.')).toBeVisible();
+});
+
+it('błąd pierwszej strony można ponowić', async () => {
+	fixture.listEntries.mockRejectedValueOnce(refused());
+	const screen = await render(FilesTestShell, { view: 'shared' });
+	await expect.element(screen.getByRole('alert')).toMatchTextContent('STORAGE');
+	await screen.getByRole('button', { name: 'Spróbuj ponownie' }).click();
+	await expect.element(screen.getByText('Umowy')).toBeVisible();
+	await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
+});
+
+it('błąd drugiej strony zostawia wczytane pliki i ponawia tylko tę stronę', async () => {
+	fixture.listEntries.mockResolvedValueOnce(list([folder], 't2')).mockRejectedValueOnce(refused());
+	const screen = await render(FilesTestShell, { view: 'shared' });
+	await screen.getByRole('button', { name: 'Pokaż więcej' }).click();
+	await expect.element(screen.getByRole('alert')).toBeVisible();
+	await expect.element(screen.getByText('Umowy')).toBeVisible();
+	fixture.listEntries.mockClear();
+	fixture.listEntries.mockResolvedValue(list([file]));
+	await screen.getByRole('button', { name: 'Spróbuj ponownie' }).click();
+	await expect.element(screen.getByText('Rzut parteru')).toBeVisible();
+	await expect.element(screen.getByText('Umowy')).toBeVisible();
+	expect(fixture.listEntries.mock.calls.map(([request]) => request.pageToken)).toEqual(['t2']);
+	await expect.element(screen.getByRole('button', { name: 'Pokaż więcej' })).not.toBeInTheDocument();
+});
+
+it('nieistniejący folder ma komunikat i drogę powrotu', async () => {
+	fixture.page.url = new URL('http://localhost/?folder=nie-ma');
+	fixture.getEntry.mockRejectedValue(new ConnectError('', Code.NotFound));
+	fixture.listEntries.mockRejectedValue(new ConnectError('', Code.NotFound));
+	const screen = await render(FilesTestShell, { view: 'shared' });
+	await expect.element(screen.getByText('Nie znaleziono tego folderu.')).toBeVisible();
+	await expect.element(screen.getByRole('link', { name: 'Pliki wspólne' })).toHaveAttribute('href', '/');
+});

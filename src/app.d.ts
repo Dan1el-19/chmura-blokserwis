@@ -1,13 +1,10 @@
 import type { Clerk } from '@clerk/clerk-js';
 
-type ClerkUiConstructor = NonNullable<NonNullable<Parameters<Clerk['load']>[0]>['ui']>['ClerkUI'];
-
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
 declare global {
 	interface Window {
 		Clerk?: Clerk;
-		__internal_ClerkUICtor?: ClerkUiConstructor;
 	}
 
 	interface Env extends Cloudflare.Env {
