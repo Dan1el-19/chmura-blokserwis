@@ -116,3 +116,10 @@ export class AppSession {
 }
 
 export const [getAppSession, setAppSession] = createContext<AppSession>();
+
+/** For content below `AppRoot`, which is rebuilt for every account. */
+export function getAccount(): Account {
+	const { account } = getAppSession();
+	if (!account) throw new Error('No one is signed in.');
+	return account;
+}

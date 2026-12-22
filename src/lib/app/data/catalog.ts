@@ -9,11 +9,14 @@ import {
 	GetEntryRequestSchema,
 	GetSpacesRequestSchema,
 	ListEntriesRequestSchema,
+	SpaceKind,
 	type Entry,
-	type ListEntriesResponse
+	type ListEntriesResponse,
+	type Space
 } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 import { GetMeRequestSchema } from '#lib/gen/unisourcecfl/identity/v1/identity_pb.js';
 import type { Account } from '../auth/session.svelte.js';
+import type { View } from '../paths.js';
 import { keys } from './keys.js';
 
 const PAGE_SIZE = 50;
@@ -43,6 +46,11 @@ export function spacesOptions(account: Account) {
 			return spaces;
 		}
 	});
+}
+
+export function spaceIdOf(spaces: Space[] | undefined, view: View): string | undefined {
+	const kind = view === 'personal' ? SpaceKind.PRIVATE : SpaceKind.SHARED;
+	return spaces?.find((space) => space.kind === kind)?.id;
 }
 
 /** An entry can move to the next page between two requests, so later copies are dropped. */

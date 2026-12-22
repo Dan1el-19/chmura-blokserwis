@@ -1,0 +1,82 @@
+<script lang="ts">
+	import { List, X } from 'phosphor-svelte';
+	import Logo from '../ui/Logo.svelte';
+	import NavLinks from './NavLinks.svelte';
+	import SignOut from './SignOut.svelte';
+
+	let { open = $bindable() }: { open: boolean } = $props();
+	let toggle: HTMLButtonElement;
+
+	const focusFirstLink = (menu: HTMLElement) => menu.querySelector('a')?.focus();
+
+	function close() {
+		open = false;
+		toggle.focus();
+	}
+
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || !open) return;
+		event.preventDefault();
+		close();
+	}
+</script>
+
+<svelte:window {onkeydown} />
+
+<header class="sticky top-0 z-30 bg-panel pt-[env(safe-area-inset-top)]">
+	<div class="flex h-[54px] items-center justify-between pr-2 pb-2 pl-5">
+		<Logo />
+		<button
+			bind:this={toggle}
+			type="button"
+			aria-label={open ? 'Zamknij menu' : 'Otwórz menu'}
+			aria-expanded={open}
+			onclick={() => (open = !open)}
+			class="grid size-11 cursor-pointer place-items-center rounded-[14px] hover:bg-fill"
+		>
+			{#if open}<X size={21} weight="bold" aria-hidden="true" />{:else}<List size={23} weight="bold" aria-hidden="true" />{/if}
+		</button>
+	</div>
+	{#if open}
+		<!-- A second way to close; the button above does the same for keyboard and screen reader. -->
+		<div
+			aria-hidden="true"
+			onclick={close}
+			class="veil absolute inset-x-0 top-full h-dvh touch-none bg-veil backdrop-blur-[9px]"
+		></div>
+		<div class="menu absolute inset-x-0 top-full rounded-b-[28px] bg-panel px-3 pt-1.5 pb-3.5 shadow-pop" {@attach focusFirstLink}>
+			<NavLinks phone />
+			<div class="mx-4 my-2 h-px bg-line"></div>
+			<SignOut phone />
+		</div>
+	{:else}
+		<!-- Keeps the rounded top edge of the content in place while it scrolls. -->
+		<div class="pointer-events-none absolute inset-x-0 top-full h-[26px] overflow-hidden">
+			<div class="h-[52px] rounded-t-[26px] shadow-[0_0_0_26px_var(--c-panel)]"></div>
+		</div>
+	{/if}
+</header>
+
+<style>
+	@media (prefers-reduced-motion: no-preference) {
+		.menu {
+			animation: reveal 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+		}
+		.veil {
+			animation: fade 0.18s ease-out;
+		}
+	}
+	@keyframes reveal {
+		from {
+			clip-path: inset(0 0 100% 0);
+		}
+		to {
+			clip-path: inset(0 0 -80px 0);
+		}
+	}
+	@keyframes fade {
+		from {
+			opacity: 0;
+		}
+	}
+</style>

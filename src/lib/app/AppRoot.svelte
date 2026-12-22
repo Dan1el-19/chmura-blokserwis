@@ -31,9 +31,11 @@
 	</main>
 {/snippet}
 
-{#if session.status === 'signed-in'}
+{#if session.account}
 	<QueryClientProvider client={queryClient}>
-		{@render children()}
+		{#key session.account}
+			{@render children()}
+		{/key}
 	</QueryClientProvider>
 {:else if session.status === 'signed-out' && session.clerk}
 	<SignIn clerk={session.clerk} />
