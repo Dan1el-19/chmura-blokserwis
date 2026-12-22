@@ -22,6 +22,11 @@ export function lostConnection(error: unknown): boolean {
 	return !(error instanceof ConnectError) || LOST_CONNECTION.has(error.code);
 }
 
+/** The server looked at the entry and refused it, so asking in another way can help. */
+export function isRefusal(error: unknown): boolean {
+	return error instanceof ConnectError && Object.values(RESULT_CODES).includes(error.code);
+}
+
 /** The list on screen no longer matches the server, or it is not known whether it does. */
 export function isOutdated(error: unknown): boolean {
 	return (

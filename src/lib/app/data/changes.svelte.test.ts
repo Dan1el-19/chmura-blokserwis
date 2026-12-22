@@ -189,11 +189,14 @@ it('plik bez folderu wraca na górę i komunikat to mówi', async () => {
 	expect(toasts.current?.text).toBe('Przywrócono do: Pliki wspólne');
 });
 
-it('po zerwanym połączeniu nie próbuje pojedynczo', async () => {
-	api.trash.bulkRestoreEntries.mockRejectedValue(new ConnectError('', Code.Unavailable));
+it.each([
+	[Code.Unavailable, 'Brak połączenia'],
+	[Code.PermissionDenied, 'nie ma dostępu']
+])('gdy cała prośba przepadnie (%i), nie próbuje pojedynczo', async (code, text) => {
+	api.trash.bulkRestoreEntries.mockRejectedValue(new ConnectError('', code));
 	expect(await changes.restore([file('a')])).toEqual([]);
 	expect(api.trash.restoreEntry).not.toHaveBeenCalled();
-	expect(toasts.current?.text).toContain('Brak połączenia');
+	expect(toasts.current?.text).toContain(text);
 });
 
 it('mówi, że minęło 30 dni', async () => {

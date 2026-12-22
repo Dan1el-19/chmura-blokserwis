@@ -25,7 +25,7 @@ import { storageErrorMessage } from '#lib/storage-error.js';
 import type { Account } from '../auth/session.svelte.js';
 import type { Toasts } from '../ui/toast.svelte.js';
 import { VIEWS } from '../paths.js';
-import { idsOf, isOutdated, lostConnection, Sender, sendTwice, takenNames, type Outcome, type Send } from './batches.js';
+import { idsOf, isOutdated, isRefusal, Sender, sendTwice, takenNames, type Outcome, type Send } from './batches.js';
 import { spaceIdOf } from './catalog.js';
 import { keys } from './keys.js';
 
@@ -149,7 +149,7 @@ export class Changes {
 					create(BulkRestoreEntriesRequestSchema, { spaceId: entries[0].spaceId, requestId, items })
 				)
 			);
-			let error = failed.length && lostConnection(refusal) ? refusal : undefined;
+			let error = failed.length && !isRefusal(refusal) ? refusal : undefined;
 			/** Entries whose folder is gone, so they came back at the top. */
 			let lifted = 0;
 			// One request for many entries refuses those without a folder; one request for each lets them back.
