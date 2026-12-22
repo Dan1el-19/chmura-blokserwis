@@ -8,6 +8,7 @@ const lists = (account: Account) => [...all(account), 'lists'] as const;
 export const keys = {
 	all,
 	spaces: (account: Account) => [...all(account), 'spaces'] as const,
+	limits: (account: Account) => [...all(account), 'limits'] as const,
 	/** Every list of files, search results included. */
 	lists,
 	entries: (account: Account, query: EntriesQuery) => [...lists(account), 'entries', query] as const,

@@ -25,7 +25,7 @@
 	import { createAttachmentKey } from 'svelte/attachments';
 	import AddMenu from './AddMenu.svelte';
 	import DetailsDialog from './DetailsDialog.svelte';
-	import { getDrag, type DropPlace } from './drag.svelte.js';
+	import { getDrag, hasFiles, type DropPlace } from './drag.svelte.js';
 	import FileList from './FileList.svelte';
 	import MoveDialog from './MoveDialog.svelte';
 	import NameDialog from './NameDialog.svelte';
@@ -97,6 +97,35 @@
 			: { target: { spaceId, folderId: folder?.id ?? '', label: folder?.name ?? root }, path };
 	}
 
+	const missing = $derived(
+		path.error instanceof FolderNotFoundError ||
+			(folderId !== '' && entries.error instanceof ConnectError && entries.error.code === Code.NotFound)
+	);
+
+	/** The open folder, unless it does not exist or is still loading. */
+	const here = $derived(missing || (folderId && !path.data) ? undefined : placeFor(path.data ?? []));
+
+	let filesOver = $state(false);
+	/** Files dropped outside a folder go to the open one; the browser would open them instead. */
+	function ondragover(event: DragEvent) {
+		if (!hasFiles(event)) return;
+		filesOver = !event.defaultPrevented;
+		if (event.defaultPrevented) return;
+		event.preventDefault();
+		event.dataTransfer!.dropEffect = here ? 'copy' : 'none';
+	}
+
+	function ondragleave(event: DragEvent) {
+		if (event.relatedTarget === null) filesOver = false;
+	}
+
+	function ondrop(event: DragEvent) {
+		filesOver = false;
+		if (!hasFiles(event) || event.defaultPrevented) return;
+		event.preventDefault();
+		if (here) drag.dropFiles(event, here.target);
+	}
+
 	const drop = createAttachmentKey();
 	const dragOf = (entry: Entry) => ({
 		draggable: desk.current,
@@ -115,10 +144,6 @@
 		}))
 	]);
 
-	const missing = $derived(
-		path.error instanceof FolderNotFoundError ||
-			(folderId !== '' && entries.error instanceof ConnectError && entries.error.code === Code.NotFound)
-	);
 	getPageTitle().show(() =>
 		missing ? undefined : folderId ? { name: folder?.name, parent: parents.at(-1) } : { name: root }
 	);
@@ -194,9 +219,11 @@
 	</div>
 {/snippet}
 
+<svelte:document {ondragover} {ondragleave} {ondrop} />
+
 <div class="sticky top-0 z-20 -mx-[18px] hidden h-[72px] items-center gap-4 bg-canvas px-7 desk:flex">
 	<SearchField />
-	{#if desk.current && spaceId !== undefined && !missing}<div class="ml-auto"><AddMenu {spaceId} {folderId} /></div>{/if}
+	{#if desk.current && here}<div class="ml-auto"><AddMenu target={here.target} /></div>{/if}
 </div>
 
 {#if missing}
@@ -268,8 +295,15 @@
 	{/if}
 {/if}
 
-{#if !desk.current && spaceId !== undefined && !missing && !selection.count}
-	<div class="fixed right-5 bottom-[calc(26px+env(safe-area-inset-bottom))] z-20"><AddMenu {spaceId} {folderId} /></div>
+{#if !desk.current && here && !selection.count}
+	<div class="fixed right-5 bottom-[calc(26px+env(safe-area-inset-bottom))] z-20"><AddMenu target={here.target} /></div>
+{/if}
+{#if filesOver && here}
+	<div
+		class="pointer-events-none fixed inset-2 z-30 grid place-items-center rounded-3xl ring-2 ring-focus desk:left-[272px]"
+	>
+		<p class="rounded-2xl bg-pop px-5 py-3 font-semibold shadow-pop">Upuść, aby przesłać do: {here.target.label}</p>
+	</div>
 {/if}
 <SelectionBar
 	{selection}

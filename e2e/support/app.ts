@@ -12,6 +12,8 @@ type Options = {
 	refuse?: Record<string, string>;
 	/** Answers to `GetPreview` by entry; the address of a text file is `podglad/<entry>`. */
 	previews?: Record<string, { mediaKind: string; url?: string; expiresAt?: string; body?: string }>;
+	/** Answers instead of the fake API unless it returns nothing. */
+	answer?: (method: string, body: Body) => object | undefined;
 };
 
 declare global {
@@ -24,9 +26,9 @@ const PAGE_SIZE = 50;
 
 /** Opens the built app with a fake Clerk and a fake API; every name and address here is made up. */
 export async function openApp(page: Page, options: Options = {}): Promise<void> {
-	const { path = '/', signedIn = true, entries = [], delay, refuse = {}, previews = {} } = options;
+	const { path = '/', signedIn = true, entries = [], delay, refuse = {}, previews = {}, answer } = options;
 	await fakeClerk(page, signedIn);
-	await fakeApi(page, entries as FakeEntry[], delay, refuse, previews);
+	await fakeApi(page, entries as FakeEntry[], delay, refuse, previews, answer);
 	await page.goto(path);
 }
 
@@ -113,10 +115,12 @@ async function fakeApi(
 	initial: FakeEntry[],
 	delay: Options['delay'],
 	refuse: Record<string, string>,
-	previews: NonNullable<Options['previews']>
+	previews: NonNullable<Options['previews']>,
+	answer: Options['answer']
 ): Promise<void> {
 	const entries = initial.map((entry) => ({ ...entry }));
 	const trashed = new Set<string>();
+	const uploads = new Map<string, Body>();
 	const taken = (entry: { id?: string; spaceId?: unknown; parentId?: string }, name: string) =>
 		entries.some(
 			(item) =>
@@ -147,7 +151,7 @@ async function fakeApi(
 		const headers = {
 			'access-control-allow-origin': '*',
 			'access-control-allow-headers': '*',
-			'access-control-allow-methods': 'POST, OPTIONS',
+			'access-control-allow-methods': 'POST, PUT, OPTIONS',
 			'content-type': 'application/json'
 		};
 		if (request.url().includes('/pobrane/'))
@@ -160,12 +164,21 @@ async function fakeApi(
 			return route.fulfill({ headers, body: previews[request.url().split('/').at(-1)!].body });
 		if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
 
+		if (request.method() === 'PUT') {
+			const wait = delay?.('PUT', {});
+			if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+			// The page can close or stop the upload in the meantime.
+			return route.fulfill({ status: 200, headers }).catch(() => {});
+		}
+
 		const body: Body = request.postDataJSON();
 		const reply = (result: object, status = 200) =>
 			route.fulfill({ status, headers, body: JSON.stringify(result) });
 		const method = request.url().split('/').at(-1)!;
 		const wait = delay?.(method, body);
 		if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+		const own = answer?.(method, body);
+		if (own) return reply(own);
 		switch (method) {
 			case 'GetMe':
 				return reply({});
@@ -219,6 +232,27 @@ async function fakeApi(
 				return reply(bulk(body, (entry) => trashed.add(entry.id)));
 			case 'BulkRestoreEntries':
 				return reply(bulk(body, (entry) => trashed.delete(entry.id)));
+			case 'GetUploadLimits':
+				return reply({ maxUploadBytes: '100000000' });
+			case 'CreateUpload': {
+				if (!body.replaceEntryId && taken(body as { spaceId: string }, body.name!))
+					return reply({ code: 'already_exists', message: 'ALREADY_EXISTS' }, 409);
+				const id = `wysylka-${uploads.size + 1}`;
+				uploads.set(id, body);
+				return reply({
+					session: { id, state: 1, attemptId: 'a1', storageLocation: 1 },
+					target: { url: `http://localhost:8787/cel/${id}`, headers: {} }
+				});
+			}
+			case 'CompleteUpload': {
+				const { name, spaceId, parentId, sizeBytes, replaceEntryId } = uploads.get(body.uploadId!)!;
+				const replaced = entries.find((entry) => entry.id === replaceEntryId);
+				if (replaced) Object.assign(replaced, { sizeBytes, revision: Number(replaced.revision) + 1 });
+				else entries.push(file(name!, { id: body.uploadId, spaceId, parentId, sizeBytes }) as FakeEntry);
+				return reply({});
+			}
+			case 'CancelUpload':
+				return reply({ session: { id: body.uploadId, state: 5 } });
 			case 'GetPreview': {
 				const preview = previews[body.entryId!];
 				if (!preview) return reply({ code: 'not_found', message: 'NOT_FOUND' }, 404);

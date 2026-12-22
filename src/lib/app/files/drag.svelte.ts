@@ -11,13 +11,33 @@ export function alreadyIn(entries: Entry[], target: Pick<Target, 'spaceId' | 'fo
 	return entries.every((entry) => entry.spaceId === target.spaceId && (entry.parentId ?? '') === target.folderId);
 }
 
-/** Entries dragged with the mouse to a folder, a part of the path or another space. */
+/** Files from the computer in a drop; folders among them are left out. */
+export function filesFrom(transfer: DataTransfer): { files: File[]; folders: boolean } {
+	const items = [...transfer.items].filter((item) => item.kind === 'file');
+	const isFolder = (item: DataTransferItem) => item.webkitGetAsEntry()?.isDirectory === true;
+	return {
+		files: items.filter((item) => !isFolder(item)).flatMap((item) => item.getAsFile() ?? []),
+		folders: items.some(isFolder)
+	};
+}
+
+/** Whether files from the computer are being dragged, not entries of the list. */
+export function hasFiles(event: DragEvent): boolean {
+	return event.dataTransfer?.types.includes('Files') ?? false;
+}
+
+/** Entries dragged with the mouse, or files from the computer, dropped on a folder, a part of the path or a space. */
 export class Drag {
 	entries = $state.raw<Entry[]>([]);
 	#move: (entries: Entry[], target: Target) => void;
+	#upload: (transfer: DataTransfer, target: Target) => void;
 
-	constructor(move: (entries: Entry[], target: Target) => void) {
+	constructor(
+		move: (entries: Entry[], target: Target) => void,
+		upload: (transfer: DataTransfer, target: Target) => void
+	) {
 		this.#move = move;
+		this.#upload = upload;
 	}
 
 	canDrop({ target, path }: DropPlace): boolean {
@@ -45,15 +65,20 @@ export class Drag {
 		this.entries = [];
 	}
 
+	dropFiles(event: DragEvent, target: Target): void {
+		if (event.dataTransfer) this.#upload(event.dataTransfer, target);
+	}
+
 	/** Makes the element accept drops; it carries `data-over` while something droppable is above it. */
 	onto(place: DropPlace | undefined) {
 		return (element: HTMLElement) => {
 			if (!place) return;
 			const leave = () => delete element.dataset.over;
 			const over = (event: DragEvent) => {
-				if (!this.canDrop(place)) return;
+				const files = hasFiles(event);
+				if (!files && !this.canDrop(place)) return;
 				event.preventDefault();
-				event.dataTransfer!.dropEffect = 'move';
+				event.dataTransfer!.dropEffect = files ? 'copy' : 'move';
 				element.dataset.over = '';
 			};
 			const out = (event: DragEvent) => {
@@ -61,6 +86,11 @@ export class Drag {
 			};
 			const drop = (event: DragEvent) => {
 				leave();
+				if (hasFiles(event)) {
+					event.preventDefault();
+					this.dropFiles(event, place.target);
+					return;
+				}
 				if (!this.canDrop(place)) return;
 				event.preventDefault();
 				this.#move(this.entries, place.target);

@@ -12,6 +12,7 @@
 	import Logo from '../ui/Logo.svelte';
 	import NavLinks from './NavLinks.svelte';
 	import SignOut from './SignOut.svelte';
+	import TransferCard from './TransferCard.svelte';
 
 	const STORAGE_KEY = 'chmura:foldery';
 	const account = getAccount();
@@ -77,5 +78,5 @@
 			</nav>
 		{/if}
 	{/if}
-	<div class="mt-auto pt-4"><SignOut /></div>
+	<div class="mt-auto pt-4"><TransferCard /><SignOut /></div>
 </aside>

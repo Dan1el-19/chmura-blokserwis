@@ -4,6 +4,8 @@
 	import { desk } from '../ui/desk.js';
 	import PhoneHeader from './PhoneHeader.svelte';
 	import Sidebar from './Sidebar.svelte';
+	import TransferCard from './TransferCard.svelte';
+	import TransferDialog from './TransferDialog.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -31,3 +33,5 @@
 		{@render children()}
 	</main>
 </div>
+{#if !desk.current}<TransferCard phone />{/if}
+<TransferDialog />

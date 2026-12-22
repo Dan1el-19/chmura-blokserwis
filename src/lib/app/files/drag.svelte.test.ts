@@ -9,7 +9,7 @@ const place = (path: Entry[], spaceId = 'main') => ({
 });
 
 it('nie pozwala upuścić tam, gdzie wszystko już leży, ani folderu w nim samym', () => {
-	const drag = new Drag(vi.fn());
+	const drag = new Drag(vi.fn(), vi.fn());
 	const [umowy, aneksy, oferty] = [folder('umowy'), folder('aneksy', 'umowy'), folder('oferty')];
 	expect(drag.canDrop(place([oferty]))).toBe(false);
 	drag.entries = [umowy];

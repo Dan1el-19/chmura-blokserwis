@@ -24,6 +24,9 @@ vi.mock('../auth/clerk.js', () => ({ loadClerk: async () => fixture.clerk }));
 vi.mock('#lib/api.js', () => ({
 	setSessionTokenProvider: vi.fn(),
 	trash: {},
+	multipartUploads: {},
+	storageSettings: {},
+	uploads: {},
 	identity: { getMe: async () => ({}) },
 	catalog: { getSpaces: fixture.getSpaces, listEntries: fixture.listEntries, searchEntries: fixture.searchEntries, getEntry: fixture.getEntry }
 }));

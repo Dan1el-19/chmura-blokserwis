@@ -1,0 +1,129 @@
+import { create } from '@bufbuild/protobuf';
+import type { QueryClient } from '@tanstack/svelte-query';
+import { createContext } from 'svelte';
+import { multipartUploads, storageSettings } from '#lib/api.js';
+import { GetUploadLimitsRequestSchema } from '#lib/gen/unisourcecfl/storage/v1/storage_pb.js';
+import { UploadMode } from '#lib/gen/unisourcecfl/upload/v1/upload_pb.js';
+import { MultipartController, type MultipartControllerOptions } from '#lib/multipart/controller.js';
+import { IndexedDbMultipartSessionStore } from '#lib/multipart/session-store.js';
+import { storageErrorMessage } from '#lib/storage-error.js';
+import { MAX_UPLOAD_BYTES } from '#lib/upload.js';
+import { UploadManager, type UploadTask } from '#lib/upload-manager.svelte.js';
+import type { Account } from '../auth/session.svelte.js';
+import type { Toasts } from '../ui/toast.svelte.js';
+import type { Target } from './changes.svelte.js';
+import { keys } from './keys.js';
+
+const LIMITS_FRESH_MS = 15 * 60_000;
+/** Phases that end by themselves, without the person. */
+const RUNNING = new Set<UploadTask['phase']>(['queued', 'checksum', 'preparing', 'uploading', 'retrying', 'finalizing', 'verifying']);
+
+/** Files being sent for one signed-in person. */
+export class Transfers {
+	readonly manager: UploadManager;
+	/** Whether the window with the list of files is open. */
+	open = $state(false);
+	#client: QueryClient;
+	#account: Account;
+	#toasts: Toasts;
+	#multipart: MultipartController;
+	/** What the current run has sent already, because finished files leave the list. */
+	#sentBytes = $state(0);
+	#sentFiles = 0;
+	readonly running = $derived.by(() => this.manager.tasks.filter((task) => RUNNING.has(task.phase)));
+	readonly progress = $derived.by(() => {
+		let sent = this.#sentBytes;
+		let all = this.#sentBytes;
+		for (const task of this.running) {
+			all += task.sizeBytes;
+			// Before sending, `progress` tells how much of the file has been read.
+			if (task.phase !== 'checksum') sent += (task.sizeBytes * task.progress) / 100;
+		}
+		return all ? Math.floor((sent / all) * 100) : 0;
+	});
+	/** The server checks a sent file on its own, so that part survives closing the page. */
+	readonly unsafeToClose = $derived(this.running.some((task) => task.phase !== 'verifying'));
+
+	constructor(
+		client: QueryClient,
+		account: Account,
+		toasts: Toasts,
+		options: { multipart?: Partial<MultipartControllerOptions> } = {}
+	) {
+		this.#client = client;
+		this.#account = account;
+		this.#toasts = toasts;
+		this.#multipart = new MultipartController({
+			ownerId: account.userId,
+			rpc: multipartUploads,
+			store: new IndexedDbMultipartSessionStore(),
+			...options.multipart
+		});
+		this.manager = new UploadManager((task) => this.#sent(task), this.#multipart);
+		this.manager.setAccountId(account.userId);
+	}
+
+	async add(files: File[], target: Target): Promise<void> {
+		if (!files.length) return;
+		if (!this.running.length) this.#sentBytes = this.#sentFiles = 0;
+		try {
+			const maxBytes = await this.#loadLimits();
+			await this.manager.addChecked(
+				files,
+				{ spaceId: target.spaceId, parentId: target.folderId || undefined, label: target.label, mode: this.#mode() },
+				maxBytes
+			);
+		} catch (error) {
+			this.#toasts.show(storageErrorMessage(error));
+		}
+	}
+
+	/** Continues a large file; after a reload the person has to choose it again. */
+	async resume(id: string, file?: File): Promise<void> {
+		try {
+			await this.#loadLimits();
+			this.manager.resume(id, file);
+		} catch (error) {
+			this.#toasts.show(storageErrorMessage(error));
+		}
+	}
+
+	dispose(): void {
+		this.manager.reset();
+		this.#multipart.setAccountId('signed-out');
+	}
+
+	async #loadLimits(): Promise<number> {
+		const limits = await this.#client.fetchQuery({
+			queryKey: keys.limits(this.#account),
+			queryFn: ({ signal }) => storageSettings.getUploadLimits(create(GetUploadLimitsRequestSchema), { signal }),
+			staleTime: LIMITS_FRESH_MS
+		});
+		if (limits.maxUploadBytes > BigInt(MAX_UPLOAD_BYTES)) throw new Error('Nie udało się sprawdzić limitu przesyłania.');
+		this.manager.setMultipartCapabilities(limits.multipart);
+		return Number(limits.maxUploadBytes);
+	}
+
+	/** Chosen in the settings of the previous interface; the new ones come back in stage 4. */
+	#mode(): UploadMode {
+		const saved = Number(localStorage.getItem(`unisource-cloud:${this.#account.userId}:upload-mode`));
+		return saved === UploadMode.R2 || saved === UploadMode.RUSTFS ? saved : UploadMode.AUTO;
+	}
+
+	#sent(task: UploadTask): void {
+		this.#sentBytes += task.sizeBytes;
+		this.#sentFiles++;
+		void this.#client.invalidateQueries({ queryKey: keys.lists(this.#account) });
+		// The next file starts after this call, so the end of a run shows only a moment later.
+		setTimeout(() => this.#finishRun());
+	}
+
+	#finishRun(): void {
+		if (this.running.length || !this.#sentFiles) return;
+		this.#toasts.show(`Przesłano: ${this.#sentFiles}`);
+		this.#sentFiles = 0;
+		this.#sentBytes = 0;
+	}
+}
+
+export const [getTransfers, setTransfers] = createContext<Transfers>();

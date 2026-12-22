@@ -53,6 +53,14 @@
 	:global(body:has([data-selection-bar])) .toast {
 		bottom: calc(96px + env(safe-area-inset-bottom));
 	}
+	@media (max-width: 899.98px) {
+		:global(body:has([data-transfer-card]):not(:has([data-selection-bar]))) .toast {
+			bottom: calc(100px + env(safe-area-inset-bottom));
+		}
+		:global(body:has([data-transfer-card]):has([data-selection-bar])) .toast {
+			bottom: calc(172px + env(safe-area-inset-bottom));
+		}
+	}
 	/* An open window covers the bottom of the page. */
 	:global(body:has([role='dialog'][data-state='open'])) .toast {
 		top: calc(14px + env(safe-area-inset-top));

@@ -27,5 +27,6 @@ export function storageErrorMessage(error: unknown): string {
 			return 'Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.';
 		return 'Nie udało się wykonać operacji.';
 	}
-	return error instanceof Error ? error.message : 'Nie udało się wykonać operacji.';
+	// A TypeError is a fault in the code, not a message for people.
+	return error instanceof Error && !(error instanceof TypeError) ? error.message : 'Nie udało się wykonać operacji.';
 }

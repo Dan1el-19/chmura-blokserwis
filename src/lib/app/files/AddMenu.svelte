@@ -1,25 +1,38 @@
 <script lang="ts">
 	import { Plus } from 'phosphor-svelte';
-	import { getChanges } from '../data/changes.svelte.js';
+	import { getTransfers } from '../data/transfers.svelte.js';
+	import { getChanges, type Target } from '../data/changes.svelte.js';
 	import { desk } from '../ui/desk.js';
 	import Menu from '../ui/Menu.svelte';
 	import NameDialog from './NameDialog.svelte';
 
 	/** The open folder, which gets what is added. */
-	let { spaceId, folderId }: { spaceId: string; folderId: string } = $props();
+	let { target }: { target: Target } = $props();
 
 	const changes = getChanges();
+	const transfers = getTransfers();
+	let input: HTMLInputElement;
+	/** The folder open when the file chooser was; the person can move on before choosing. */
+	let uploadTarget: Target;
 	/** A repeated attempt with the same name keeps its id, so it never makes a second folder. */
-	let attempt = $state.raw<{ spaceId: string; folderId: string; name: string; id: string } | null>(null);
+	let attempt = $state.raw<{ target: Target; name: string; id: string } | null>(null);
 
 	function createFolder(name: string) {
-		const { spaceId, folderId } = attempt!;
-		if (attempt!.name !== name) attempt = { spaceId, folderId, name, id: crypto.randomUUID() };
-		return changes.createFolder(spaceId, folderId, name, attempt!.id);
+		const { target } = attempt!;
+		if (attempt!.name !== name) attempt = { target, name, id: crypto.randomUUID() };
+		return changes.createFolder(target.spaceId, target.folderId, name, attempt!.id);
 	}
 
 	const items = [
-		{ id: 'folder', label: 'Nowy folder', run: () => (attempt = { spaceId, folderId, name: '', id: '' }) }
+		{
+			id: 'upload',
+			label: 'Prześlij pliki',
+			run: () => {
+				uploadTarget = target;
+				input.click();
+			}
+		},
+		{ id: 'folder', label: 'Nowy folder', run: () => (attempt = { target, name: '', id: '' }) }
 	];
 </script>
 
@@ -34,6 +47,19 @@
 		<span class="hidden desk:inline">Dodaj</span>
 	{/snippet}
 </Menu>
+
+<input
+	bind:this={input}
+	type="file"
+	multiple
+	hidden
+	aria-label="Pliki do przesłania"
+	onchange={() => {
+		const files = [...(input.files ?? [])];
+		input.value = '';
+		void transfers.add(files, uploadTarget);
+	}}
+/>
 
 {#if attempt}
 	<NameDialog title="Nowy folder" action="Utwórz" run={createFolder} onclose={() => (attempt = null)} />
