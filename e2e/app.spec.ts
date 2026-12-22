@@ -1,5 +1,5 @@
 import { expect, test } from 'playwright/test';
-import { openApp } from './support/app.js';
+import { file, folder, openApp } from './support/app.js';
 
 test('główny adres pokazuje nowy interfejs, a stare adresy do niego prowadzą', async ({ page }) => {
 	await openApp(page);
@@ -37,4 +37,38 @@ test('menu na telefonie otwiera się, zamyka i nie zostaje po powrocie', async (
 	await page.goBack();
 	await expect(page).toHaveURL('/');
 	await expect(menu).toHaveCount(0);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	for (const width of [320, 390, 1440]) {
+		test(`długa nazwa nie rozpycha listy: ${width}, ${colorScheme}`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme });
+			await page.setViewportSize({ width, height: 800 });
+			await openApp(page, {
+				entries: [folder('Umowy'), file('BardzoDługaNazwaBezSpacji'.repeat(8) + '.dwg')]
+			});
+			await expect(page.getByText('.dwg', { exact: true })).toBeInViewport();
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+		});
+	}
+}
+
+test('folder ma własny adres, działa Wstecz i klawiatura', async ({ page }) => {
+	await openApp(page, {
+		entries: [folder('Umowy', { id: 'umowy' }), file('Aneks.pdf', { parentId: 'umowy' })]
+	});
+	const link = page.getByRole('main').getByRole('link', { name: 'Umowy' });
+	await link.click();
+	await expect(page).toHaveURL('/?folder=umowy');
+	await expect(page.getByRole('heading', { level: 1, name: 'Umowy' })).toBeVisible();
+	await expect(page.getByText('Aneks', { exact: true })).toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL('/');
+
+	await expect(link).toBeVisible();
+	await page.getByRole('main').focus();
+	await page.keyboard.press('Tab');
+	await expect(link).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL('/?folder=umowy');
 });

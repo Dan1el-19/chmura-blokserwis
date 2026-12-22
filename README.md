@@ -22,9 +22,15 @@ gateway. Downloads use signed URLs for the file's recorded storage location.
 ## State of the interface
 
 The interface is being rebuilt from scratch in `src/lib/app`; the stages are in the
-[work map](docs/superpowers/plans/2026-12-22-nowy-interfejs-mapa.md). Until they are
-done, trash, settings, quotes and the client page at `/s/...` have no screen.
-The last commit with the previous interface is `4a8cb99`. The backend is unchanged.
+[work map](docs/superpowers/plans/2026-12-22-nowy-interfejs-mapa.md).
+
+Working: sign-in (password, new-device code, password reset, Google, passkey), shared and
+private files, folders, and loading further pages.
+
+Not there yet: opening, downloading, uploading, sharing, searching and changing files
+(stage 3), trash and settings (stage 4), the client page at `/s/...` (stage 5) and quotes
+(stage 6). The last commit with the previous interface is `4a8cb99`. The backend is
+unchanged.
 
 ## Cloudflare deployment
 
