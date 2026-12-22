@@ -91,6 +91,9 @@ export class Changes {
 					: `Przeniesiono ${done.length} z ${entries.length}.`
 			]
 		);
+		// Links go along to the other space.
+		if (entries.length && target.spaceId !== entries[0].spaceId)
+			void this.#client.invalidateQueries({ queryKey: keys.allShares(this.#account) });
 	}
 
 	async trash(entries: Entry[]): Promise<void> {

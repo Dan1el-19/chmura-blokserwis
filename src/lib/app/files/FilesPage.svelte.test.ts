@@ -24,6 +24,7 @@ vi.mock('../auth/clerk.js', () => ({ loadClerk: async () => fixture.clerk }));
 vi.mock('#lib/api.js', () => ({
 	setSessionTokenProvider: vi.fn(),
 	trash: {},
+	shareLinks: { listSpaceShares: async () => ({ shares: [], nextPageToken: '' }) },
 	multipartUploads: {},
 	storageSettings: {},
 	uploads: {},

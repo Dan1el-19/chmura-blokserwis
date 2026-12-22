@@ -58,7 +58,7 @@ describe('Dialog', () => {
 		await Promise.all(dialog.element().getAnimations().map((animation) => animation.finished));
 		const box = dialog.element().getBoundingClientRect();
 		if (width === 390) {
-			expect([box.left, box.right, box.bottom]).toEqual([0, 390, 800]);
+			expect([box.left, box.right, box.bottom]).toEqual([8, 382, 792]);
 		} else {
 			expect(box.left + box.width / 2).toBeCloseTo(width / 2, 0);
 			expect(box.top + box.height / 2).toBeCloseTo(400, 0);

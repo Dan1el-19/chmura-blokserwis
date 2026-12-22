@@ -3,6 +3,7 @@
 	import { onDestroy, type Snippet } from 'svelte';
 	import { getAccount } from './auth/session.svelte.js';
 	import { setTransfers, Transfers } from './data/transfers.svelte.js';
+	import { setShareActions, ShareActions } from './data/share-actions.js';
 	import { Changes, setChanges, type Target } from './data/changes.svelte.js';
 	import { Drag, filesFrom, setDrag } from './files/drag.svelte.js';
 	import { PageTitle, setPageTitle } from './shell/title.svelte.js';
@@ -17,6 +18,7 @@
 	setToasts(toasts);
 	const client = useQueryClient();
 	const changes = setChanges(new Changes(client, getAccount(), toasts));
+	setShareActions(new ShareActions(client, getAccount()));
 	const transfers = setTransfers(new Transfers(client, getAccount(), toasts));
 	onDestroy(() => transfers.dispose());
 

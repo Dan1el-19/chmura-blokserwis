@@ -16,7 +16,7 @@ const RESULT_CODES: Record<string, Code> = {
 };
 const LOST_CONNECTION = new Set([Code.Unknown, Code.Unavailable, Code.DeadlineExceeded]);
 
-function lostConnection(error: unknown): boolean {
+export function lostConnection(error: unknown): boolean {
 	return !(error instanceof ConnectError) || LOST_CONNECTION.has(error.code);
 }
 

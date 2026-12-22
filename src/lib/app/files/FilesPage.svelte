@@ -13,6 +13,7 @@
 		spaceIdOf,
 		spacesOptions
 	} from '../data/catalog.js';
+	import { sharesOptions } from '../data/shares.js';
 	import { getChanges } from '../data/changes.svelte.js';
 	import { getPageTitle } from '../shell/title.svelte.js';
 	import { desk } from '../ui/desk.js';
@@ -23,6 +24,7 @@
 	import { download, downloadMessage } from '../data/download.js';
 	import { getToasts } from '../ui/toast.svelte.js';
 	import { createAttachmentKey } from 'svelte/attachments';
+	import ShareDialog from '../share/ShareDialog.svelte';
 	import AddMenu from './AddMenu.svelte';
 	import DetailsDialog from './DetailsDialog.svelte';
 	import { getDrag, hasFiles, type DropPlace } from './drag.svelte.js';
@@ -72,6 +74,8 @@
 	const entries = $derived(text ? search : listing);
 	const loaded = $derived(text ? search.data?.map((hit) => hit.entry) : listing.data);
 	const rows = $derived(loaded && changes.apply(loaded));
+	/** The files work also without the links. */
+	const shares = createQuery(() => ({ ...sharesOptions(account, spaceId ?? ''), enabled: spaceId !== undefined }));
 	/** Folders from the top down to the one that holds the entry. */
 	const pathsOfHits = $derived(new Map(search.data?.map((hit) => [hit.entry.id, hit.path])));
 	const pathOf = (entry: Entry) => (text ? pathsOfHits.get(entry.id) : path.data) ?? [];
@@ -86,7 +90,7 @@
 		selection.entries.filter((entry) => !pathOf(entry).some((parent) => selection.has(parent.id)))
 	);
 
-	let dialog = $state.raw<{ kind: 'rename' | 'details'; entry: Entry } | { kind: 'move'; entries: Entry[] } | null>(null);
+	let dialog = $state.raw<{ kind: 'rename' | 'details' | 'share'; entry: Entry } | { kind: 'move'; entries: Entry[] } | null>(null);
 	const closeDialog = () => (dialog = null);
 
 	/** The last folder of the path as a target for dropped files; an empty path means the whole space. */
@@ -270,6 +274,8 @@
 				{selection}
 				placeOf={text ? (entry) => pathOf(entry).at(-1)?.name ?? root : undefined}
 				{dragOf}
+				linkOf={(entry) => shares.data?.get(entry.id)?.[0]}
+				onshare={(entry) => (dialog = { kind: 'share', entry })}
 				onopen={(file) => openPreview(file.id)}
 			/>
 		{:else if !entries.hasNextPage}
@@ -308,6 +314,7 @@
 <SelectionBar
 	{selection}
 	ondownload={downloadChosen}
+	onshare={(entry) => (dialog = { kind: 'share', entry })}
 	onrename={(entry) => (dialog = { kind: 'rename', entry })}
 	onmove={() => (dialog = { kind: 'move', entries: chosen })}
 	ondetails={(entry) => (dialog = { kind: 'details', entry })}
@@ -320,6 +327,7 @@
 		id={previewed.id}
 		actions={actionsOf}
 		ondownload={(file) => void save([file])}
+		onshare={(file) => (dialog = { kind: 'share', entry: file })}
 		onmove={openPreview}
 		onclose={closePreview}
 	/>
@@ -350,6 +358,8 @@
 		}}
 		onclose={closeDialog}
 	/>
+{:else if dialog?.kind === 'share'}
+	<ShareDialog entry={dialog.entry} onclose={closeDialog} />
 {:else if dialog?.kind === 'details'}
 	<DetailsDialog
 		entry={dialog.entry}

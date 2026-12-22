@@ -8,12 +8,13 @@
 	type Props = {
 		selection: Selection;
 		ondownload: () => void;
+		onshare: (entry: Entry) => void;
 		onrename: (entry: Entry) => void;
 		onmove: () => void;
 		ondetails: (entry: Entry) => void;
 		ontrash: () => void;
 	};
-	let { selection, ondownload, onrename, onmove, ondetails, ontrash }: Props = $props();
+	let { selection, ondownload, onshare, onrename, onmove, ondetails, ontrash }: Props = $props();
 
 	const downloadable = $derived(selection.entries.some((entry) => entry.kind !== EntryKind.FOLDER));
 	const single = $derived(selection.count === 1 ? selection.entries[0] : undefined);
@@ -37,6 +38,11 @@
 			selection.all();
 		} else if (key === 'escape') selection.clear();
 		else if (key === 'p' && downloadable) ondownload();
+		else if (key === 'u' && single) {
+			// Otherwise the letter lands in the window that opens.
+			event.preventDefault();
+			onshare(single);
+		}
 	}
 </script>
 
@@ -63,6 +69,15 @@
 		<Menu label="Więcej działań" {items} side="top" class={[tool, 'w-11 desk:w-11']}>
 			{#snippet trigger()}<DotsThree size={22} weight="bold" aria-hidden="true" />{/snippet}
 		</Menu>
+		{#if single}
+			<button
+				type="button"
+				onclick={() => onshare(single)}
+				class="ml-0.5 h-[50px] shrink-0 cursor-pointer rounded-[21px] bg-accent px-5 font-semibold text-on-accent hover:brightness-110 desk:ml-1 desk:h-[38px] desk:rounded-[10px] desk:px-4"
+			>
+				Udostępnij
+			</button>
+		{/if}
 	</div>
 {/if}
 

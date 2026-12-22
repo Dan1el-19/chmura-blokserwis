@@ -1,11 +1,14 @@
 import type { Page } from 'playwright/test';
 
 type FakeEntry = Record<string, unknown> & { id: string; parentId?: string };
+type FakeShare = { entryId: string; spaceId: string; share: Record<string, unknown> & { id: string; address: string; revision: number } };
 type Body = Record<string, string | undefined> & { items?: { entryId: string; expectedRevision: number }[] };
 type Options = {
 	path?: string;
 	signedIn?: boolean;
 	entries?: object[];
+	/** Links, the newest first; made with `share`. */
+	shares?: object[];
 	/** Milliseconds before the answer to a request. */
 	delay?: (method: string, body: Body) => number;
 	/** Entries that every bulk change refuses, with the error code. */
@@ -26,9 +29,9 @@ const PAGE_SIZE = 50;
 
 /** Opens the built app with a fake Clerk and a fake API; every name and address here is made up. */
 export async function openApp(page: Page, options: Options = {}): Promise<void> {
-	const { path = '/', signedIn = true, entries = [], delay, refuse = {}, previews = {}, answer } = options;
+	const { path = '/', signedIn = true, entries = [], shares = [], delay, refuse = {}, previews = {}, answer } = options;
 	await fakeClerk(page, signedIn);
-	await fakeApi(page, entries as FakeEntry[], delay, refuse, previews, answer);
+	await fakeApi(page, entries as FakeEntry[], shares as FakeShare[], delay, refuse, previews, answer);
 	await page.goto(path);
 }
 
@@ -113,6 +116,7 @@ function arrange(entries: FakeEntry[], body: Body): { items: FakeEntry[]; nextPa
 async function fakeApi(
 	page: Page,
 	initial: FakeEntry[],
+	shares: FakeShare[],
 	delay: Options['delay'],
 	refuse: Record<string, string>,
 	previews: NonNullable<Options['previews']>,
@@ -120,6 +124,7 @@ async function fakeApi(
 ): Promise<void> {
 	const entries = initial.map((entry) => ({ ...entry }));
 	const trashed = new Set<string>();
+	const links = shares.map((item) => ({ ...item, share: { ...item.share } }));
 	const uploads = new Map<string, Body>();
 	const taken = (entry: { id?: string; spaceId?: unknown; parentId?: string }, name: string) =>
 		entries.some(
@@ -259,6 +264,34 @@ async function fakeApi(
 				const { mediaKind, url = `http://localhost:8787/podglad/${body.entryId}`, expiresAt } = preview;
 				return reply({ url, contentId: body.entryId, mediaKind: `PREVIEW_MEDIA_KIND_${mediaKind}`, expiresAt });
 			}
+			case 'ListSpaceShares':
+				return reply({ shares: links.filter((item) => item.spaceId === body.spaceId), nextPageToken: '' });
+			case 'CreateShare': {
+				if (links.some((item) => item.share.address === body.slug))
+					return reply({ code: 'already_exists', message: 'ALREADY_EXISTS' }, 409);
+				const { spaceId, entryId, slug, password, maxDownloads, expiresAt } = body as Record<string, string>;
+				const fields = { address: slug, hasPassword: Boolean(password), maxDownloads, expiresAt };
+				const created = share(entryId, { id: `link-${links.length + 1}`, ...fields }, { spaceId }) as FakeShare;
+				links.unshift(created);
+				return reply({ share: created.share });
+			}
+			case 'UpdateShare': {
+				const found = links.find((item) => item.share.id === body.shareId)!;
+				if (found.share.revision !== Number(body.expectedRevision)) return reply({ code: 'aborted', message: 'REVISION_CONFLICT' }, 409);
+				if (links.some((item) => item !== found && item.share.address === body.slug))
+					return reply({ code: 'already_exists', message: 'ALREADY_EXISTS' }, 409);
+				for (const path of body.updateMask!.split(',')) {
+					if (path === 'slug') found.share.address = body.slug!;
+					else if (path === 'password') found.share.hasPassword = Boolean(body.password);
+					else if (path === 'maxDownloads') found.share.maxDownloads = body.maxDownloads === '0' ? undefined : body.maxDownloads;
+					else found.share[path] = body[path];
+				}
+				found.share.revision++;
+				return reply({ share: found.share });
+			}
+			case 'DeleteShare':
+				links.splice(links.findIndex((item) => item.share.id === body.shareId), 1);
+				return reply({});
 			case 'GetDownload':
 				return reply({ url: `http://localhost:8787/pobrane/${body.entryId}` });
 			default:
@@ -275,4 +308,10 @@ export function folder(name: string, fields: object = {}): object {
 
 export function file(name: string, fields: object = {}): object {
 	return { ...base, id: name, name, kind: 2, sizeBytes: '5400000', storageLocation: 1, ...fields };
+}
+
+/** A link to an entry. */
+export function share(entryId: string, fields: object = {}, place: object = {}): object {
+	const link = { id: `link-${entryId}`, address: `${entryId}-k7f3q9x2`.toLowerCase(), revision: 1, downloadCount: '0', viewCount: '0' };
+	return { spaceId: 'main', entryId, entryKind: 2, share: { ...link, ...fields }, ...place };
 }

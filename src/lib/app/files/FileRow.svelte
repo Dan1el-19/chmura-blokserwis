@@ -1,7 +1,9 @@
 <script lang="ts">
-	import { Check } from 'phosphor-svelte';
+	import { Check, Link } from 'phosphor-svelte';
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import type { ShareLink } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
+	import { downloadsText, stateText } from '../data/shares.js';
 	import FileIcon from '../ui/FileIcon.svelte';
 	import { formatDay, formatSize, splitName } from './format.js';
 	import { longPress } from './long-press.js';
@@ -14,15 +16,17 @@
 		added?: boolean;
 		/** The folder that holds a search result. */
 		place?: string;
+		link?: ShareLink;
 		selected: boolean;
 		/** Tapping anywhere selects, because something is already selected on a phone. */
 		selecting: boolean;
 		onselect: (range: boolean) => void;
 		onopen: () => void;
+		onshare: () => void;
 		/** Dragging and dropping. */
 		row?: HTMLAttributes<HTMLElement>;
 	};
-	let { entry, href, now, added = false, place, selected, selecting, onselect, onopen, row }: Props = $props();
+	let { entry, href, now, added = false, place, link, selected, selecting, onselect, onopen, onshare, row }: Props = $props();
 
 	const folder = $derived(entry.kind === EntryKind.FOLDER);
 	const name = $derived(folder ? { stem: entry.name, ext: '' } : splitName(entry.name));
@@ -73,7 +77,9 @@
 			</span>
 		</label>
 	</td>
-	<td class="pr-2.5 pl-1.5 desk:pl-0">
+	<td class="pl-1.5 desk:pr-2.5 desk:pl-0">
+		<div class="flex items-center">
+		<div class={['min-w-0 grow desk:pr-0', !link && 'pr-2.5']}>
 		<div class="flex text-base font-medium desk:text-[0.9375rem]" title={entry.name}>
 			<!-- The link or button covers the whole row. -->
 			{#if href}
@@ -88,6 +94,31 @@
 			{/if}
 		</div>
 		<div class="truncate text-[0.8125rem] text-muted desk:hidden">{[place, size, changed].filter(Boolean).join(', ')}</div>
+		</div>
+		{#if link}
+			<button
+				type="button"
+				aria-label="Link do: {entry.name}"
+				onclick={onshare}
+				class="relative z-10 grid h-[59px] w-11 shrink-0 cursor-pointer place-items-center rounded-[14px] text-faint hover:bg-fill desk:hidden"
+			>
+				<Link size={15} weight="bold" aria-hidden="true" />
+			</button>
+		{/if}
+		</div>
+	</td>
+	<td class="hidden px-2.5 text-muted desk:table-cell">
+		{#if link}
+			<button
+				type="button"
+				aria-label="Link do: {entry.name}, {stateText(link, now) || downloadsText(link)}"
+				onclick={onshare}
+				class="relative z-10 -ml-2.5 flex h-8 max-w-full cursor-pointer items-center gap-2 rounded-[9px] px-2.5 hover:bg-fill hover:text-ink"
+			>
+				<Link size={14} weight="bold" class="shrink-0 text-faint" aria-hidden="true" />
+				<span class="truncate">{stateText(link, now) || downloadsText(link)}</span>
+			</button>
+		{/if}
 	</td>
 	<td class="hidden px-2.5 text-muted desk:table-cell">{size}</td>
 	<td class="hidden px-2.5 text-right text-muted desk:table-cell">{changed}</td>
