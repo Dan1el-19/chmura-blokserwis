@@ -3,3 +3,5 @@ allowBuilds:
   esbuild: true
   browser-tabs-lock: true
   core-js: true
+minimumReleaseAgeExclude:
+  - cf@1.3.0

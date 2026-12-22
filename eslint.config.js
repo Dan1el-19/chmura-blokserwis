@@ -9,7 +9,7 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	globalIgnores(['src/lib/gen/**', 'worker-configuration.d.ts', '.cache/**']),
+	globalIgnores(['src/lib/gen/**', '.cache/**']),
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,

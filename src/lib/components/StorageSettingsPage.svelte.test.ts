@@ -39,7 +39,7 @@ beforeEach(() => {
 it('shows an access denied state when the backend denies settings access', async () => {
 	api.getStorageSettings.mockRejectedValue(new ConnectError('Forbidden', Code.PermissionDenied));
 	const screen = await render(StorageSettingsPage);
-	await expect.element(screen.getByRole('alert')).toHaveTextContent(/brak uprawnień/i);
+	await expect.element(screen.getByRole('alert')).toMatchTextContent(/brak uprawnień/i);
 	expect(api.updateStorageSettings).not.toHaveBeenCalled();
 });
 
@@ -76,7 +76,7 @@ it('refetches after a revision conflict and does not resubmit over newer setting
 	const screen = await render(StorageSettingsPage);
 	await expect.element(screen.getByRole('heading', { name: 'Ustawienia magazynu' })).toBeVisible();
 	await screen.getByRole('button', { name: 'Zapisz ustawienia' }).click();
-	await expect.element(screen.getByRole('alert')).toHaveTextContent(/zmieniły się w międzyczasie/i);
+	await expect.element(screen.getByRole('alert')).toMatchTextContent(/zmieniły się w międzyczasie/i);
 	await expect.poll(() => api.getStorageSettings).toHaveBeenCalledTimes(2);
 	expect(api.updateStorageSettings).toHaveBeenCalledTimes(1);
 });
@@ -125,7 +125,7 @@ it('rejects an administrator limit above the 10 GB multipart maximum', async () 
 	const screen = await render(StorageSettingsPage);
 	await screen.getByLabelText('Maksymalny rozmiar pliku (MB)').fill('10000.001');
 	await screen.getByRole('button', { name: 'Zapisz ustawienia' }).click();
-	await expect.element(screen.getByRole('alert')).toHaveTextContent(/obsługiwanym zakresie/i);
+	await expect.element(screen.getByRole('alert')).toMatchTextContent(/obsługiwanym zakresie/i);
 	expect(api.updateStorageSettings).not.toHaveBeenCalled();
 });
 
