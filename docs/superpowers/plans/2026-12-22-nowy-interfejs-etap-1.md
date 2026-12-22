@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Obecna aplikacja działa na najnowszych wersjach bibliotek, bez zmiany wyglądu i zachowania.
+**Goal:** Obecna aplikacja działa na najnowszych wersjach bibliotek i wdraża się przez `cf`, bez zmiany wyglądu i zachowania.
 
-**Architecture:** Dwa pull requesty. 1a (zadania 1–3) podnosi biblioteki i zostawia obecne polecenie wdrożenia. 1b (zadanie 4) przechodzi na adapter 10 i `cf`. Całość sprawdzono wcześniej na kopii poza repozytorium.
+**Architecture:** Jeden pull request. Stary interfejs i jego testy zostają w tym etapie, bo to one dowodzą, że aktualizacja niczego nie zepsuła. Znikają w etapie 2. Całość sprawdzono wcześniej na kopii poza repozytorium.
 
-**Tech Stack:** Svelte 5.63, SvelteKit 3.5, Vite 8.4, Tailwind 4.3, Vitest 5, TypeScript 7.1 (sprawdzanie) i 6 (ESLint), adapter Cloudflare 9, potem 10.
+**Tech Stack:** Svelte 5.63, SvelteKit 3.5, Vite 8.4, Tailwind 4.3, Vitest 5, TypeScript 7.1 (sprawdzanie) i 6 (ESLint), adapter Cloudflare 9, na końcu 10.
 
 **Spec:** [2026-12-22-nowy-interfejs-design.md](../specs/2026-12-22-nowy-interfejs-design.md)
 
@@ -16,15 +16,15 @@
 - Wersje pakietów za flagami eksperymentalnymi przypięte dokładnie: `svelte`, `@sveltejs/kit`, `@sveltejs/ts-content-mapper`, `@typescript/native`, `svelte-check`, `@sveltejs/adapter-cloudflare`, `cf`.
 - TypeScript 6 zostaje pod nazwą `typescript`, bo `typescript-eslint` obsługuje wersje poniżej 6.1. ESLint zostaje.
 - Połączenie z `main` to wdrożenie na produkcję. Łączy właściciel.
-- Start 1a: po połączeniu PR #7, od aktualnego `main`. Start 1b: po udanym wdrożeniu 1a.
+- Start po połączeniu PR #7, od aktualnego `main`.
+- Przerwa w działaniu strony jest dopuszczalna.
 
 ## Review Focus
 
-1. Zalogowany użytkownik z otwartą kartą podczas wdrożenia: następne przejście wczytuje nową wersję, a nie błąd brakującego pliku. (zadanie 3, krok 4)
-2. Link klienta `/s/...` z hasłem: ciasteczko i pobieranie działają po zmianie wersji SvelteKit. (zadanie 3, krok 4)
-3. Domena `chmura.blokserwis.pl` i zmienne produkcyjne nie zmieniają się przy zmianie formatu konfiguracji. (zadanie 4, krok 5)
-4. Niedokończone przesyłania zapisane w przeglądarce przed aktualizacją dają się wznowić. (zadanie 3, krok 4)
-5. Firefox i kreator wycen, których nie sprawdzono na kopii. (zadanie 1, krok 6)
+1. Firefox i kreator wycen, których nie sprawdzono na kopii. (zadanie 1, krok 6)
+2. Domena `chmura.blokserwis.pl` i zmienne produkcyjne nie zmieniają się przy zmianie formatu konfiguracji. (zadanie 4, krok 5)
+3. Polecenie wdrożenia zmienione za wcześnie albo za późno: wdrożenie się nie udaje, a poprzednia wersja działa dalej. (zadanie 4, krok 6)
+4. Link klienta z hasłem po zmianie wersji SvelteKit. (zadanie 4, krok 7)
 
 ---
 
@@ -103,10 +103,10 @@ Run: `pnpm check && pnpm lint` → Expected: 0 błędów, 14 ostrzeżeń o `{@co
 
 - [ ] **Step 4: Commit** `Check types with TypeScript 7`
 
-### Task 3: Flagi eksperymentalne, dokumentacja, wdrożenie 1a
+### Task 3: Flagi eksperymentalne
 
 **Files:**
-- Modify: `vite.config.ts`, `README.md`, `docs/frontend-state.md` (tylko jeśli opisuje wersje)
+- Modify: `vite.config.ts`, `README.md`
 
 **Interfaces:**
 - Produces: `await` w komponentach oraz pliki `*.remote.ts` są dozwolone w całym projekcie.
@@ -119,21 +119,9 @@ W `sveltekit({...})`: `experimental: { remoteFunctions: true }` i `compilerOptio
 
 Expected: PASS.
 
-- [ ] **Step 3: README**
+- [ ] **Step 3: Commit** `Enable experimental Svelte features`. W README dodaj zdanie o dwóch wersjach TypeScript i powodzie.
 
-W „Automatic deployment” popraw opis: adapter tworzy konfigurację w `.svelte-kit/cloudflare/worker`, `wrangler.jsonc` pozostaje źródłem nazwy, domeny i zmiennych, polecenie wdrożenia bez zmian. Dodaj zdanie o dwóch wersjach TypeScript i powodzie.
-
-- [ ] **Step 4: Commit, PR, sprawdzenie po połączeniu przez właściciela**
-
-Commit: `Enable experimental Svelte features`. PR do `main`. Przed połączeniem właściciel zostawia otwartą kartę ze starą wersją i jedno wstrzymane przesyłanie. Po wdrożeniu właściciel sprawdza na produkcji:
-1. stara karta: przejście do innego widoku działa,
-2. wstrzymane przesyłanie można wznowić,
-3. link klienta z hasłem otwiera się i plik się pobiera,
-4. nowe przesłanie, zmiana nazwy i kosz działają.
-
-Powrót w razie problemu: przywrócenie poprzedniego wdrożenia w panelu Cloudflare, potem cofnięcie PR.
-
-### Task 4 (osobny PR, 1b): Adapter 10 i `cf`
+### Task 4: Adapter 10 i `cf`
 
 **Files:**
 - Create: `cloudflare.config.ts`
@@ -189,11 +177,11 @@ Expected: kod 0, trzy zmienne o wartościach z kroku 2 i zasób `ASSETS`.
 
 - [ ] **Step 6: README, commit, PR**
 
-Tabela w README: polecenie wdrożenia `npx cf deploy --prebuilt`. Commit: `Deploy with the Cloudflare CLI`. W opisie PR na górze:
+W „Automatic deployment” opisz `cloudflare.config.ts` jako źródło nazwy, domeny i zmiennych oraz polecenie `npx cf deploy --prebuilt`. Commit: `Deploy with the Cloudflare CLI`. W opisie PR na górze:
 
 > Tuż przed połączeniem: Cloudflare → Workers → chmura-blokserwis → Settings → Builds → Deploy command → `npx cf deploy --prebuilt`.
 > Powrót: `npx wrangler deploy` i cofnięcie tego PR.
 
 - [ ] **Step 7: Po połączeniu**
 
-Właściciel potwierdza w historii buildów udane wdrożenie właściwego commita i powtarza listę z zadania 3, krok 4.
+Właściciel potwierdza w historii buildów udane wdrożenie właściwego commita, a potem na produkcji: logowanie, otwarcie folderu, przesłanie pliku i link klienta z hasłem.

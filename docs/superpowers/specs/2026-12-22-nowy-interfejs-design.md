@@ -1,22 +1,26 @@
 # Nowy interfejs Chmury Blokserwis
 
-Status: zaakceptowany 22 grudnia 2026.
+Status: zaakceptowany 22 grudnia 2026. Tego samego dnia zmieniony po ustaleniach właściciela: strona może nie działać do końca prac, logowanie powstaje od nowa, backend dostaje dwie zmiany. Wygląd logowania czeka na akceptację.
+
+Wykonuje osobny projekt Claude. Zaczyna od [mapy prac](../plans/2026-12-22-nowy-interfejs-mapa.md).
 
 ## Po co
 
-Chmura ma dostać interfejs napisany od zera: nowy układ, nowy styl, najnowsze technologie. Codzienna praca na plikach ma być szybsza i prostsza na komputerze i telefonie. Backend i kontrakty API zostają takie, jakie są.
+Chmura ma dostać interfejs napisany od zera: nowy układ, nowy styl, najnowsze technologie. Codzienna praca na plikach ma być szybsza i prostsza na komputerze i telefonie. Backend zostaje ten sam, z dwoma małymi dodatkami.
 
 ## Zakres
 
-**Robimy:** pliki wspólne i prywatne, wyszukiwanie, przesyłanie, podgląd, okno „Udostępnij”, kosz, ustawienia, stronę klienta `/s/...`, nowy wygląd wycen, logowanie w nowym stylu.
+**Robimy:** pliki wspólne i prywatne, wyszukiwanie, przesyłanie, podgląd, okno „Udostępnij”, kosz, ustawienia, stronę klienta `/s/...`, nowy wygląd wycen, własny ekran logowania ze świeżą integracją Clerk, szukanie w folderze i pochodzenie elementu w koszu (dwie zmiany w UniSourceCFL).
 
 **Nie robimy teraz:** zmian w działaniu wycen (osobny etap po wdrożeniu), wyglądu PDF, zmian w UniSource.
 
-**Porażką będzie:** zniknięcie istniejącej funkcji, niedziałający link wysłany już klientowi, wersja na telefon uboższa od komputerowej, ekran przeładowany informacjami.
+**W trakcie prac** cała strona Chmury może nie działać, razem z linkami klientów i wycenami. Backend działa cały czas. Jego wyłączenie wymaga wcześniejszego uzgodnienia z właścicielem.
+
+**Porażką będzie:** brak istniejącej funkcji po zakończeniu prac, link wysłany wcześniej klientowi, który po etapie 5 nadal nie działa, wersja na telefon uboższa od komputerowej, ekran przeładowany informacjami.
 
 ## Wygląd
 
-Wzorcem są zatwierdzone makiety: https://claude.ai/artifact/TpnaoTTsu4Tzyz7Q8ErbxR (strony: pliki, wyceny, runda 9, runda 10).
+Wzorcem są zatwierdzone makiety: https://claude.ai/artifact/TpnaoTTsu4Tzyz7Q8ErbxR (strony: pliki, wyceny, runda 9, runda 10, runda 11 z logowaniem).
 
 - Neutralny grafit w ciemnym motywie, biel i ciepła szarość w jasnym. Motyw wynika z ustawień systemu.
 - Niebieski tylko dla zaznaczenia i najważniejszego przycisku.
@@ -30,6 +34,24 @@ Wzorcem są zatwierdzone makiety: https://claude.ai/artifact/TpnaoTTsu4Tzyz7Q8Er
 - **Kosz:** wyrzucenie pliku działa od razu i daje „Cofnij”. Kosz pokazuje, ile dni zostało do usunięcia.
 - **Strona klienta:** nazwa, podgląd, „Pobierz”. Bez liczników wyświetleń i pobrań.
 - **Ustawienia:** jedna strona bez zakładek. Limity magazynu widzi tylko administrator, a największy rozmiar pliku każdy.
+
+## Logowanie
+
+- Własny formularz: e-mail i hasło, Google, klucz dostępu. Krok z kodem z e-maila przy pierwszym logowaniu na nowym urządzeniu. Zmiana zapomnianego hasła kodem z e-maila.
+- Rejestracji nie ma. Konta zakłada administrator w Clerk.
+- Zły e-mail i złe hasło dają ten sam komunikat. Po 10 nieudanych próbach Clerk blokuje konto na godzinę i ekran to mówi.
+- Po zalogowaniu wracamy pod adres, od którego ktoś zaczął, np. do folderu z linku od współpracownika.
+- Backend sprawdza tylko token sesji Clerk, więc logowanie nie wymaga w nim zmian.
+
+**Jak łączymy się z Clerk:** oficjalny skrypt `clerk-js` z domeny Clerk, bez gotowych okien. Sprawdzono dwie inne drogi:
+
+| Droga | Wynik próby |
+|---|---|
+| oficjalny skrypt i własny formularz (wybrana) | działa, 326 kB samego Clerka |
+| `svelte-clerk` 1.3.0 | odrzucona: `useSignIn()` nigdy nie dostaje obiektu logowania, a tryb bez gotowych okien kończy się błędem |
+| pakiet `@clerk/clerk-js` w naszym buildzie | działa, ale strona rośnie z 450 do 1619 kB |
+
+Nie sprawdzono logowania prawdziwym kontem, kluczem dostępu, przez Google ani kodu na nowym urządzeniu. Wymaga to konta testowego i jest częścią etapu 2.
 
 ## Rozważone drogi
 
@@ -50,7 +72,8 @@ Decyzja właściciela: najnowszy możliwy zestaw technologii. Dlatego droga A u�
 | Remote functions | tylko strona klienta (eksperymentalne) |
 | Dane po zalogowaniu | TanStack Query 6 z obecnymi klientami ConnectRPC |
 | Sprawdzanie typów | TypeScript 7.1 przez `svelte-check --tsgo` (eksperymentalne) |
-| Wdrożenie | adapter Cloudflare 9 z `wrangler`, zaraz potem adapter 10 z `cf` jako osobny krok |
+| Logowanie i sesja | `clerk-js` 6.50 ze skryptu Clerk, własny formularz |
+| Wdrożenie | adapter Cloudflare 10 i `cf` |
 | Okna i menu | Bits UI |
 | Ikony i font | Phosphor, Figtree z własnego serwera |
 
@@ -58,7 +81,7 @@ Wyjątki, z powodem:
 
 - **TypeScript 6 zostaje obok wersji 7**, bo `typescript-eslint` obsługuje wersje poniżej 6.1.
 - **ESLint zostaje**, bo Oxlint nie sprawdza jeszcze szablonów Svelte.
-- **Remote functions nie obsługują zalogowanej części.** Przeglądarka łączy się dziś z API bezpośrednio, z tokenem Clerk. Pośrednik dodałby drugi skok sieciowy i drugie miejsce obsługi logowania, bez zysku dla użytkownika.
+- **Remote functions nie obsługują zalogowanej części.** Przeglądarka łączy się dziś z API bezpośrednio, z tokenem Clerk. Pośrednik dodałby drugi skok sieciowy i drugie miejsce obsługi sesji, bez zysku dla użytkownika.
 
 Wersje pakietów za flagami eksperymentalnymi przypinamy dokładnie i podnosimy świadomie.
 
@@ -76,7 +99,7 @@ Nie sprawdzono: Firefoksa, osobnych zestawów testów wycen (`quotes-layout`, `q
 
 ## Budowa
 
-- **Nowy kod** powstaje w osobnym katalogu i nie importuje starych komponentów. Każdy ekran składa się z małych części: lista, wiersz, pasek zaznaczenia, okno. Obecny `StoragePage.svelte` ma 1347 linii i nie jest wzorem.
+- **Nowy kod** powstaje w `src/lib/app`. Stare komponenty i ekrany znikają na początku etapu 2, a wspólna logika bez widoku zostaje. Każdy ekran składa się z małych części: lista, wiersz, pasek zaznaczenia, okno. Obecny `StoragePage.svelte` ma 1347 linii i nie jest wzorem.
 - **Dane:** listy, kosz, linki i ustawienia to zapytania TanStack Query z kluczem zawierającym użytkownika. Zmiana konta lub sesji czyści pamięć podręczną, zanim pokaże się nowy widok.
 - **Natychmiastowe zmiany:** zmiana nazwy, przeniesienie, wyrzucenie do kosza i przywrócenie widać od razu. Błąd cofa zmianę i mówi dlaczego. Trwałe usunięcie czeka na serwer.
 - **Konflikty:** numer wersji wpisu nadal idzie z każdą zmianą. Gdy ktoś inny zmienił plik, lista się odświeża i użytkownik dostaje komunikat.
@@ -88,40 +111,39 @@ Nie sprawdzono: Firefoksa, osobnych zestawów testów wycen (`quotes-layout`, `q
 
 | Brak | Decyzja |
 |---|---|
-| Klient nie pobierze całego folderu naraz | pobieranie pojedyncze, osobne zadanie dla UniSource |
+| Klient nie pobierze całego folderu naraz | pobieranie pojedyncze, zmiana odłożona na później |
 | Brak liczby plików w folderze (jest w makiecie) | pokazujemy rozmiar folderu, który API już podaje |
 | Brak podglądu DWG (jest w makiecie) | ikona i „Pobierz” |
 | Plik może mieć dziś kilka linków | okno pokazuje najnowszy, a w menu „⋯” jest „Usuń starsze linki”, tylko gdy istnieją |
-| Kosz nie podaje folderu, z którego pochodzi plik | nie pokazujemy go |
-| Wyszukiwanie obejmuje całą przestrzeń, nie jeden folder (makieta mówi „w tym folderze”) | pole nazywa się „Szukaj w plikach wspólnych” lub „prywatnych”, wynik pokazuje folder |
+| Kosz nie podaje folderu, z którego pochodzi plik | dodajemy w backendzie |
+| Wyszukiwanie obejmuje całą przestrzeń, nie jeden folder | dodajemy w backendzie; w folderze szukamy w nim i w jego podfolderach |
 
 ## Kolejność prac
 
-Obecny interfejs działa do końca. Nowy powstaje obok, pod adresem `/nowa`, na prawdziwych danych i za tym samym logowaniem. Każdy etap to osobny pull request.
+Nowy interfejs zastępuje stary od razu, na głównych adresach. Każdy etap to osobny pull request.
 
-1. **Aktualizacja technologii** bez zmian w wyglądzie, w dwóch krokach opisanych niżej.
-2. **Fundament:** tokeny, font, panel, nagłówek, menu, okna, warstwa danych.
-3. **Pliki:** lista, zaznaczanie, wyszukiwanie, sortowanie, przesyłanie, podgląd, nazwa, przenoszenie, kosz z „Cofnij”.
+1. **Technologie:** aktualizacja przy starym wyglądzie, bo jego testy pokazują, że nic się nie zepsuło.
+2. **Fundament:** usunięcie starego interfejsu, tokeny, font, logowanie, sesja, panel, nagłówek, menu, okna, lista do odczytu.
+3. **Pliki:** zaznaczanie, wyszukiwanie, sortowanie, przesyłanie, podgląd, nazwa, przenoszenie, kosz z „Cofnij”.
 4. **Udostępnij, kosz, ustawienia.**
-5. **Strona klienta.**
+5. **Strona klienta.** Od tego etapu stare linki `/s/...` znów działają.
 6. **Wyceny:** nowy wygląd na obecnym działaniu.
-7. **Podmiana:** nowy interfejs przechodzi na główne adresy, stary kod znika, dokumentacja jest aktualizowana. Linki `/s/...` działają bez zmian, a stary adres udostępnień prowadzi do plików.
-8. **Później, osobny projekt:** działanie wycen.
+7. **Później, osobny projekt:** działanie wycen.
 
-### Etap 1 dzielimy na dwa kroki
+Zmiany w backendzie to osobny pull request w UniSourceCFL, wdrożony przed etapem 3. Nie wymagają migracji bazy ani przerwy.
 
-**1a. Biblioteki.** Adapter 9 działa z obecnym poleceniem wdrożenia. Z `wrangler.jsonc` znika tylko wpis `main`, bo adapter ustawia go sam.
+### Wdrażanie
 
-**1b. Nowe narzędzie wdrożeniowe.** Adapter 10 nie czyta `wrangler.jsonc`, tylko `cloudflare.config.ts`, i opiera się na wtyczce Cloudflare w wersji RC. Cloudflare po każdym połączeniu z `main` uruchamia `npx wrangler deploy`, a tak zbudowanej aplikacji `wrangler` nie wdroży. Właściciel musi zmienić polecenie w panelu Cloudflare na `npx cf deploy --prebuilt` tuż przed połączeniem. Powrót to stare polecenie i cofnięcie zmiany w repozytorium.
+Adapter 10 nie czyta `wrangler.jsonc`, tylko `cloudflare.config.ts`, i opiera się na wtyczce Cloudflare w wersji RC. Cloudflare po każdym połączeniu z `main` uruchamia `npx wrangler deploy`, a tak zbudowanej aplikacji `wrangler` nie wdroży. Właściciel zmienia polecenie w panelu Cloudflare na `npx cf deploy --prebuilt` tuż przed połączeniem etapu 1. Powrót to stare polecenie i cofnięcie zmiany w repozytorium.
 
-Narzędzie `cf` przy automatycznej migracji zgłosiło, że nie obsługuje jeszcze projektów SvelteKit, choć dokumentacja SvelteKit je zaleca. Dlatego krok 1b jest osobny i nie blokuje dalszych etapów.
+Narzędzie `cf` przy automatycznej migracji zgłosiło, że nie obsługuje jeszcze projektów SvelteKit, choć dokumentacja SvelteKit je zaleca. Dlatego konfigurację piszemy ręcznie.
 
 ## Testy
 
-- Każdy etap przechodzi całe obecne CI: typy, lint, testy jednostkowe i komponentów, testy w Chromium, Firefoksie i widoku telefonu.
-- Nowe ekrany dostają testy tych samych zachowań, które mają stare. Stare testy znikają dopiero razem ze starym kodem.
+- Każdy etap przechodzi całe CI: typy, lint, testy jednostkowe i komponentów, testy w Chromium, Firefoksie i widoku telefonu.
+- Nowe ekrany dostają testy tych samych zachowań, które miały stare. Stare testy ekranów znikają razem ze starym kodem w etapie 2 i są wzorem w historii gita. Testy wspólnej logiki i wycen (`src/lib/quotes`) zostają przez cały czas.
 - Każdy ekran sprawdzamy w obu motywach, przy 320, 390 i 1440 px, klawiaturą i dotykiem.
-- Przed podmianą właściciel przechodzi na `/nowa` typowy dzień pracy na komputerze i telefonie.
+- Po etapie 3 właściciel przechodzi typowy dzień pracy na komputerze i telefonie.
 
 ## Decyzje zostawione wykonawcy
 
