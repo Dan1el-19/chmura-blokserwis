@@ -20,9 +20,7 @@
 		"proto:format": "buf format --diff --exit-code",
 		"proto:check": "pnpm proto:lint && pnpm proto:format && node scripts/check-proto.mjs",
 		"proto:check:backend": "node scripts/check-proto.mjs --backend",
-		"test:e2e": "playwright test",
-		"test:e2e:quotes-wizard": "playwright test --config=playwright.quotes-wizard.config.ts --workers=1",
-		"test:e2e:quotes-layout": "playwright test --config=playwright.quotes-layout.config.ts"
+		"test:e2e": "playwright test"
 	},
 	"devDependencies": {
 		"@bufbuild/protoc-gen-es": "2.17.0",
@@ -53,7 +51,6 @@
 		"wrangler": "^4.176.1"
 	},
 	"imports": {
-		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {

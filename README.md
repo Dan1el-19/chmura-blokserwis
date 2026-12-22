@@ -19,44 +19,12 @@ New uploads use the controlled target URL and headers returned by the API:
 R2 receives bytes through the backend Worker and RustFS through the upload
 gateway. Downloads use signed URLs for the file's recorded storage location.
 
-## Supported backend features
+## State of the interface
 
-- Private files at `/`, shared files at `/main`, and private/shared trash at
-  `/trash`; folder navigation, creation, renaming, moving, download, restore,
-  and permanent deletion.
-- Sort by name, creation date, or size, with stable pagination. Folder sizes
-  include active files in their active descendants.
-- Preview supported images, audio, and video through short-lived signed reads.
-- Create multiple independent public links per file at `/s/<token-or-slug>`;
-  each link can expire or be revoked separately.
-- Upload modes Auto (default), R2, and RustFS. Auto asks the backend to choose
-  a location and permits at most one fallback for eligible transport/server
-  failures. Manual transfers keep the selected location.
-- Worker-based checksum preparation with progress and cancellation, green success
-  statuses that clear after five seconds, and a persistent transfer navigation shortcut.
-- Attempt-aware completion, recovery after a lost completion response,
-  progress, cancellation, and the actual storage location in status and lists.
-- The backend's upload limit, capped by the 100 MB technical limit, checked
-  before sending bytes. A zero-byte limit permits empty files only.
-- A session-wide transfer queue and collapsible progress panel, preserved across
-  Files/Main/Trash/Settings navigation. Each batch keeps its original destination
-  and mode; files can be added while another transfer runs.
-- Folder/trash lists cached for 15 minutes, pagination and scroll position, with background
-  refresh instead of restarting the screen on each operation.
-- Personal upload preferences at `/settings`, saved per account in this browser,
-  below Trash in the sidebar/drawer; upload configuration stays out of file views.
-- Administrative storage limits at `/settings`, gated by backend permissions
-  and protected by the settings revision. Ordinary accounts can read their
-  upload limit without access to administrative settings.
-
-Uploads remain in memory while the tab is alive; reload/close does not resume
-file bytes. See [frontend state and navigation](docs/frontend-state.md) for lifecycle
-and cache rules.
-
-Existing administrative cloud settings remain available at `/settings`.
-There are no per-user storage limits or account tiers. The frontend contains
-the public Clerk publishable key; no Clerk secret or backend credential is
-stored here.
+The interface is being rebuilt from scratch in `src/lib/app`; the stages are in the
+[work map](docs/superpowers/plans/2026-12-22-nowy-interfejs-mapa.md). Until they are
+done, trash, settings, quotes and the client page at `/s/...` have no screen.
+The last commit with the previous interface is `4a8cb99`. The backend is unchanged.
 
 ## Cloudflare deployment
 
