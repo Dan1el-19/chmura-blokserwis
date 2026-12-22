@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { EntryKind } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import { getAccount } from '../auth/session.svelte.js';
+	import { getChanges } from '../data/changes.svelte.js';
 	import { entriesOptions, spaceIdOf, spacesOptions } from '../data/catalog.js';
 	import { currentView, viewHref } from '../paths.js';
 	import FileIcon from '../ui/FileIcon.svelte';
@@ -13,6 +14,7 @@
 
 	const STORAGE_KEY = 'chmura:foldery';
 	const account = getAccount();
+	const changes = getChanges();
 
 	const view = $derived(currentView(page.url.pathname));
 	const folderId = $derived(page.url.searchParams.get('folder'));
@@ -25,7 +27,7 @@
 		enabled: spaceId !== undefined
 	}));
 	// Folders come first in every listing, so the first page is enough here.
-	const folders = $derived(entries.data?.filter((entry) => entry.kind === EntryKind.FOLDER) ?? []);
+	const folders = $derived(changes.apply(entries.data ?? []).filter((entry) => entry.kind === EntryKind.FOLDER));
 
 	function toggle() {
 		open = !open;

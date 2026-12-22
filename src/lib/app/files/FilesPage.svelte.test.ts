@@ -22,6 +22,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn() }));
 vi.mock('../auth/clerk.js', () => ({ loadClerk: async () => fixture.clerk }));
 vi.mock('#lib/api.js', () => ({
 	setSessionTokenProvider: vi.fn(),
+	trash: {},
 	identity: { getMe: async () => ({}) },
 	catalog: { getSpaces: fixture.getSpaces, listEntries: fixture.listEntries, searchEntries: fixture.searchEntries, getEntry: fixture.getEntry }
 }));
@@ -31,7 +32,7 @@ const folder = { id: 'f1', spaceId: 'main', name: 'Umowy', kind: 1, sizeBytes: 5
 const file = { id: 'p1', spaceId: 'main', name: 'Rzut parteru.dwg', kind: 2, sizeBytes: 5_400_000n, modifiedAt };
 const list = (entries: object[], nextPageToken = '') => ({ entries, nextPageToken });
 // Refused outright, so the test does not wait for automatic retries.
-const refused = () => new ConnectError('STORAGE', Code.PermissionDenied);
+const refused = () => new ConnectError('', Code.PermissionDenied);
 
 beforeEach(() => {
 	vi.resetAllMocks();
@@ -87,7 +88,7 @@ it('odróżnia pusty folder od pustej przestrzeni', async () => {
 it('błąd pierwszej strony można ponowić', async () => {
 	fixture.listEntries.mockRejectedValueOnce(refused());
 	const screen = await render(FilesTestShell, { view: 'shared' });
-	await expect.element(screen.getByRole('alert')).toMatchTextContent('STORAGE');
+	await expect.element(screen.getByRole('alert')).toMatchTextContent('To konto nie ma dostępu do tego elementu.');
 	await screen.getByRole('button', { name: 'Spróbuj ponownie' }).click();
 	await expect.element(screen.getByText('Umowy')).toBeVisible();
 	await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();

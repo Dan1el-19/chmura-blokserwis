@@ -13,6 +13,7 @@
 		spaceIdOf,
 		spacesOptions
 	} from '../data/catalog.js';
+	import { getChanges } from '../data/changes.svelte.js';
 	import { viewHref, type View } from '../paths.js';
 	import Button from '../ui/Button.svelte';
 	import FileList from './FileList.svelte';
@@ -23,6 +24,7 @@
 	let { view }: { view: View } = $props();
 
 	const account = getAccount();
+	const changes = getChanges();
 	const root = $derived(view === 'personal' ? 'Pliki prywatne' : 'Pliki wspólne');
 	const folderId = $derived(page.url.searchParams.get('folder') ?? '');
 	const text = $derived(page.url.searchParams.get('szukaj')?.trim() ?? '');
@@ -51,7 +53,8 @@
 	}));
 	/** What the list shows: the search while there is a text, the folder otherwise. */
 	const entries = $derived(text ? search : listing);
-	const rows = $derived(text ? search.data?.map((hit) => hit.entry) : listing.data);
+	const loaded = $derived(text ? search.data?.map((hit) => hit.entry) : listing.data);
+	const rows = $derived(loaded && changes.apply(loaded));
 	const places = $derived(new Map(search.data?.map((hit) => [hit.entry.id, hit.path.at(-1)?.name ?? root])));
 
 	const folder = $derived(path.data?.at(-1));

@@ -19,6 +19,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn() }));
 vi.mock('../auth/clerk.js', () => ({ loadClerk: async () => fixture.clerk }));
 vi.mock('#lib/api.js', () => ({
 	setSessionTokenProvider: vi.fn(),
+	trash: {},
 	identity: { getMe: async () => ({}) },
 	catalog: {
 		getSpaces: async () => ({ spaces: [{ id: 'main', kind: 1 }, { id: 'private', kind: 2 }] }),

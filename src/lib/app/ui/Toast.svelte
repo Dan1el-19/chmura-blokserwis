@@ -1,0 +1,58 @@
+<script lang="ts">
+	import { X } from 'phosphor-svelte';
+	import type { Toasts } from './toast.svelte.js';
+
+	let { toasts }: { toasts: Toasts } = $props();
+
+	const notice = $derived(toasts.current);
+
+	function undo() {
+		const { undo } = notice!;
+		toasts.dismiss();
+		undo?.();
+	}
+</script>
+
+<!-- Stays in the page while empty, so screen readers announce what appears in it. -->
+<div role="status" class="toast pointer-events-none fixed inset-x-3 z-[60] flex justify-center desk:left-[276px]">
+	{#if notice}
+		<div
+			class="pointer-events-auto flex min-w-0 items-center rounded-2xl bg-pop p-1.5 shadow-pop ring-1 ring-edge backdrop-blur-xl"
+		>
+			<span class="min-w-0 px-3.5 py-2 leading-[22px] wrap-anywhere">{notice.text}</span>
+			{#if notice.undo}
+				<button
+					type="button"
+					onclick={undo}
+					class="h-11 shrink-0 cursor-pointer rounded-[9px] px-3 font-semibold text-focus hover:bg-fill desk:h-[38px]"
+				>
+					Cofnij
+				</button>
+				<button
+					type="button"
+					aria-label="Zamknij komunikat"
+					onclick={() => toasts.dismiss()}
+					class="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-[9px] text-muted hover:bg-fill desk:h-[38px] desk:w-[39px]"
+				>
+					<X size={15} weight="bold" aria-hidden="true" />
+				</button>
+			{/if}
+		</div>
+	{/if}
+</div>
+
+<style>
+	.toast {
+		bottom: calc(96px + env(safe-area-inset-bottom));
+	}
+	@media (min-width: 900px) {
+		.toast {
+			bottom: 26px;
+		}
+	}
+	/* An open window covers the bottom of the page. */
+	:global(body:has([role='dialog'][data-state='open'])) .toast {
+		top: calc(14px + env(safe-area-inset-top));
+		bottom: auto;
+	}
+</style>
