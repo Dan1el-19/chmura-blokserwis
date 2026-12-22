@@ -1,0 +1,105 @@
+import { create } from '@bufbuild/protobuf';
+import { Code, ConnectError } from '@connectrpc/connect';
+import { infiniteQueryOptions, queryOptions, type InfiniteData } from '@tanstack/svelte-query';
+import { catalog, identity } from '#lib/api.js';
+import {
+	CatalogSortBy,
+	CatalogSortDirection,
+	EntryKind,
+	GetEntryRequestSchema,
+	GetSpacesRequestSchema,
+	ListEntriesRequestSchema,
+	type Entry,
+	type ListEntriesResponse
+} from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
+import { GetMeRequestSchema } from '#lib/gen/unisourcecfl/identity/v1/identity_pb.js';
+import type { Account } from '../auth/session.svelte.js';
+import { keys } from './keys.js';
+
+const PAGE_SIZE = 50;
+
+export type SortBy = 'NAME' | 'CREATED_AT' | 'MODIFIED_AT' | 'SIZE';
+export type EntriesQuery = {
+	spaceId: string;
+	folderId: string;
+	sortBy: SortBy;
+	direction: 'ASC' | 'DESC';
+};
+
+export class FolderNotFoundError extends Error {
+	constructor() {
+		super('Nie znaleziono tego folderu.');
+	}
+}
+
+export function spacesOptions(account: Account) {
+	return queryOptions({
+		queryKey: keys.spaces(account),
+		queryFn: async ({ signal }) => {
+			const [, { spaces }] = await Promise.all([
+				identity.getMe(create(GetMeRequestSchema), { signal }),
+				catalog.getSpaces(create(GetSpacesRequestSchema), { signal })
+			]);
+			return spaces;
+		}
+	});
+}
+
+/** An entry can move to the next page between two requests, so later copies are dropped. */
+function flattenPages(data: InfiniteData<ListEntriesResponse, string>): Entry[] {
+	const byId = new Map<string, Entry>();
+	for (const page of data.pages)
+		for (const entry of page.entries) if (!byId.has(entry.id)) byId.set(entry.id, entry);
+	return [...byId.values()];
+}
+
+export function entriesOptions(account: Account, query: EntriesQuery) {
+	return infiniteQueryOptions({
+		queryKey: keys.entries(account, query),
+		queryFn: ({ pageParam, signal }) =>
+			catalog.listEntries(
+				create(ListEntriesRequestSchema, {
+					spaceId: query.spaceId,
+					parentId: query.folderId || undefined,
+					pageSize: PAGE_SIZE,
+					pageToken: pageParam,
+					sortBy: CatalogSortBy[query.sortBy],
+					sortDirection: CatalogSortDirection[query.direction]
+				}),
+				{ signal }
+			),
+		initialPageParam: '',
+		getNextPageParam: (page) => page.nextPageToken || undefined,
+		select: flattenPages
+	});
+}
+
+/** Folders from the top of the space down to `folderId`. */
+export function pathOptions(account: Account, spaceId: string, folderId: string) {
+	return queryOptions({
+		queryKey: keys.path(account, spaceId, folderId),
+		queryFn: async ({ signal }) => {
+			const path: Entry[] = [];
+			const visited = new Set<string>();
+			let id: string | undefined = folderId;
+			while (id) {
+				if (visited.has(id)) throw new FolderNotFoundError();
+				visited.add(id);
+				const entry = await getFolder(spaceId, id, signal);
+				path.unshift(entry);
+				id = entry.parentId;
+			}
+			return path;
+		}
+	});
+}
+
+async function getFolder(spaceId: string, entryId: string, signal: AbortSignal): Promise<Entry> {
+	try {
+		const { entry } = await catalog.getEntry(create(GetEntryRequestSchema, { spaceId, entryId }), { signal });
+		if (entry?.kind === EntryKind.FOLDER && entry.spaceId === spaceId) return entry;
+	} catch (error) {
+		if (!(error instanceof ConnectError && error.code === Code.NotFound)) throw error;
+	}
+	throw new FolderNotFoundError();
+}

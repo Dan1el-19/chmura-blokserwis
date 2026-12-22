@@ -1,0 +1,13 @@
+import type { Account } from '../auth/session.svelte.js';
+import type { EntriesQuery } from './catalog.js';
+
+const all = (account: Account) => ['cloud', account.userId, account.sessionId] as const;
+
+/** Every key starts with the person and session, so one account never reads another's data. */
+export const keys = {
+	all,
+	spaces: (account: Account) => [...all(account), 'spaces'] as const,
+	entries: (account: Account, query: EntriesQuery) => [...all(account), 'entries', query] as const,
+	path: (account: Account, spaceId: string, folderId: string) =>
+		[...all(account), 'path', spaceId, folderId] as const
+};
