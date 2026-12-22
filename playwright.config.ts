@@ -74,7 +74,9 @@ export default defineConfig({
 		{ name: 'mobile', use: { ...devices['Pixel 7'], defaultBrowserType: 'chromium' } }
 	],
 	webServer: process.env.E2E_EXTERNAL_APP === '1' ? undefined : {
-		command: 'pnpm exec vite dev --host 127.0.0.1 --port 3100 --strictPort',
+		// The built app loads in a few files; the dev server sends hundreds of modules per test.
+		command: 'pnpm exec vite build && pnpm exec vite preview --host 127.0.0.1 --port 3100 --strictPort',
+		timeout: 180_000,
 		url: 'http://127.0.0.1:3100',
 		reuseExistingServer: !process.env.CI,
 		env: {
