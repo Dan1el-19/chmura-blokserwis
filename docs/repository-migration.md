@@ -75,4 +75,4 @@ After migration and retirement, the user requested the production Worker name
 preserving ID `1103ffc1eb1849d39269e130963830fa`, its history and domain. This
 supersedes references to the active `unisource-cloud` name in the historical
 migration steps above. The legacy service deleted on 2026-11-04 was a different
-Worker. Current deployment configuration is in `wrangler.jsonc`.
+Worker. Current deployment configuration is in `cloudflare.config.ts`.

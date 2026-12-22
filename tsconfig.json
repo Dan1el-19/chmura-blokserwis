@@ -5,7 +5,7 @@
 		"types": [
 			"$app/types",
 			"node",
-			"./worker-configuration.d.ts"
+			"./.cloudflare/types/index.d.ts"
 		]
 	},
 	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*"] }],

@@ -78,14 +78,20 @@ production deployments. Production uses these settings:
 | --- | --- |
 | Root directory | `/` |
 | Build command | `pnpm run build` |
-| Deploy command | `npx wrangler deploy` |
+| Deploy command | `npx cf deploy --prebuilt` |
 | Package manager | `pnpm@12.14.0` from `package.json` |
 | Build paths | `*`, without exclusions |
 
 Cloudflare installs dependencies, builds the SvelteKit application into
-`.svelte-kit/cloudflare`, then deploys the Worker and its static assets using
-`wrangler.jsonc`. The build and deployment are separate steps; the deploy
-command must not rebuild the application.
+`.cloudflare/output`, then deploys that output with the Worker and its static
+assets. The build and deployment are separate steps; `--prebuilt` keeps the deploy
+command from rebuilding the application. Wrangler cannot deploy this output.
+
+`cloudflare.config.ts` is the source of the Worker name, domain and public
+variables. Only a build in the default `production` mode carries the production
+addresses. `pnpm dev` and browser tests (`vite build --mode e2e`) take them from the
+shell and `.env`, and a missing one stays empty. `pnpm preview` serves the last build
+with the addresses it was built with, so after `pnpm build` it talks to production.
 
 A new push to `main` triggers deployment. Connecting a repository after an
 existing commit does not provide evidence that this commit has been built;
@@ -93,9 +99,7 @@ check the Worker's Builds history for the exact Git SHA and a successful
 production deployment. GitHub Actions runs quality checks separately and does
 not deploy the Worker.
 
-Automatic non-main branch deployments and Workers Previews are disabled. The
-reserved `previews` settings in `wrangler.jsonc` use a development Clerk key and
-an `.invalid` API hostname; they do not represent an active preview environment.
+Automatic non-main branch deployments and Workers Previews are disabled.
 
 See the [Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 and [build image/package manager selection](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/).

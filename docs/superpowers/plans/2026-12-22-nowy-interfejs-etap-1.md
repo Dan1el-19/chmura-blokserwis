@@ -19,6 +19,11 @@
 - Start po połączeniu PR #7, od aktualnego `main`.
 - Przerwa w działaniu strony jest dopuszczalna.
 
+## Zmiany w trakcie wykonania
+
+- **Adresy w testach (zadania 1 i 4).** Nowy `vite preview` bierze zmienne z konfiguracji Cloudflare i pomija te z Playwrighta, więc testy trafiały na adresy produkcyjne. W `cloudflare.config.ts` adresy produkcyjne dostaje tylko build w trybie `production`, a testy budują aplikację przez `vite build --mode e2e`. Dlatego plik różni się od wzoru z zadania 4, krok 2.
+- **Adapter 10.0.1 zamiast 10.0.2.** Wersja 10.0.2 miała kilkanaście godzin i zatrzymał ją okres karencji pnpm. Wyjątek dostał tylko `cf` 1.3.0.
+
 ## Review Focus
 
 1. Firefox i kreator wycen, których nie sprawdzono na kopii. (zadanie 1, krok 6)

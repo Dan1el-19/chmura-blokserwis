@@ -7,7 +7,7 @@ export default defineConfig({
 	projects: [{ name: 'mobile', use: { ...devices['Pixel 7'], defaultBrowserType: 'chromium' } }],
 	webServer: {
 		// The built app loads in a few files; the dev server sends hundreds of modules per test.
-		command: 'pnpm exec vite build && pnpm exec vite preview --host 127.0.0.1 --port 3100 --strictPort',
+		command: 'pnpm exec vite build --mode e2e && pnpm exec vite preview --host 127.0.0.1 --port 3100 --strictPort',
 		timeout: 180_000,
 		url: 'http://127.0.0.1:3100',
 		reuseExistingServer: false,
