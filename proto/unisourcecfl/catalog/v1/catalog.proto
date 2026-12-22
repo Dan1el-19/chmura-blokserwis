@@ -60,6 +60,7 @@ message SearchEntriesRequest {
   CatalogSortBy sort_by = 5;
   CatalogSortDirection sort_direction = 6;
   CatalogFileType file_type = 7;
+  optional string parent_id = 8;
 }
 
 message SearchEntryResult {
@@ -129,6 +130,7 @@ message TrashItem {
   Entry entry = 1;
   google.protobuf.Timestamp trashed_at = 2;
   google.protobuf.Timestamp purge_at = 3;
+  repeated string parent_names = 4;
 }
 message TrashEntryRequest {
   string space_id = 1;
