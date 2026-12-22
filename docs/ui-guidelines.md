@@ -7,7 +7,7 @@ Obowiązują dla nowego interfejsu w `src/lib/app`. Decyzje opisuje
 
 - Kolory są tylko w `src/lib/app/app.css`, osobno dla jasnego i ciemnego motywu. Komponent używa nazwy, np. `bg-panel` albo `text-muted`. Pilnuje tego `tokens.test.ts`. Jedyny wyjątek to znak Google.
 - Motyw wynika z ustawień systemu.
-- Niebieski oznacza zaznaczenie i najważniejszy przycisk. Szkło jest tylko na dolnych paskach.
+- Niebieski oznacza zaznaczenie i najważniejszy przycisk. Szkło jest na dolnych paskach i lekko na oknach.
 - Pismo: Figtree. Tekst podstawowy 15 px, pola 16 px, bo mniejsze iPhone powiększa razem ze stroną.
 
 ## Rozmiary
@@ -18,6 +18,7 @@ Obowiązują dla nowego interfejsu w `src/lib/app`. Decyzje opisuje
 | Przycisk | 40 px, promień 12 px | 44 px |
 | Pole i przycisk formularza | 48 px, promień 16 px | 52 px |
 | Wiersz listy | 44 px | 60 px |
+| Wiersz kosza | 48 px | 62 px |
 | Pozycja menu działań | 38 px | 46 px |
 | Pozycja nawigacji | 38 px | 52 px |
 | Tytuł strony | 25 px | 23 px |
@@ -29,11 +30,13 @@ Na telefonie tytuł otwartej strony stoi w górnym pasku. Nazwa „Chmura Blokse
 ## Zachowanie
 
 - Zmianę pliku widać od razu. Po wyrzuceniu do kosza komunikat ma „Cofnij”. O usunięcie do kosza nie pytamy.
+- Usunięcie na zawsze i usunięcie linku pytają i czekają na serwer.
+- Okna na telefonie są kartą odsuniętą o 8 px od brzegów, na komputerze stoją na środku.
 - Każde działanie dostępne przeciąganiem albo skrótem ma też przycisk lub pozycję w menu.
 
 - Cel dotykowy na telefonie ma co najmniej 44 px. Całość działa od 320 px bez przewijania w bok.
 - Długa nazwa jest skracana przed rozszerzeniem.
-- To, czego nie można kliknąć, nie wygląda na klikalne. Nieczynnych przycisków nie pokazujemy.
+- To, czego nie można kliknąć, nie wygląda na klikalne. Nieczynnych przycisków nie pokazujemy, poza zapisem formularza bez zmian lub z błędem.
 - Błąd mówi, co się stało, i ma drogę dalej: `Spróbuj ponownie` albo link. Wczytane dane zostają.
 - Menu i okno zamyka Escape, a fokus wraca na przycisk, który je otworzył.
 - Animacje działają tylko przy `prefers-reduced-motion: no-preference`.

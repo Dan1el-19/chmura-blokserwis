@@ -49,8 +49,8 @@ Spis z obecnego kodu. Etap nie kończy się, dopóki jego część nie jest odha
 - przesyłanie wyborem i przeciąganiem, konflikt nazw (zachowaj oba, zastąp, pomiń), wstrzymanie, wznowienie, anulowanie, wznowienie po zamknięciu karty, ostrzeżenie przy zamykaniu karty w trakcie
 - szczegóły pliku, w tym miejsce przechowywania
 
-**Linki, kosz, ustawienia (etap 4)**
-- link: własny adres, etykieta, hasło, limit pobrań, termin, wstrzymanie, unieważnienie, usunięcie, kopiowanie linku i bezpośredniego adresu pobierania
+**Linki, kosz, ustawienia (etap 4, gotowe; bez etykiet i unieważniania, zgodnie z planem etapu)**
+- link: własny adres, hasło, limit pobrań, termin, wstrzymanie, usunięcie, kopiowanie linku i bezpośredniego adresu pobierania
 - kosz plików wspólnych i prywatnych z folderem, z którego pochodzi element; przywracanie z konfliktem nazwy, trwałe usuwanie, działania zbiorcze
 - domyślne miejsce przechowywania; limity magazynu dla administratora
 

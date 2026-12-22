@@ -62,32 +62,32 @@
 	</td>
 	<td class="pl-1.5 desk:pr-2.5 desk:pl-0">
 		<div class="flex items-center">
-		<div class={['min-w-0 grow desk:pr-0', !link && 'pr-2.5']}>
-		<div class="flex text-base font-medium desk:text-[0.9375rem]" title={entry.name}>
-			<!-- The link or button covers the whole row. -->
-			{#if href}
-				<a {href} {onclick} draggable="false" class="flex min-w-0 after:absolute after:inset-0">{@render label()}</a>
-			{:else}
-				<button type="button" {onclick} class="flex min-w-0 cursor-pointer text-left after:absolute after:inset-0">
-					{@render label()}
+			<div class={['min-w-0 grow desk:pr-0', !link && 'pr-2.5']}>
+				<div class="flex text-base font-medium desk:text-[0.9375rem]" title={entry.name}>
+					<!-- The link or button covers the whole row. -->
+					{#if href}
+						<a {href} {onclick} draggable="false" class="flex min-w-0 after:absolute after:inset-0">{@render label()}</a>
+					{:else}
+						<button type="button" {onclick} class="flex min-w-0 cursor-pointer text-left after:absolute after:inset-0">
+							{@render label()}
+						</button>
+					{/if}
+					{#if place}
+						<span class="ml-3 hidden max-w-[45%] shrink-0 truncate font-normal text-muted desk:inline">{place}</span>
+					{/if}
+				</div>
+				<div class="truncate text-[0.8125rem] text-muted desk:hidden">{[place, size, changed].filter(Boolean).join(', ')}</div>
+			</div>
+			{#if link}
+				<button
+					type="button"
+					aria-label="Link do: {entry.name}"
+					onclick={onshare}
+					class="relative z-10 grid h-[59px] w-11 shrink-0 cursor-pointer place-items-center rounded-[14px] text-faint hover:bg-fill desk:hidden"
+				>
+					<Link size={15} weight="bold" aria-hidden="true" />
 				</button>
 			{/if}
-			{#if place}
-				<span class="ml-3 hidden max-w-[45%] shrink-0 truncate font-normal text-muted desk:inline">{place}</span>
-			{/if}
-		</div>
-		<div class="truncate text-[0.8125rem] text-muted desk:hidden">{[place, size, changed].filter(Boolean).join(', ')}</div>
-		</div>
-		{#if link}
-			<button
-				type="button"
-				aria-label="Link do: {entry.name}"
-				onclick={onshare}
-				class="relative z-10 grid h-[59px] w-11 shrink-0 cursor-pointer place-items-center rounded-[14px] text-faint hover:bg-fill desk:hidden"
-			>
-				<Link size={15} weight="bold" aria-hidden="true" />
-			</button>
-		{/if}
 		</div>
 	</td>
 	<td class="hidden px-2.5 text-muted desk:table-cell">
