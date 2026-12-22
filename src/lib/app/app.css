@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+
+/* The only place with colours. Components use the Tailwind names mapped below. */
+:root {
+	color-scheme: light dark;
+	--c-canvas: #ffffff;
+	--c-panel: #f5f5f4;
+	--c-ink: #1b1a19;
+	--c-muted: #5f5e5b;
+	--c-faint: #7d7b78;
+	--c-line: rgba(27,26,25,.12);
+	--c-hover: rgba(27,26,25,.03);
+	--c-fill: rgba(27,26,25,.07);
+	--c-accent: #184ad6;
+	--c-on-accent: #ffffff;
+	--c-selection: rgba(24,74,214,.10);
+	--c-focus: #184ad6;
+	--c-solid: #1b1a19;
+	--c-on-solid: #ffffff;
+	--c-danger: #b3261e;
+	--c-logo: #184ad6;
+	--c-pop: rgba(253,253,252,.94);
+	--c-glass: rgba(238,238,237,.68);
+	--c-edge: rgba(20,24,34,.11);
+	--c-veil: rgba(226,226,225,.68);
+	--c-shadow: rgba(20,24,34,.15);
+	--c-folder: #5b93ee;
+	--c-file-pdf: #c04a37;
+	--c-file-doc: #1f73a8;
+	--c-file-dwg: #4463d6;
+	--c-file-sheet: #26814a;
+	--c-file-video: #946313;
+	--c-file-image: #7c50b4;
+	--c-file-text: #5f5e5b;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--c-canvas: #1e1e1e;
+		--c-panel: #121212;
+		--c-ink: #f7f6f4;
+		--c-muted: #b4b3b1;
+		--c-faint: #8f8e8c;
+		--c-line: rgba(255,255,255,.115);
+		--c-hover: rgba(255,255,255,.04);
+		--c-fill: rgba(255,255,255,.095);
+		--c-accent: #2f62ee;
+		--c-on-accent: #ffffff;
+		--c-selection: rgba(86,132,255,.20);
+		--c-focus: #a9c5ff;
+		--c-solid: #f7f6f2;
+		--c-on-solid: #1b1a19;
+		--c-danger: #ffa198;
+		--c-logo: #8fb2ff;
+		--c-pop: rgba(48,47,48,.93);
+		--c-glass: rgba(140,140,142,.24);
+		--c-edge: rgba(255,255,255,.13);
+		--c-veil: rgba(12,12,12,.66);
+		--c-shadow: rgba(0,0,0,.42);
+		--c-folder: #9fc5ff;
+		--c-file-pdf: #f2a08f;
+		--c-file-doc: #8cc4ea;
+		--c-file-dwg: #aebcff;
+		--c-file-sheet: #8fcfa2;
+		--c-file-video: #e6be7c;
+		--c-file-image: #c9aeea;
+		--c-file-text: #b4b3b1;
+	}
+}
+
+@theme inline {
+	--font-sans: 'Figtree Variable', sans-serif;
+	--shadow-pop: 0 16px 36px var(--c-shadow);
+	/* Below this width the app uses the phone layout. */
+	--breakpoint-desk: 900px;
+	--color-canvas: var(--c-canvas);
+	--color-panel: var(--c-panel);
+	--color-ink: var(--c-ink);
+	--color-muted: var(--c-muted);
+	--color-faint: var(--c-faint);
+	--color-line: var(--c-line);
+	--color-hover: var(--c-hover);
+	--color-fill: var(--c-fill);
+	--color-accent: var(--c-accent);
+	--color-on-accent: var(--c-on-accent);
+	--color-selection: var(--c-selection);
+	--color-focus: var(--c-focus);
+	--color-solid: var(--c-solid);
+	--color-on-solid: var(--c-on-solid);
+	--color-danger: var(--c-danger);
+	--color-logo: var(--c-logo);
+	--color-pop: var(--c-pop);
+	--color-glass: var(--c-glass);
+	--color-edge: var(--c-edge);
+	--color-veil: var(--c-veil);
+	--color-shadow: var(--c-shadow);
+	--color-folder: var(--c-folder);
+	--color-file-pdf: var(--c-file-pdf);
+	--color-file-doc: var(--c-file-doc);
+	--color-file-dwg: var(--c-file-dwg);
+	--color-file-sheet: var(--c-file-sheet);
+	--color-file-video: var(--c-file-video);
+	--color-file-image: var(--c-file-image);
+	--color-file-text: var(--c-file-text);
+}
+
+@layer base {
+	body {
+		background-color: var(--c-canvas);
+		color: var(--c-ink);
+		font-family: var(--font-sans);
+		font-size: 15px;
+		line-height: 1.35;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--c-focus);
+		outline-offset: 2px;
+	}
+}
