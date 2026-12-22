@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Code, ConnectError } from '@connectrpc/connect';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { storageErrorMessage } from '#lib/storage-error.js';
 	import { getAccount } from '../auth/session.svelte.js';
@@ -28,6 +29,7 @@
 	import FileList from './FileList.svelte';
 	import MoveDialog from './MoveDialog.svelte';
 	import NameDialog from './NameDialog.svelte';
+	import PreviewDialog from './PreviewDialog.svelte';
 	import SearchField from './SearchField.svelte';
 	import { Selection } from './selection.svelte.js';
 	import SelectionBar from './SelectionBar.svelte';
@@ -125,11 +127,47 @@
 		[spaces, path, entries].filter((query) => query.isError && query.data === undefined)
 	);
 
+	const files = $derived(rows?.filter((entry) => entry.kind === EntryKind.FILE) ?? []);
+	const previewed = $derived(files.find((file) => file.id === page.state.podglad));
+	let closing = false;
+
+	/** The preview has its own history entry, so Back closes it. */
+	function openPreview(id: string) {
+		closing = false;
+		const replace = page.state.podglad !== undefined;
+		void goto(page.url.href, { shallow: true, reset: false, replace, state: { podglad: id } });
+	}
+
+	function closePreview() {
+		if (closing || page.state.podglad === undefined) return;
+		closing = true;
+		history.back();
+	}
+
+	const actionsOf = (file: Entry) => [
+		{ id: 'rename', label: 'Zmień nazwę', run: () => (dialog = { kind: 'rename', entry: file }) },
+		{ id: 'move', label: 'Przenieś', run: () => (dialog = { kind: 'move', entries: [file] }) },
+		{ id: 'details', label: 'Szczegóły', run: () => (dialog = { kind: 'details', entry: file }) },
+		{
+			id: 'trash',
+			label: 'Do kosza',
+			danger: true,
+			run: () => {
+				closePreview();
+				void changes.trash([file]);
+			}
+		}
+	];
+
+	async function save(entries: Entry[]): Promise<boolean> {
+		const result = await download(entries);
+		toasts.show(downloadMessage(result));
+		return !result.failed.length;
+	}
+
 	async function downloadChosen() {
 		const target = selection;
-		const result = await download(target.entries);
-		toasts.show(downloadMessage(result));
-		if (!result.failed.length) target.clear();
+		if (await save(target.entries)) target.clear();
 	}
 
 	function retry() {
@@ -205,7 +243,7 @@
 				{selection}
 				placeOf={text ? (entry) => pathOf(entry).at(-1)?.name ?? root : undefined}
 				{dragOf}
-				onopen={(file) => selection.toggle(file.id)}
+				onopen={(file) => openPreview(file.id)}
 			/>
 		{:else if !entries.hasNextPage}
 			<p class="py-8 text-muted desk:px-2.5">
@@ -242,6 +280,17 @@
 	ontrash={() => void changes.trash(chosen)}
 />
 
+{#if previewed}
+	<PreviewDialog
+		{files}
+		id={previewed.id}
+		actions={actionsOf}
+		ondownload={(file) => void save([file])}
+		onmove={openPreview}
+		onclose={closePreview}
+	/>
+{/if}
+
 {#if dialog?.kind === 'rename'}
 	{const entry = $derived(dialog.entry)}
 	<NameDialog
@@ -261,7 +310,10 @@
 		entries={moved}
 		{view}
 		path={path.data ?? []}
-		onmove={(target) => void changes.move(moved, target)}
+		onmove={(target) => {
+			closePreview();
+			void changes.move(moved, target);
+		}}
 		onclose={closeDialog}
 	/>
 {:else if dialog?.kind === 'details'}

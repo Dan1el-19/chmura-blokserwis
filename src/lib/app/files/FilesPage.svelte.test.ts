@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import FilesTestShell from './FilesTestShell.svelte';
 
 const fixture = vi.hoisted(() => ({
-	page: { url: new URL('http://localhost/') },
+	page: { url: new URL('http://localhost/'), state: {} },
 	listEntries: vi.fn(),
 	searchEntries: vi.fn(),
 	getEntry: vi.fn(),

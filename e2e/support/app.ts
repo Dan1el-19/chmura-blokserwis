@@ -10,6 +10,8 @@ type Options = {
 	delay?: (method: string, body: Body) => number;
 	/** Entries that every bulk change refuses, with the error code. */
 	refuse?: Record<string, string>;
+	/** Answers to `GetPreview` by entry; the address of a text file is `podglad/<entry>`. */
+	previews?: Record<string, { mediaKind: string; url?: string; expiresAt?: string; body?: string }>;
 };
 
 declare global {
@@ -22,9 +24,9 @@ const PAGE_SIZE = 50;
 
 /** Opens the built app with a fake Clerk and a fake API; every name and address here is made up. */
 export async function openApp(page: Page, options: Options = {}): Promise<void> {
-	const { path = '/', signedIn = true, entries = [], delay, refuse = {} } = options;
+	const { path = '/', signedIn = true, entries = [], delay, refuse = {}, previews = {} } = options;
 	await fakeClerk(page, signedIn);
-	await fakeApi(page, entries as FakeEntry[], delay, refuse);
+	await fakeApi(page, entries as FakeEntry[], delay, refuse, previews);
 	await page.goto(path);
 }
 
@@ -110,7 +112,8 @@ async function fakeApi(
 	page: Page,
 	initial: FakeEntry[],
 	delay: Options['delay'],
-	refuse: Record<string, string>
+	refuse: Record<string, string>,
+	previews: NonNullable<Options['previews']>
 ): Promise<void> {
 	const entries = initial.map((entry) => ({ ...entry }));
 	const trashed = new Set<string>();
@@ -153,6 +156,8 @@ async function fakeApi(
 				contentType: 'application/octet-stream',
 				body: 'x'
 			});
+		if (request.method() === 'GET' && request.url().includes('/podglad/'))
+			return route.fulfill({ headers, body: previews[request.url().split('/').at(-1)!].body });
 		if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
 
 		const body: Body = request.postDataJSON();
@@ -214,6 +219,12 @@ async function fakeApi(
 				return reply(bulk(body, (entry) => trashed.add(entry.id)));
 			case 'BulkRestoreEntries':
 				return reply(bulk(body, (entry) => trashed.delete(entry.id)));
+			case 'GetPreview': {
+				const preview = previews[body.entryId!];
+				if (!preview) return reply({ code: 'not_found', message: 'NOT_FOUND' }, 404);
+				const { mediaKind, url = `http://localhost:8787/podglad/${body.entryId}`, expiresAt } = preview;
+				return reply({ url, contentId: body.entryId, mediaKind: `PREVIEW_MEDIA_KIND_${mediaKind}`, expiresAt });
+			}
 			case 'GetDownload':
 				return reply({ url: `http://localhost:8787/pobrane/${body.entryId}` });
 			default:

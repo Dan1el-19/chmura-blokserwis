@@ -26,7 +26,8 @@ declare global {
 		// interface Locals {}
 		// interface PageData {}
 		interface PageState {
-			cloudFilePreview?: string;
+			/** The file open in the preview. */
+			podglad?: string;
 		}
 	}
 }
