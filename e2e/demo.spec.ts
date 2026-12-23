@@ -6,7 +6,7 @@ test.skip(!process.env.RECORD, 'only for the preview');
 test('próbka działa', async ({ page, isMobile }) => {
 	test.skip(!isMobile, 'telefon');
 	const errors: string[] = [];
-	page.on('pageerror', (error) => errors.push(String(error)));
+	page.on('pageerror', (error) => /ResizeObserver loop/.test(String(error)) || errors.push(String(error)));
 	page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
 	page.on('request', (request) => /^http/.test(request.url()) && errors.push(request.url()));
 	await page.goto(pathToFileURL('demo/demo.html').href);

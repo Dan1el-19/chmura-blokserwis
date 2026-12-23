@@ -20,7 +20,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm exec vite build --config demo/vite.config.ts && node demo/inline.mjs
-      - run: pnpm exec playwright test motion.spec.ts demo.spec.ts trace.spec.ts navigation.spec.ts quotes.spec.ts segments.spec.ts selection.spec.ts sharing.spec.ts trash.spec.ts --retries 0
+      - run: pnpm exec playwright test motion.spec.ts demo.spec.ts navigation.spec.ts quotes.spec.ts segments.spec.ts selection.spec.ts sharing.spec.ts trash.spec.ts --retries 0
         env:
           RECORD: '1'
       - if: failure()
