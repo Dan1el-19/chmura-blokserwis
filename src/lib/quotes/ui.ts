@@ -42,8 +42,8 @@ export function formatQuoteTotal(lines: { quantity: string; unitPrice: string }[
 export function quoteError(error: unknown): string {
 	if (error instanceof ConnectError) {
 		switch (error.code) {
-			case Code.PermissionDenied: return 'Wybierz organizację Blokserwis w Clerk, aby otworzyć wyceny.';
-			case Code.Aborted: return 'Szkic zmienił się w innym oknie lub podczas pracy w tle. Twoje zmiany pozostają w formularzu.';
+			case Code.PermissionDenied: return 'Do wycen potrzebna jest inna organizacja.';
+			case Code.Aborted: return 'Ta wycena zmieniła się w innym oknie. Twoje zmiany zostają w polach.';
 			case Code.Unavailable: return 'Usługa wycen chwilowo nie odpowiada. Spróbuj ponownie.';
 			default: return error.rawMessage;
 		}
@@ -55,6 +55,19 @@ export function isMissing(error: unknown): boolean {
 	return error instanceof ConnectError && error.code === Code.NotFound;
 }
 
+/** The answer, or nothing when the server has none yet. */
+export async function optional<T>(call: Promise<T>): Promise<T | undefined> {
+	try {
+		return await call;
+	} catch (reason) {
+		if (!isMissing(reason)) throw reason;
+	}
+}
+
+export function isPending(status: string | undefined): boolean {
+	return status === 'queued' || status === 'running';
+}
+
 export function shouldPollQuote(statuses: Array<string | undefined>, statusReadFailed: boolean): boolean {
-	return statusReadFailed || statuses.some((status) => status === 'queued' || status === 'running');
+	return statusReadFailed || statuses.some(isPending);
 }
