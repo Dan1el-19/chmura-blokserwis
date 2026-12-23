@@ -70,7 +70,7 @@ test.describe('lista', () => {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 
 		await page.addStyleTag({ content: 'html { font-size: 150% }' });
-		expect((await box(1, 'Wspólnota')).width).toBeGreaterThan(150);
+		expect((await box(1, /Lipowa 4,/)).width).toBeGreaterThan(150);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 
 		// The last quote can be moved above the button that adds one.
