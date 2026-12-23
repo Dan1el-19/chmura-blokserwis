@@ -59,7 +59,7 @@
 		</a>
 		<!-- With enlarged text the price goes under the client instead of squeezing it. -->
 		<div class="flex flex-wrap items-baseline gap-x-3 pt-0.5 desk:contents">
-			<span class="min-w-0 grow basis-20 truncate text-sm text-muted desk:w-[24%] desk:shrink-0 desk:grow-0 desk:basis-auto desk:text-[0.9375rem]" title={draft?.client}>
+			<span class="min-w-0 grow basis-20 truncate text-sm text-muted desk:w-[24%] desk:shrink-0 desk:grow-0 desk:basis-auto desk:text-[0.9375rem] desk:leading-[1.35]" title={draft?.client}>
 				{draft?.client || 'Bez klienta'}
 			</span>
 			<span class={['sr-only shrink-0 desk:not-sr-only desk:w-[118px]', quote.number ? 'desk:text-ink' : 'text-muted']}>{quote.number || 'Szkic'}</span>
