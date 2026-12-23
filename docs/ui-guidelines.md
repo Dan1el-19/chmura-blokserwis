@@ -72,14 +72,14 @@ Ruch pokazuje, skąd coś się wzięło i dokąd odeszło. Nic na niego nie czek
 | `pop` | menu, „+”, pasek zaznaczenia, komunikat, powiększenie | rośnie na sprężynie; menu od przycisku, który je otworzył |
 | `sheet` | okna | karta od dolnej krawędzi na telefonie, na komputerze rośnie na środku |
 | `drawer` | menu główne telefonu | wysuwa się spod górnego paska |
-| `fade` | tło okna, wiersz, który przyszedł lub odszedł | samo przenikanie |
-| `slideRows` | lista plików, kosz, wyceny | wiersze poniżej dojeżdżają na nowe miejsce |
+| `fade` | tło okna i to, co nie ma swojego kierunku | samo przenikanie |
+| `rowFade` i `slideRows` | lista plików, kosz, wyceny | wiersz przenika, a te poniżej dojeżdżają na nowe miejsce; nowa lista pojawia się cała naraz |
 | `screens.show` | treść nowego ekranu | głębiej z prawej, wyżej z lewej, obok samo przenikanie |
 
 - Sprężyna ma tłumienie kropli przełącznika. Kropla ma własny opis w `droplet.svelte.ts`.
 - Ruszamy tylko `transform` (także `scale` i `rotate`) i `opacity`. Rozmycia nie animujemy, a szkło w ruchu czeka z rozmyciem, aż stanie (`data-moving`).
 - Wyjście jest krótsze od wejścia. Element, który odchodzi, nie łapie dotknięć i oddaje fokus od razu. Zawrócony w połowie idzie dalej z miejsca, w którym jest.
 - Okno pokazywane razem z danymi stoi w `Leaving.svelte`, które trzyma je na stronie, aż zniknie.
-- Szkielet stoi w miejscu i nie wjeżdża. Rozpływa się nad treścią, która przyszła.
+- Szkielet stoi w miejscu, nie wjeżdża i znika od razu. Treść przenika na jego miejscu.
 - Bez ruchu zostają: sortowanie, filtr i wyniki szukania, bo cała lista się wtedy zmienia; przewijanie i kolejne pliki w podglądzie; pisanie w polach; strona klienta poza komunikatem i powiększeniem.
 - Przejść nie robimy przez View Transitions. Przeglądarka zatrzymuje wtedy obraz na czas zmiany strony, a poruszane elementy nie przyjmują dotknięć. Gdy przeglądarka sama przesunęła stronę gestem wstecz, nie dodajemy drugiego ruchu.
