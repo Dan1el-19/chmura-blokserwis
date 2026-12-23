@@ -20,9 +20,10 @@
 	--c-on-solid: #ffffff;
 	--c-danger: #b3261e;
 	--c-logo: #184ad6;
-	--c-pop: rgba(253,253,252,.94);
+	--c-pop: rgba(253,253,252,.84);
 	--c-glass: rgba(238,238,237,.68);
 	--c-edge: rgba(20,24,34,.11);
+	--c-glint: rgba(255,255,255,.85);
 	--c-veil: rgba(226,226,225,.68);
 	--c-shadow: rgba(20,24,34,.15);
 	--c-folder: #5b93ee;
@@ -53,9 +54,10 @@
 		--c-on-solid: #1b1a19;
 		--c-danger: #ffa198;
 		--c-logo: #8fb2ff;
-		--c-pop: rgba(48,47,48,.93);
+		--c-pop: rgba(48,47,48,.88);
 		--c-glass: rgba(140,140,142,.24);
 		--c-edge: rgba(255,255,255,.13);
+		--c-glint: rgba(255,255,255,.22);
 		--c-veil: rgba(12,12,12,.66);
 		--c-shadow: rgba(0,0,0,.42);
 		--c-folder: #9fc5ff;
@@ -72,6 +74,7 @@
 @theme inline {
 	--font-sans: 'Figtree Variable', sans-serif;
 	--shadow-pop: 0 16px 36px var(--c-shadow);
+	--shadow-drop: 0 4px 12px var(--c-shadow);
 	/* Below this width the app uses the phone layout. */
 	--breakpoint-desk: 900px;
 	--color-canvas: var(--c-canvas);
@@ -93,6 +96,7 @@
 	--color-pop: var(--c-pop);
 	--color-glass: var(--c-glass);
 	--color-edge: var(--c-edge);
+	--color-glint: var(--c-glint);
 	--color-veil: var(--c-veil);
 	--color-shadow: var(--c-shadow);
 	--color-folder: var(--c-folder);
@@ -103,6 +107,13 @@
 	--color-file-video: var(--c-file-video);
 	--color-file-image: var(--c-file-image);
 	--color-file-text: var(--c-file-text);
+}
+
+/* Everything that floats above the page: menus, windows, messages. The tint keeps the text readable over any content. */
+@utility glass {
+	background-color: var(--c-pop);
+	box-shadow: 0 0 0 1px var(--c-edge), inset 0 1px 0 var(--c-glint), 0 16px 36px var(--c-shadow);
+	backdrop-filter: blur(24px) saturate(1.8);
 }
 
 @layer base {

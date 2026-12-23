@@ -16,7 +16,7 @@
 		class={[
 			'cursor-pointer text-left',
 			phone
-				? 'card fixed right-24 left-5 z-20 min-h-[60px] rounded-[22px] bg-pop px-[18px] pt-[11px] pb-3 shadow-pop ring-1 ring-edge backdrop-blur-xl'
+				? 'card fixed right-24 left-5 z-20 min-h-[60px] rounded-[22px] glass px-[18px] pt-[11px] pb-3'
 				: 'mb-3 w-full shrink-0 rounded-2xl bg-fill px-4 pt-3.5 pb-4'
 		]}
 	>

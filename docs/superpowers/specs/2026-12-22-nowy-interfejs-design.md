@@ -24,7 +24,7 @@ Wzorcem są zatwierdzone makiety: https://claude.ai/artifact/TpnaoTTsu4Tzyz7Q8Er
 
 - Neutralny grafit w ciemnym motywie, biel i ciepła szarość w jasnym. Motyw wynika z ustawień systemu.
 - Niebieski tylko dla zaznaczenia i najważniejszego przycisku.
-- Szkło tylko na dolnych paskach. Miękkie, dwutonowe ikony. Font Figtree.
+- Szkło na elementach nad stroną: dolnych paskach, menu, oknach, komunikatach i kropli przełącznika (zmiana z 2026-12-23, wcześniej tylko dolne paski). Miękkie, dwutonowe ikony. Font Figtree.
 - Komputer: stały panel po lewej. Telefon: nagłówek z menu, bez dolnego paska, cele dotykowe co najmniej 44 px, pełna obsługa od 320 px.
 - Wartości kolorów, odstępów i rozmiarów przenosimy z makiet do jednego pliku tokenów Tailwind. Komponenty nie wpisują kolorów na sztywno.
 
