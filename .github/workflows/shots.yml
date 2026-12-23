@@ -1,0 +1,43 @@
+# Temporary: pictures of the phone layout for the review of this branch. Removed before merge.
+name: Shots
+on:
+  push:
+    branches: [claude/mobile-header-sheets-quotes-k05xef]
+concurrency: shots
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.14.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Before
+        run: |
+          git checkout origin/main -- src
+          pnpm exec playwright test shots.spec.ts --project mobile
+          git checkout HEAD -- src
+        env:
+          SHOTS: before
+      - name: After
+        run: pnpm exec playwright test shots.spec.ts --project mobile
+        env:
+          SHOTS: after
+      - name: Keep the pictures on this branch until the review is over
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add shots
+          git commit -m "Pictures of the phone layout (temporary)"
+          git pull --no-rebase --no-edit
+          git push
