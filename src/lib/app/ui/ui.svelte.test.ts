@@ -27,6 +27,21 @@ describe('Menu', () => {
 		await expect.element(trigger).toHaveFocus();
 	});
 
+	it.each([
+		{ name: 'w tym samym miejscu niczego nie wybiera', moved: 0, chosen: [] },
+		{ name: 'po przeciągnięciu wybiera pozycję', moved: 40, chosen: [['rename']] }
+	])('puszczenie przycisku myszy, który otworzył menu, $name', async ({ moved, chosen }) => {
+		const run = vi.fn();
+		const screen = await render(UiTestShell, { run });
+		const press = (type: string, element: Element, y: number) =>
+			element.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'mouse', button: 0, clientX: 50, clientY: y }));
+		press('pointerdown', screen.getByRole('button', { name: 'Akcje pliku' }).element(), 50);
+		const item = screen.getByRole('menuitem').nth(1);
+		await expect.element(item).toBeInTheDocument();
+		press('pointerup', item.element(), 50 + moved);
+		expect(run.mock.calls).toEqual(chosen);
+	});
+
 	it('na telefonie pozycje są wygodne do dotknięcia', async () => {
 		await page.viewport(390, 800);
 		const screen = await render(UiTestShell, { run: vi.fn() });

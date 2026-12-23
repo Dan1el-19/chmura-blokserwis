@@ -36,6 +36,13 @@
 	let open = $state(false);
 	/** Every row has a menu, so the content waits for the first opening. */
 	let used = $state(false);
+
+	/** Where the press that opened the menu began. A release at the same spot chooses nothing, even when the menu has come under it. */
+	let opening: PointerEvent | undefined;
+	function ignoreOpening(event: PointerEvent) {
+		if (opening && Math.hypot(event.clientX - opening.clientX, event.clientY - opening.clientY) < 4) event.preventDefault();
+		opening = undefined;
+	}
 </script>
 
 <DropdownMenu.Root
@@ -47,6 +54,7 @@
 	<DropdownMenu.Trigger
 		aria-label={label}
 		class={['press flex cursor-pointer items-center', className]}
+		onpointerdown={(event) => (opening = event)}
 	>
 		{@render trigger()}
 	</DropdownMenu.Trigger>
@@ -63,7 +71,12 @@
 				{#snippet child({ wrapperProps, props, open })}
 					{#if open}
 						<div {...wrapperProps}>
-							<div {...props} transition:pop|global>
+							<div
+								{...props}
+								onpointerdowncapture={() => (opening = undefined)}
+								onpointerupcapture={ignoreOpening}
+								transition:pop|global
+							>
 								{#each items as item (item.id)}
 									{#if item.section}<DropdownMenu.Separator class="mx-2.5 my-1.5 h-px bg-line" />{/if}
 									<DropdownMenu.Item
