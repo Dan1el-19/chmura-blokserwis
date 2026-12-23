@@ -7,13 +7,13 @@ export function countLabel(count: number): string {
 }
 
 /** What is selected on one list; an entry that leaves the list leaves the selection too. */
-export class Selection {
-	#visible: () => Entry[];
+export class Selection<Item extends { id: string } = Entry> {
+	#visible: () => Item[];
 	#ids = new SvelteSet<string>();
 	#last: string | undefined;
 	readonly entries = $derived.by(() => this.#visible().filter((entry) => this.#ids.has(entry.id)));
 
-	constructor(visible: () => Entry[]) {
+	constructor(visible: () => Item[]) {
 		this.#visible = visible;
 	}
 

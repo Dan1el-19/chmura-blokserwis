@@ -90,6 +90,83 @@ test.describe('lista', () => {
 	});
 });
 
+test.describe('działania na liście', () => {
+	const bar = (page: Page) => page.getByRole('toolbar', { name: 'Zaznaczone wyceny' });
+	const box = (page: Page, name: string) => page.getByRole('checkbox', { name: `Zaznacz: ${name}` });
+	const choose = async (page: Page, menu: string, item: string) => {
+		await page.getByRole('button', { name: menu, exact: true }).click();
+		await page.getByRole('menuitem', { name: item, exact: true }).click();
+	};
+	const three = () =>
+		new FakeQuotes([
+			quote('q1', { number: 'W/013/2026', currentRevision: 1n, workflow: { stage: 'summary' } }, { title: 'Garaż' }),
+			quote('q2', { workflow: { stage: 'review' } }, { title: 'Rampa' }),
+			quote('q3', {}, { title: 'Brama' })
+		]);
+
+	test('menu wiersza: edycja, archiwum z cofnięciem i usunięcie po pytaniu', async ({ page }) => {
+		const quotes = await open(page, '/wyceny', three());
+		await choose(page, 'Działania: Garaż', 'Edytuj');
+		await expect(page).toHaveURL('/wyceny/q1?step=preview&edit=1');
+		await expect(button(page, 'Zapisz i wróć')).toBeVisible();
+		await page.goBack();
+
+		await choose(page, 'Działania: Rampa', 'Archiwizuj');
+		await expect(list(page)).toHaveCount(2);
+		await page.getByRole('button', { name: 'Cofnij' }).click();
+		await expect(list(page)).toHaveCount(3);
+
+		await choose(page, 'Działania: Garaż', 'Usuń');
+		const dialog = page.getByRole('dialog');
+		await expect(dialog).toContainText('„Garaż”. Tego nie da się cofnąć.');
+		await expect(dialog).toContainText('W/013/2026');
+		await dialog.getByRole('button', { name: 'Anuluj' }).click();
+		expect(quotes.count('DeleteQuote')).toBe(0);
+		await choose(page, 'Działania: Garaż', 'Usuń');
+		await dialog.getByRole('button', { name: 'Usuń na zawsze' }).click();
+		await expect(dialog).toHaveCount(0);
+		await expect(page.getByRole('status')).toHaveText('Usunięto 1 wycenę');
+		await expect(list(page)).toHaveCount(2);
+	});
+
+	test('zaznaczone wyceny idą razem do archiwum i wracają', async ({ page }) => {
+		await open(page, '/wyceny', three());
+		await box(page, 'Garaż').click();
+		await expect(bar(page)).toContainText('1 zaznaczony');
+		await box(page, 'Brama').click({ modifiers: ['Shift'] });
+		await expect(bar(page)).toContainText('3 zaznaczone');
+		await box(page, 'Rampa').click();
+		await bar(page).getByRole('button', { name: 'Archiwizuj' }).click();
+		await expect(page.getByRole('status')).toContainText('Do archiwum: 2 wyceny');
+		await expect(list(page)).toHaveCount(1);
+		await expect(bar(page)).toHaveCount(0);
+
+		await page.getByText('Archiwum', { exact: true }).click();
+		await expect(list(page)).toHaveCount(2);
+		await box(page, 'Garaż').click();
+		await bar(page).getByRole('button', { name: 'Więcej działań' }).click();
+		await expect(page.getByRole('menuitem')).toHaveText(['Otwórz', 'Zaznacz wszystko', 'Usuń']);
+		await page.getByRole('menuitem', { name: 'Zaznacz wszystko' }).click();
+		await bar(page).getByRole('button', { name: 'Przywróć' }).click();
+		await expect(page.getByText('Nie ma tu wycen.')).toBeVisible();
+	});
+
+	test('wycena zmieniona w innym oknie zostaje, a ponowna próba działa', async ({ page }) => {
+		const quotes = await open(page, '/wyceny', three());
+		await expect(list(page)).toHaveCount(3);
+		quotes.quotes[2].draftVersion = 5n;
+		const remove = async () => {
+			await choose(page, 'Działania: Brama', 'Usuń');
+			await page.getByRole('dialog').getByRole('button', { name: 'Usuń na zawsze' }).click();
+		};
+		await remove();
+		await expect(page.getByRole('status')).toHaveText('Wycena zmieniła się w międzyczasie. Spróbuj ponownie.');
+		await expect(list(page)).toHaveCount(3);
+		await remove();
+		await expect(list(page)).toHaveCount(2);
+	});
+});
+
 test.describe('import', () => {
 	test('zły plik nie tworzy wyceny; arkusz otwiera sprawdzenie, a dane idą dalej', async ({ page }) => {
 		const quotes = await open(page, '/wyceny/nowa', new FakeQuotes());

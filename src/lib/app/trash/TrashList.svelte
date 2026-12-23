@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import { daysLeft, type Trashed } from '../data/trash.js';
-	import RowCheckbox from '../files/RowCheckbox.svelte';
+	import EntryCheckbox from '../files/EntryCheckbox.svelte';
 	import type { Selection } from '../files/selection.svelte.js';
 	import { counted } from '../ui/plural.js';
 
@@ -32,7 +32,7 @@
 				selected ? 'rounded-xl bg-selection' : 'border-b border-line hover:bg-hover'
 			]}
 		>
-			<RowCheckbox wide {entry} {selected} onselect={(range) => selection.toggle(entry.id, range)} />
+			<EntryCheckbox wide {entry} {selected} onselect={(range) => selection.toggle(entry.id, range)} />
 			<div class="min-w-0 grow pr-3 pl-1.5 desk:flex desk:pl-px">
 				<div class="truncate text-base font-medium desk:text-[0.9375rem]" title={entry.name}>{entry.name}</div>
 				<div class="truncate text-[0.8125rem] text-muted desk:ml-3 desk:max-w-[45%] desk:shrink-0 desk:text-[0.9375rem]">

@@ -162,9 +162,18 @@ export class FakeQuotes {
 			}
 			case 'ArchiveQuote':
 			case 'RestoreQuote': {
-				const found = find(read(pb.ArchiveQuoteRequestSchema).quoteId)!;
+				const found = find(read(pb.ArchiveQuoteRequestSchema).quoteId);
+				if (!found) return missing();
 				found.archived = method === 'ArchiveQuote';
 				return reply(pb.ArchiveQuoteResponseSchema, { quote: found });
+			}
+			case 'DeleteQuote': {
+				const { quoteId, expectedVersion } = read(pb.DeleteQuoteRequestSchema);
+				const found = find(quoteId);
+				if (!found) return missing();
+				if (found.draftVersion !== expectedVersion) return fail({ code: 'aborted', message: 'draft version changed' });
+				this.quotes = this.quotes.filter((item) => item !== found);
+				return reply(pb.DeleteQuoteResponseSchema, {});
 			}
 			case 'UploadQuoteXlsx':
 			case 'RemapQuoteImport': {

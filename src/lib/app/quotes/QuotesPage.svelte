@@ -1,18 +1,24 @@
 <script lang="ts">
 	import { Code, ConnectError } from '@connectrpc/connect';
-	import { createInfiniteQuery } from '@tanstack/svelte-query';
+	import { createInfiniteQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { Plus } from 'phosphor-svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import type { Quote } from '#lib/gen/unisource/v2/quotes_pb.js';
 	import { getAccount } from '../auth/session.svelte.js';
+	import { QuoteChanges } from '../data/quote-changes.js';
 	import { quotesOptions } from '../data/quotes.js';
-	import { quoteHref, QUOTES } from '../paths.js';
+	import { Selection } from '../files/selection.svelte.js';
+	import { editQuoteHref, quoteHref, QUOTES } from '../paths.js';
 	import PageHeading from '../shell/PageHeading.svelte';
 	import { desk } from '../ui/desk.js';
 	import Failure from '../ui/Failure.svelte';
 	import ListEnd from '../ui/ListEnd.svelte';
 	import Segments from '../ui/Segments.svelte';
+	import { getToasts } from '../ui/toast.svelte.js';
+	import DeleteQuotesDialog from './DeleteQuotesDialog.svelte';
 	import OrganizationChoice from './OrganizationChoice.svelte';
+	import QuoteBar from './QuoteBar.svelte';
 	import QuoteRow from './QuoteRow.svelte';
 
 	const SCOPES = [
@@ -25,6 +31,23 @@
 	const list = createInfiniteQuery(() => quotesOptions(account, archived));
 	const denied = $derived(list.error instanceof ConnectError && list.error.code === Code.PermissionDenied);
 	const now = $derived((void list.data, new Date()));
+
+	const changes = new QuoteChanges(useQueryClient(), account, getToasts());
+	const selection = $derived.by(() => {
+		void archived;
+		return new Selection<Quote>(() => list.data ?? []);
+	});
+	let deleting = $state.raw<Quote[]>();
+
+	const openOf = (quote: Quote) => {
+		const href = editQuoteHref(quote);
+		return [{ id: 'open', label: href ? 'Edytuj' : 'Otwórz', run: () => void goto(href ?? quoteHref(quote.id)) }];
+	};
+	const actionsOf = (quote: Quote) => [
+		...openOf(quote),
+		{ id: 'archive', label: archived ? 'Przywróć' : 'Archiwizuj', run: () => void changes.setArchived([quote], !archived) },
+		{ id: 'delete', label: 'Usuń', danger: true, run: () => (deleting = [quote]) }
+	];
 </script>
 
 {#snippet add()}
@@ -58,21 +81,43 @@
 	{:else if !list.data}
 		<p role="status" class="py-8 text-muted desk:px-2.5">Wczytuję wyceny…</p>
 	{:else if list.data.length}
-		<div class="hidden h-10 items-center gap-4 border-b border-line px-2.5 text-sm font-medium text-muted desk:flex" aria-hidden="true">
-			<span class="grow pl-[39px]">Nazwa</span>
+		<div class="hidden h-10 items-center gap-4 border-b border-line text-sm font-medium text-muted desk:flex" aria-hidden="true">
+			<span class="grow basis-0 pl-[49px]">Nazwa</span>
 			<span class="w-[24%] shrink-0">Klient</span>
 			<span class="w-[118px] shrink-0">Numer</span>
 			<span class="w-[94px] shrink-0">Data</span>
 			<span class="w-[148px] shrink-0 text-right">Wartość brutto</span>
+			<span class="w-[26px] shrink-0"></span>
 		</div>
 		<ul aria-label="Wyceny" class="-mx-2.5 tabular-nums desk:mx-0">
-			{#each list.data as quote (quote.id)}<QuoteRow {quote} {now} />{/each}
+			{#each list.data as quote (quote.id)}
+				<QuoteRow
+					{quote}
+					{now}
+					selected={selection.has(quote.id)}
+					selecting={!desk.current && selection.count > 0}
+					onselect={(range) => selection.toggle(quote.id, range)}
+					actions={actionsOf(quote)}
+				/>
+			{/each}
 		</ul>
 		<ListEnd query={list} count={list.data.length} />
 	{:else}
 		<p class="py-7 text-muted desk:px-2.5">Nie ma tu wycen.</p>
 	{/if}
-	{#if !desk.current}
+	{#if !desk.current && !selection.count}
 		<div class="fixed right-5 bottom-[calc(26px+env(safe-area-inset-bottom))] z-20">{@render add()}</div>
 	{/if}
+	<QuoteBar
+		{selection}
+		{archived}
+		single={openOf}
+		onarchive={() => void changes.setArchived(selection.entries, !archived)}
+		ondelete={() => (deleting = selection.entries)}
+	/>
+{/if}
+
+{#if deleting}
+	{const quotes = $derived(deleting)}
+	<DeleteQuotesDialog {quotes} run={() => changes.remove(quotes)} onclose={() => (deleting = undefined)} />
 {/if}

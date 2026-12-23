@@ -1,3 +1,5 @@
+import type { Quote } from '#lib/gen/unisource/v2/quotes_pb.js';
+
 export type View = 'shared' | 'personal';
 
 export const VIEWS: { view: View; label: string }[] = [
@@ -30,6 +32,15 @@ export const QUOTES = '/wyceny';
 /** `nowa` starts a new quote. */
 export function quoteHref(id: string): string {
 	return `${QUOTES}/${encodeURIComponent(id)}`;
+}
+
+/** Where the content of a quote can be changed. An archived one and one from before the wizard are only for reading. */
+export function editQuoteHref(quote: Quote): string | undefined {
+	if (quote.archived || quote.draft?.documentSchemaVersion !== 2) return undefined;
+	const href = quoteHref(quote.id);
+	// An unfinished quote opens at its step, where everything can be changed.
+	const finished = quote.currentRevision > 0n || quote.workflow?.stage === 'preview';
+	return finished ? `${href}?step=preview&edit=1` : href;
 }
 
 export function trashHref(view: View): string {

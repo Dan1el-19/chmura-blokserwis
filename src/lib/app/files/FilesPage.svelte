@@ -172,6 +172,7 @@
 		history.back();
 	}
 
+	/** What the preview, which has its own buttons for the rest, keeps in its menu. */
 	const actionsOf = (file: Entry) => [
 		{ id: 'rename', label: 'Zmień nazwę', run: () => (dialog = { kind: 'rename', entry: file }) },
 		{ id: 'move', label: 'Przenieś', run: () => (dialog = { kind: 'move', entries: [file] }) },
@@ -185,6 +186,12 @@
 				void changes.trash([file]);
 			}
 		}
+	];
+
+	const rowActionsOf = (entry: Entry) => [
+		...(entry.kind === EntryKind.FILE ? [{ id: 'download', label: 'Pobierz', run: () => void save([entry]) }] : []),
+		{ id: 'share', label: 'Udostępnij', run: () => (dialog = { kind: 'share', entry }) },
+		...actionsOf(entry)
 	];
 
 	async function save(entries: Entry[]): Promise<boolean> {
@@ -260,6 +267,7 @@
 				{dragOf}
 				linkOf={(entry) => shares.data?.get(entry.id)?.[0]}
 				onshare={(entry) => (dialog = { kind: 'share', entry })}
+				actionsOf={rowActionsOf}
 				onopen={(file) => openPreview(file.id)}
 			/>
 		{:else if !entries.hasNextPage}
