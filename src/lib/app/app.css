@@ -20,7 +20,7 @@
 	--c-on-solid: #ffffff;
 	--c-danger: #b3261e;
 	--c-logo: #184ad6;
-	--c-pop: rgba(253,253,252,.76);
+	--c-pop: rgba(253,253,252,.84);
 	--c-glass: rgba(238,238,237,.68);
 	--c-edge: rgba(20,24,34,.11);
 	--c-glint: rgba(255,255,255,.85);
@@ -54,7 +54,7 @@
 		--c-on-solid: #1b1a19;
 		--c-danger: #ffa198;
 		--c-logo: #8fb2ff;
-		--c-pop: rgba(48,47,48,.74);
+		--c-pop: rgba(48,47,48,.88);
 		--c-glass: rgba(140,140,142,.24);
 		--c-edge: rgba(255,255,255,.13);
 		--c-glint: rgba(255,255,255,.22);
