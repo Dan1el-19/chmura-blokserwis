@@ -8,6 +8,7 @@
 	import { formatDay, formatSize, splitName } from './format.js';
 	import { longPress } from './long-press.js';
 	import RowMenu from '../ui/RowMenu.svelte';
+	import { rowFade } from '../ui/slide-rows.js';
 	import EntryCheckbox from './EntryCheckbox.svelte';
 
 	type Props = {
@@ -51,6 +52,7 @@
 
 <tr
 	{...row}
+	transition:rowFade
 	class={[
 		'group relative h-[60px] desk:h-11 [&>td]:border-b [&>td]:border-line',
 		selected

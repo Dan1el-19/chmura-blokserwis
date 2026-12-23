@@ -56,6 +56,30 @@ Każdy wiersz plików i wycen ma na końcu menu „⋯” z tymi samymi działan
 - Błąd mówi, co się stało, i ma drogę dalej: `Spróbuj ponownie` albo link. Wczytane dane zostają.
 - Menu i okno zamyka Escape, a fokus wraca na przycisk, który je otworzył.
 - Zaznaczenie przełącznika podnosi się po przytrzymaniu i daje się przeciągnąć. Wybór zapisuje się dopiero po puszczeniu. Kropla nie rozmywa tła, żeby ruch był płynny na telefonie.
-- Animacje działają tylko przy `prefers-reduced-motion: no-preference`.
 - Strona klienta nie pokazuje nic z wnętrza Chmury. Mówi, co zrobić, a przy awarii daje `Spróbuj ponownie`.
 - Wszystkie teksty są po polsku.
+
+## Ruch
+
+Ruch pokazuje, skąd coś się wzięło i dokąd odeszło. Nic na niego nie czeka: strona zmienia się od razu, a ruch dzieje się na tym, co już widać.
+
+- Czasy i krzywa są tylko w `src/lib/app/app.css`: `--t-quick` 130 ms (wciśnięcie i każde wyjście), `--t-base` 220 ms (menu, pasek, wiersze, ekrany), `--t-slow` 320 ms (okna i menu główne telefonu). Bez zgody systemu na ruch (`prefers-reduced-motion`) mają 0 ms, więc komponent o to nie pyta. Pilnuje tego `motion.test.ts`.
+- To, co się pojawia i znika, używa jednego ze sposobów z `ui/motion.ts`. Nowy komponent nie dodaje własnych czasów ani `@keyframes`.
+
+| Sposób | Do czego | Ruch |
+|---|---|---|
+| `press` (klasa) | przyciski | lekkie zmniejszenie pod palcem |
+| `pop` | menu, „+”, pasek zaznaczenia, komunikat, powiększenie | rośnie na sprężynie; menu od przycisku, który je otworzył |
+| `sheet` | okna | karta od dolnej krawędzi na telefonie, na komputerze rośnie na środku |
+| `drawer` | menu główne telefonu | wysuwa się spod górnego paska |
+| `fade` | tło okna i to, co nie ma swojego kierunku | samo przenikanie |
+| `rowFade` i `slideRows` | lista plików, kosz, wyceny | wiersz przenika, a te poniżej dojeżdżają na nowe miejsce; nowa lista pojawia się cała naraz |
+| `screens.show` | treść nowego ekranu | głębiej z prawej, wyżej z lewej, obok samo przenikanie |
+
+- Sprężyna ma tłumienie kropli przełącznika. Kropla ma własny opis w `droplet.svelte.ts`.
+- Ruszamy tylko `transform` (także `scale` i `rotate`) i `opacity`. Rozmycia nie animujemy, a szkło w ruchu czeka z rozmyciem, aż stanie (`data-moving`).
+- Wyjście jest krótsze od wejścia. Element, który odchodzi, nie łapie dotknięć i oddaje fokus od razu. Zawrócony w połowie idzie dalej z miejsca, w którym jest.
+- Okno pokazywane razem z danymi stoi w `Leaving.svelte`, które trzyma je na stronie, aż zniknie.
+- Szkielet stoi w miejscu, nie wjeżdża i znika od razu. Treść przenika na jego miejscu.
+- Bez ruchu zostają: sortowanie, filtr i wyniki szukania, bo cała lista się wtedy zmienia; przewijanie i kolejne pliki w podglądzie; pisanie w polach; strona klienta poza komunikatem i powiększeniem.
+- Przejść nie robimy przez View Transitions. Przeglądarka zatrzymuje wtedy obraz na czas zmiany strony, a poruszane elementy nie przyjmują dotknięć. Gdy przeglądarka sama przesunęła stronę gestem wstecz, nie dodajemy drugiego ruchu.

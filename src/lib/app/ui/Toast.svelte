@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { X } from 'phosphor-svelte';
+	import { pop } from './motion.js';
 	import type { Toasts } from './toast.svelte.js';
 
 	type Props = {
@@ -22,6 +23,7 @@
 <div role="status" class={['toast pointer-events-none fixed inset-x-3 z-[60] flex justify-center', className]}>
 	{#if notice}
 		<div
+			transition:pop={{ from: 0.96, y: 16 }}
 			class="pointer-events-auto flex min-w-0 items-center rounded-2xl glass p-1.5"
 		>
 			<span class="min-w-0 px-3.5 py-2 leading-[1.375rem] wrap-anywhere">{notice.text}</span>

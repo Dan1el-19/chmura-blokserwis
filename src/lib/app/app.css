@@ -36,6 +36,27 @@
 	--c-file-text: #5f5e5b;
 }
 
+/*
+ * The only place with times. They are 0 and nothing shrinks unless the system allows motion, so no component asks about it.
+ * `ui/motion.ts` reads them for what comes and goes.
+ */
+:root {
+	--t-quick: 0ms;
+	--t-base: 0ms;
+	--t-slow: 0ms;
+	--pressed: 1;
+	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	:root {
+		--t-quick: 130ms;
+		--t-base: 220ms;
+		--t-slow: 320ms;
+		--pressed: 0.95;
+	}
+}
+
 @media (prefers-color-scheme: dark) {
 	:root {
 		--c-canvas: #1e1e1e;
@@ -116,6 +137,20 @@
 	background-color: var(--c-pop);
 	box-shadow: 0 0 0 1px var(--c-edge), inset 0 1px 0 var(--c-glint), 0 16px 36px var(--c-shadow);
 	backdrop-filter: blur(24px) saturate(1.8);
+
+	/* Blurring what lies behind is the dearest part of a frame, so glass waits with it until it stands still. */
+	&:is([data-moving], [data-moving] *) {
+		backdrop-filter: none;
+	}
+}
+
+/* A button gives in under the finger. */
+@utility press {
+	transition: scale var(--t-quick) var(--ease);
+
+	&:active:not(:disabled) {
+		scale: var(--pressed);
+	}
 }
 
 /* The top bar of every phone page, so the name stands at the same height everywhere. */

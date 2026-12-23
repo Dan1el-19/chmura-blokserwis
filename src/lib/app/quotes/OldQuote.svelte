@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import { quotePreviewDocument } from '#lib/quotes/preview.js';
 	import { openZoom } from '../files/zoom.js';
 	import Zoom from '../files/Zoom.svelte';
@@ -27,8 +26,6 @@
 	></iframe>
 	<button type="button" aria-label="Powiększ dokument" onclick={openZoom} class="absolute inset-0 cursor-zoom-in rounded-[10px]"></button>
 </div>
-{#if page.state.zoom}
-	<Zoom {name}>
-		<iframe title="Dokument wyceny" sandbox="" srcdoc={source} class="block h-full w-full min-w-[826px]"></iframe>
-	</Zoom>
-{/if}
+<Zoom {name}>
+	<iframe title="Dokument wyceny" sandbox="" srcdoc={source} class="block h-full w-full min-w-[826px]"></iframe>
+</Zoom>
