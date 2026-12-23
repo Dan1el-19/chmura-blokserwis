@@ -2,9 +2,8 @@
 	import type { Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import { daysLeft, type Trashed } from '../data/trash.js';
 	import EntryCheckbox from '../files/EntryCheckbox.svelte';
-	import { slideRows } from '../ui/slide-rows.js';
+	import { rowFade, slideRows } from '../ui/slide-rows.js';
 	import type { Selection } from '../files/selection.svelte.js';
-	import { fade } from '../ui/motion.js';
 	import { counted } from '../ui/plural.js';
 
 	type Props = {
@@ -29,7 +28,7 @@
 		{const selected = $derived(selection.has(entry.id))}
 		{const days = $derived(daysLeft(purgeAt, now))}
 		<li
-			transition:fade
+			transition:rowFade
 			class={[
 				'group relative flex min-h-[62px] items-center pr-2.5 desk:min-h-12',
 				selected ? 'rounded-xl bg-selection' : 'border-b border-line hover:bg-hover'

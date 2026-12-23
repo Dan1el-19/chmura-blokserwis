@@ -6,8 +6,8 @@
 	import { quoteHref } from '../paths.js';
 	import RowCheckbox from '../files/RowCheckbox.svelte';
 	import { longPress } from '../files/long-press.js';
-	import { fade } from '../ui/motion.js';
 	import RowMenu from '../ui/RowMenu.svelte';
+	import { rowFade } from '../ui/slide-rows.js';
 	import QuoteIcon from './QuoteIcon.svelte';
 
 	type Props = {
@@ -38,7 +38,7 @@
 </script>
 
 <li
-	transition:fade
+	transition:rowFade
 	class={[
 		'group relative flex min-h-[62px] items-center border-b border-line desk:min-h-[49px] desk:gap-4',
 		selected ? 'rounded-xl bg-selection' : 'hover:bg-hover'

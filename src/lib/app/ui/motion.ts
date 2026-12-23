@@ -76,10 +76,3 @@ export function sheet(node: Element, swap: Swap = {}): Run {
 
 /** For the menu of the phone, which comes out from under the top bar. */
 export const drawer = (node: Element): Run => transition(node, (_, u) => `transform: translateY(${-100 * u}%)`, 'slow', cubicOut);
-
-/** For a skeleton: it goes away over the content that has come, without holding its place. */
-export function dissolve(node: HTMLElement): TransitionConfig {
-	node.style.width = `${node.offsetWidth}px`;
-	node.style.position = 'absolute';
-	return { duration: time('quick'), css: (t) => `opacity: ${t}` };
-}
