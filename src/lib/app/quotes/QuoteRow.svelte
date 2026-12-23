@@ -49,7 +49,7 @@
 		<span class={quote.number ? 'text-folder' : 'text-faint'}><QuoteIcon size={25} /></span>
 	</RowCheckbox>
 	<!-- The phone shows only what tells quotes apart; the number and the date wait in the open quote. -->
-	<div class="min-w-0 grow py-3 desk:contents">
+	<div class="min-w-0 grow py-2.5 desk:contents">
 		<a
 			href={quoteHref(quote.id)}
 			{onclick}
