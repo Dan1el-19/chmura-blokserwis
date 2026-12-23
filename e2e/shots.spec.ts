@@ -7,7 +7,8 @@ import * as pb from '../src/lib/gen/unisource/v2/quotes_pb.js';
 
 test.skip(!process.env.SHOTS, 'only for pictures');
 test.setTimeout(120_000);
-mkdirSync('shots', { recursive: true });
+const dir = `shots/${process.env.SHOTS}`;
+mkdirSync(dir, { recursive: true });
 
 const price = (value: string) => ({ lines: [line('Pozycja', '1', value)] });
 const quotes = () => [
@@ -28,7 +29,7 @@ const entries = [
 ];
 
 const measured: Record<string, unknown>[] = [];
-test.afterAll(() => writeFileSync(`shots/pomiar-${process.pid}.json`, JSON.stringify(measured, null, 1)));
+test.afterAll(() => writeFileSync(`${dir}/pomiar-${process.pid}.json`, JSON.stringify(measured, null, 1)));
 
 /** The middle of what stands in the top bar, and where the page below it begins. */
 async function measure(page: Page, name: string, width: number) {
@@ -60,7 +61,7 @@ for (const colorScheme of ['dark', 'light'] as const)
 				await page.evaluate(() => document.fonts.ready);
 				await page.waitForTimeout(350);
 				await measure(page, name, width);
-				await page.screenshot({ path: `shots/${name}-${width}-${colorScheme}.png` });
+				await page.screenshot({ path: `${dir}/${name}-${width}-${colorScheme}.jpg`, quality: 85 });
 			};
 			const visit = async (path: string, options = {}) => {
 				const page = await context.newPage();
@@ -152,14 +153,14 @@ test('szerokie okno', async ({ browser }) => {
 	await new FakeQuotes(quotes()).install(page);
 	await openApp(page, { path: '/wyceny' });
 	await page.waitForTimeout(700);
-	await page.screenshot({ path: 'shots/komputer-wyceny.png' });
+	await page.screenshot({ path: `${dir}/komputer-wyceny.jpg`, quality: 85 });
 	await page.getByRole('button', { name: 'Działania: Kontrola dostępu' }).click();
 	await page.getByRole('menuitem', { name: 'Usuń' }).click();
 	await page.waitForTimeout(300);
-	await page.screenshot({ path: 'shots/komputer-okno.png' });
+	await page.screenshot({ path: `${dir}/komputer-okno.jpg`, quality: 85 });
 	const login = await context.newPage();
 	await openApp(login, { signedIn: false });
 	await login.waitForTimeout(500);
-	await login.screenshot({ path: 'shots/komputer-logowanie.png' });
+	await login.screenshot({ path: `${dir}/komputer-logowanie.jpg`, quality: 85 });
 	await context.close();
 });
