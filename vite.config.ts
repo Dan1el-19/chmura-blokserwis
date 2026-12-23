@@ -31,6 +31,7 @@ export default defineConfig({
 						'@connectrpc/connect-web',
 						'@tanstack/svelte-query',
 						'bits-ui',
+						'pdfjs-dist/legacy/build/pdf.mjs',
 						'phosphor-svelte'
 					]
 				},

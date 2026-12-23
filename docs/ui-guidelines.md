@@ -19,6 +19,7 @@ Obowiązują dla nowego interfejsu w `src/lib/app`. Decyzje opisuje
 | Pole i przycisk formularza | 48 px, promień 16 px | 52 px |
 | Wiersz listy | 44 px | 60 px |
 | Wiersz kosza | 48 px | 62 px |
+| Wiersz na stronie klienta | 56 px | 64 px |
 | Pozycja menu działań | 38 px | 46 px |
 | Pozycja nawigacji | 38 px | 52 px |
 | Tytuł strony | 25 px | 23 px |
@@ -40,4 +41,5 @@ Na telefonie tytuł otwartej strony stoi w górnym pasku. Nazwa „Chmura Blokse
 - Błąd mówi, co się stało, i ma drogę dalej: `Spróbuj ponownie` albo link. Wczytane dane zostają.
 - Menu i okno zamyka Escape, a fokus wraca na przycisk, który je otworzył.
 - Animacje działają tylko przy `prefers-reduced-motion: no-preference`.
+- Strona klienta nie pokazuje nic z wnętrza Chmury. Mówi, co zrobić, a przy awarii daje `Spróbuj ponownie`.
 - Wszystkie teksty są po polsku.

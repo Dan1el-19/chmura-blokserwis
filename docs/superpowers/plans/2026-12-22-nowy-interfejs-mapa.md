@@ -11,7 +11,7 @@ Każdy etap to osobny pull request. Gotowe są szczegółowe plany etapów 1 i 2
 | Backend (`UniSourceCFL`: `docs/plans/2026-12-22-search-folder-trash-origin.md`) | szukanie w folderze, pochodzenie elementu w koszu | wdrożone na produkcji | połączenie PR w `UniSourceCFL` |
 | [3. Pliki](2026-12-22-nowy-interfejs-etap-3.md) | wszystkie działania na plikach | część „Pliki” niżej odhaczona | dzień próby |
 | [4. Udostępnij, kosz, ustawienia](2026-12-22-nowy-interfejs-etap-4.md) | okno linku, kosz, jedna strona ustawień | część „Linki, kosz, ustawienia” odhaczona | obejrzenie |
-| 5. Strona klienta | `/s/...` w nowym wyglądzie, remote functions | stare linki, hasła i pobieranie działają | otwarcie prawdziwego linku na telefonie |
+| [5. Strona klienta](2026-12-22-nowy-interfejs-etap-5.md) | `/s/...` w nowym wyglądzie, remote functions | stare linki, hasła i pobieranie działają | otwarcie prawdziwego linku na telefonie |
 | 6. Wyceny | nowy wygląd na obecnym działaniu | testy wycen przechodzą na nowych ekranach | przejście jednej wyceny |
 
 Backend można robić równolegle z etapami 1 i 2. Musi być wdrożony przed połączeniem etapu 3.
@@ -54,7 +54,7 @@ Spis z obecnego kodu. Etap nie kończy się, dopóki jego część nie jest odha
 - kosz plików wspólnych i prywatnych z folderem, z którego pochodzi element; przywracanie z konfliktem nazwy, trwałe usuwanie, działania zbiorcze
 - domyślne miejsce przechowywania; limity magazynu dla administratora
 
-**Strona klienta (etap 5):** plik i folder, hasło, podgląd, pobieranie, wygasły lub wyłączony link. Adresy `/s/...` wysłane przed przebudową muszą znowu działać.
+**Strona klienta (etap 5, gotowe):** plik i folder, hasło, podgląd, pobieranie, wygasły lub wyłączony link. Adresy `/s/...` wysłane przed przebudową muszą znowu działać.
 
 **Wyceny (etap 6):** wszystko, łącznie z wyborem organizacji. Wracają trasy `/wyceny`, konfiguracje testów `quotes-*` i ich kroki w CI, usunięte w etapie 2.
 

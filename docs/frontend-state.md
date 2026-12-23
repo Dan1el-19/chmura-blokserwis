@@ -52,8 +52,30 @@ to entries. If that fails, the files still work. `ShareActions` keeps the id and
 of an attempt with an unknown result, so trying again cannot make a second link. A new address
 is made of the file name and 8 random characters. Only changed fields are sent. When the server
 refuses a change, the window loads the link again: a new revision means someone else changed
-it, the same one means the link has ended and only a new one helps. The page for clients,
-`/s/...`, comes back in stage 5.
+it, the same one means the link has ended and only a new one helps. The next section describes the
+page behind the link.
+
+## Client page
+
+`/s/<address>` lies outside the signed-in layout and never loads Clerk. The browser talks only to
+this app: `share.remote.ts` reads the link, a folder and the password on the server, which asks
+the backend through `server/share-api.ts`. Only `/s/<address>/download` is a plain route, because
+the browser has to follow it to the file.
+
+A correct password gives an access of one hour, kept in an HttpOnly cookie of that one address.
+When it ends, the page asks for the password again and stays in the same folder. Before the
+password the server sends no name and no size. An inactive link and a backend failure look
+different: only the second one has a retry button.
+
+`?folder=` and `?plik=` say what is open inside a shared folder, so Back and a refresh work.
+Folders arrive in parts of 50, joined on the server up to 1000 entries; the rest comes on
+request. The page sorts what it has, folders first.
+
+## Preview
+
+`PreviewContent` serves both the signed-in app and the client page and gets a function that
+loads the preview. PDF pages are drawn by pdf.js from this app's own files, only when they come
+near the screen. The enlarged view is a history entry (`page.state.zoom`), so Back closes it.
 
 ## Uploads
 
@@ -86,5 +108,6 @@ kept in `localStorage`, and so are the sort order and the file kind filter.
 
 - `pnpm check`, `pnpm lint`, `pnpm test`, `pnpm build`.
 - `pnpm test:e2e` runs the built app in Chromium, Firefox and a phone-sized Chromium.
-  `e2e/support/app.ts` replaces Clerk and the API, so a pass says nothing about the real
+  `e2e/support/app.ts` replaces Clerk and the API, and `e2e/support/share-api.ts` is a stand-in
+  backend for the client page, so a pass says nothing about the real
   Clerk or production. Those need a separate check with a test account.
