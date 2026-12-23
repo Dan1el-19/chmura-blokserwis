@@ -42,3 +42,24 @@ test('nagłówek grupy leży bliżej swoich plików niż poprzedniej grupy', asy
 	const name = (await page.getByText('Oferta', { exact: true }).boundingBox())!;
 	expect(heading.y - (above.y + above.height)).toBeGreaterThan(name.y - (heading.y + heading.height));
 });
+
+test('przyciski górnego paska stoją w połowie jego wysokości, także przy szukaniu', async ({ page }) => {
+	await openApp(page, { entries: [file('Oferta.pdf')] });
+	const header = page.getByRole('banner');
+	const offset = async (name: string) => {
+		const bar = (await header.boundingBox())!;
+		const button = (await header.getByRole('button', { name }).boundingBox())!;
+		return Math.abs(button.y + button.height / 2 - (bar.y + bar.height / 2));
+	};
+	await expect(header.getByRole('button', { name: 'Otwórz menu' })).toBeVisible();
+	expect(await offset('Otwórz menu')).toBeLessThan(1);
+	expect(await offset('Szukaj')).toBeLessThan(1);
+	await header.getByRole('button', { name: 'Szukaj' }).click();
+	expect(await offset('Zamknij szukanie')).toBeLessThan(1);
+});
+
+// The gesture belongs to the browser and cannot be played here, so only the setting is checked.
+test('pociągnięcie w dół nie odświeża strony', async ({ page }) => {
+	await openApp(page, { entries: [file('Oferta.pdf')] });
+	await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y', 'contain');
+});
