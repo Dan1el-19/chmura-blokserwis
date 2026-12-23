@@ -15,7 +15,7 @@ import {
 import { QuoteAssistant } from './assistant.svelte.js';
 import { QuoteDocument } from './document.svelte.js';
 import { sheetProblem } from './new-quote.svelte.js';
-import { optional, quoteError, shouldPollQuote } from './ui.js';
+import { complete, draftText, optional, quoteError, shouldPollQuote } from './ui.js';
 import { isStage, persistedStage, wizardStep, type WizardLocation, type WizardStage } from './wizard-state.js';
 
 const SAVE_AFTER_MS = 800;
@@ -75,6 +75,7 @@ export class QuoteDraftSession {
 	#saving = $state(false);
 	#saveFailed = $state(false);
 	#workflow: QuoteWorkflowState | undefined;
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- never read by the screen
 	#keys = new Map<string, string>();
 	#edit = 0;
 	#timer: ReturnType<typeof setTimeout> | undefined;
@@ -243,7 +244,8 @@ export class QuoteDraftSession {
 	#saveLater(ms: number): void {
 		clearTimeout(this.#timer);
 		this.#timer = setTimeout(() => {
-			if (!this.busy && !this.conflict) void this.save();
+			// A line just added has no name yet; the server would refuse it.
+			if (!this.busy && !this.conflict && complete(this.draft?.lines ?? [])) void this.save();
 		}, ms);
 	}
 
@@ -304,7 +306,7 @@ export class QuoteDraftSession {
 	async loadNewer(): Promise<void> {
 		if (!this.draft || this.#saving || this.busy) return;
 		const start = this.#edit;
-		const typed = JSON.stringify($state.snapshot(this.draft), null, 2);
+		const typed = draftText(this.draft);
 		this.busy = true;
 		try {
 			const { quote } = await getQuoteClient().getQuote({ quoteId: this.id });

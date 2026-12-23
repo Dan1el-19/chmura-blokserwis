@@ -1,25 +1,7 @@
-import type { Quote } from '#lib/gen/unisource/v2/quotes_pb.js';
-
 export const wizardStages = ['import', 'review', 'details', 'agent', 'preview'] as const;
 export type WizardStage = (typeof wizardStages)[number] | 'summary';
 export function isStage(value: string | null | undefined): value is WizardStage {
 	return value === 'summary' || wizardStages.some((stage) => stage === value);
-}
-export interface WizardEditorState {
-	quote?: Quote;
-	dirty: boolean;
-	saving: boolean;
-	busy: boolean;
-	pdfCurrent: boolean;
-	navigate?: (stage: WizardStage, editing?: boolean) => Promise<boolean>;
-}
-export interface QuoteWizardMode {
-	stage: WizardStage;
-	editing: boolean;
-	resume?: boolean;
-	initialFile?: File;
-	onstagechange: (stage: WizardStage, editing?: boolean) => void | Promise<void>;
-	onstatechange: (state: WizardEditorState) => void;
 }
 export interface WizardLocation { stage: WizardStage; editing: boolean }
 export function readWizardLocation(url: { searchParams: { get(name: string): string | null } }, fallback: WizardStage = 'review'): WizardLocation {

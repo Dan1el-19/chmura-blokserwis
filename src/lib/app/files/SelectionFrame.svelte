@@ -31,7 +31,7 @@
 	<div
 		role="toolbar"
 		aria-label="Zaznaczone pliki"
-		data-selection-bar
+		data-bottom-bar
 		class="bar fixed inset-x-3 z-20 flex items-center rounded-[27px] bg-glass p-1.5 shadow-pop ring-1 ring-edge backdrop-blur-[14px] backdrop-saturate-[1.8] ring-inset desk:right-auto desk:left-[calc(50%+132px)] desk:-translate-x-1/2 desk:gap-0.5 desk:rounded-2xl"
 	>
 		<button type="button" aria-label="Wyczyść zaznaczenie" onclick={() => selection.clear()} class={[tool, 'w-11 desk:w-10']}>

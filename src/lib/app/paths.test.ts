@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { currentView, showsFiles, trashHref, trashView, viewHref } from './paths.js';
+import { currentView, quoteHref, showsFiles, showsQuotes, trashHref, trashView, viewHref } from './paths.js';
 
 it('buduje adresy widoków i folderów', () => {
 	expect(viewHref('shared')).toBe('/');
@@ -17,4 +17,10 @@ it('kosz ma osobny adres dla plików prywatnych', () => {
 	expect(trashView(new URL('http://localhost/trash?pliki=prywatne'))).toBe('personal');
 	expect(trashView(new URL('http://localhost/trash?pliki=cokolwiek'))).toBe('shared');
 	expect(['/', '/personal', '/trash', '/settings'].map(showsFiles)).toEqual([true, true, false, false]);
+});
+
+it('wyceny nie są listą plików', () => {
+	expect(quoteHref('a/b')).toBe('/wyceny/a%2Fb');
+	expect(['/wyceny', '/wyceny/nowa', '/wycenyx'].map(showsQuotes)).toEqual([true, true, false]);
+	expect(['/wyceny', '/wyceny/nowa'].map(showsFiles)).toEqual([false, false]);
 });

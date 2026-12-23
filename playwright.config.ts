@@ -70,7 +70,9 @@ export default defineConfig({
 	projects: [
 		{ name: 'chromium', use: { ...devices['Desktop Chrome'] } },
 		{ name: 'firefox', use: { ...devices['Desktop Firefox'], ...getFirefoxLaunchOptions() } },
-		{ name: 'mobile', use: { ...devices['Pixel 7'], defaultBrowserType: 'chromium' } }
+		{ name: 'mobile', use: { ...devices['Pixel 7'], defaultBrowserType: 'chromium' } },
+		// Safari draws PDFs and holds bottom bars its own way.
+		{ name: 'iphone', testMatch: 'quotes.spec.ts', use: { ...devices['iPhone 13'] } }
 	],
 	webServer: process.env.E2E_EXTERNAL_APP === '1' ? undefined : [
 		{
@@ -88,7 +90,7 @@ export default defineConfig({
 			env: {
 				PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.PUBLIC_CLERK_PUBLISHABLE_KEY ?? 'pk_test_b3JnYW5pYy1nb3NoYXdrLTg2LmNsZXJrLmFjY291bnRzLmRldiQ',
 				PUBLIC_CLOUD_API_URL: process.env.PUBLIC_CLOUD_API_URL ?? 'http://localhost:8787',
-				PUBLIC_QUOTES_API_URL: process.env.PUBLIC_QUOTES_API_URL ?? ''
+				PUBLIC_QUOTES_API_URL: process.env.PUBLIC_QUOTES_API_URL ?? 'http://localhost:8788'
 			}
 		}
 	]

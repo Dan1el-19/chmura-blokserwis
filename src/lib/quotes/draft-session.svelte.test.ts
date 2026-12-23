@@ -5,6 +5,8 @@ import {
 	GetQuoteOperationResponseSchema,
 	QuoteImportResultSchema,
 	QuotePriceMode,
+	QuoteDraftSchema,
+	QuoteLineSchema,
 	QuoteSchema,
 	QuoteVatKind
 } from '#lib/gen/unisource/v2/quotes_pb.js';
@@ -45,15 +47,15 @@ function quote(init: MessageInitShape<typeof QuoteSchema> = {}, draft: Record<st
 		id: 'quote-1',
 		draftVersion: 1n,
 		...init,
-		draft: {
+		draft: create(QuoteDraftSchema, {
 			title: 'Kontrola dostępu',
 			client: 'Klient',
 			documentDate: '2026-11-16',
 			documentSchemaVersion: 2,
 			priceMode: QuotePriceMode.GROSS,
-			lines: [{ name: 'Zwora', quantity: '1', unitPrice: '330' }],
+			lines: [create(QuoteLineSchema, { name: 'Zwora', quantity: '1', unitPrice: '330' })],
 			...draft
-		}
+		})
 	});
 }
 
@@ -162,6 +164,18 @@ it('repeats a failed save with the same key', async () => {
 	expect(session.saveState).toBe('clean');
 	const [first, second] = api.saveDraft.mock.calls.map(([request]) => request.idempotencyKey);
 	expect(second).toBe(first);
+});
+
+it('waits with saving until a new line has a name', async () => {
+	await open('preview', true);
+	session.addLine();
+	await new Promise((resolve) => setTimeout(resolve, 1000));
+	expect(api.saveDraft).not.toHaveBeenCalled();
+	expect(session.saveState).toBe('dirty');
+	session.lines[1].name = 'Uchwyt';
+	session.linesChanged();
+	await expect.poll(() => session.saveState).toBe('clean');
+	expect(api.saveDraft).toHaveBeenCalledOnce();
 });
 
 it('does not take an empty answer for a saved draft', async () => {

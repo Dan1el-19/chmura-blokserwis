@@ -7,9 +7,10 @@ const fixture = vi.hoisted(() => ({
 	setSessionTokenProvider: vi.fn(),
 	loadClerk: vi.fn(),
 	clerk: {
-		user: null as { id: string } | null,
+		user: null as { id: string; organizationMemberships?: object[] } | null,
 		session: null as object | null,
 		signOut: vi.fn(),
+		setActive: vi.fn(),
 		addListener: vi.fn()
 	}
 }));
@@ -99,4 +100,17 @@ it('ponowny start nic nie zmienia, a zamknięcie odcina sesję', async () => {
 	become('bob');
 	fixture.listener();
 	expect(session.account?.userId).not.toBe('bob');
+});
+
+it('wybór organizacji zostawia tę samą osobę zalogowaną', async () => {
+	become('alice');
+	fixture.clerk.user = { id: 'alice', organizationMemberships: [{ organization: { id: 'org-1', name: 'Firma A' } }] };
+	const session = new AppSession(() => {});
+	await session.start();
+	await expect.poll(() => session.account?.userId).toBe('alice');
+	expect(session.organizations).toEqual([{ id: 'org-1', name: 'Firma A' }]);
+	const { account } = session;
+	await session.selectOrganization('org-1');
+	expect(fixture.clerk.setActive).toHaveBeenCalledWith({ organization: 'org-1' });
+	expect(session.account).toBe(account);
 });

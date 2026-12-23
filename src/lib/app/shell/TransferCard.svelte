@@ -38,8 +38,8 @@
 	.card {
 		bottom: calc(26px + env(safe-area-inset-bottom));
 	}
-	/* The selection bar takes the bottom of the screen. */
-	:global(body:has([data-selection-bar])) .card {
+	/* A bar takes the bottom of the screen. */
+	:global(body:has([data-bottom-bar])) .card {
 		right: 20px;
 		bottom: calc(96px + env(safe-area-inset-bottom));
 	}

@@ -12,7 +12,7 @@ Każdy etap to osobny pull request. Gotowe są szczegółowe plany etapów 1 i 2
 | [3. Pliki](2026-12-22-nowy-interfejs-etap-3.md) | wszystkie działania na plikach | część „Pliki” niżej odhaczona | dzień próby |
 | [4. Udostępnij, kosz, ustawienia](2026-12-22-nowy-interfejs-etap-4.md) | okno linku, kosz, jedna strona ustawień | część „Linki, kosz, ustawienia” odhaczona | obejrzenie |
 | [5. Strona klienta](2026-12-22-nowy-interfejs-etap-5.md) | `/s/...` w nowym wyglądzie, remote functions | stare linki, hasła i pobieranie działają | otwarcie prawdziwego linku na telefonie |
-| 6. Wyceny | nowy wygląd na obecnym działaniu | testy wycen przechodzą na nowych ekranach | przejście jednej wyceny |
+| [6. Wyceny](2026-12-22-nowy-interfejs-etap-6.md) | nowy wygląd na obecnym działaniu | testy wycen przechodzą na nowych ekranach | przejście jednej wyceny |
 
 Backend można robić równolegle z etapami 1 i 2. Musi być wdrożony przed połączeniem etapu 3.
 

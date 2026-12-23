@@ -63,3 +63,13 @@ test('pociągnięcie w dół nie odświeża strony', async ({ page }) => {
 	await openApp(page, { entries: [file('Oferta.pdf')] });
 	await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y', 'contain');
 });
+
+test('przejście z folderu do kosza zmienia nagłówek', async ({ page }) => {
+	await openApp(page, { path: '/?folder=u', entries: [folder('Umowy', { id: 'u' })] });
+	const header = page.getByRole('banner');
+	await expect(header.getByRole('link', { name: 'Wróć do: Pliki wspólne' })).toBeVisible();
+	await header.getByRole('button', { name: 'Otwórz menu' }).click();
+	await header.getByRole('link', { name: 'Kosz' }).click();
+	await expect(header.getByRole('heading', { name: 'Kosz' })).toBeVisible();
+	await expect(header.getByRole('link', { name: /Wróć do/ })).toHaveCount(0);
+});

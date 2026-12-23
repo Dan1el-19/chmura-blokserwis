@@ -55,14 +55,14 @@
 			bottom: 26px;
 		}
 	}
-	:global(body:has([data-selection-bar])) .toast {
+	:global(body:has([data-bottom-bar])) .toast {
 		bottom: calc(96px + env(safe-area-inset-bottom));
 	}
 	@media (max-width: 899.98px) {
-		:global(body:has([data-transfer-card]):not(:has([data-selection-bar]))) .toast {
+		:global(body:has([data-transfer-card]):not(:has([data-bottom-bar]))) .toast {
 			bottom: calc(100px + env(safe-area-inset-bottom));
 		}
-		:global(body:has([data-transfer-card]):has([data-selection-bar])) .toast {
+		:global(body:has([data-transfer-card]):has([data-bottom-bar])) .toast {
 			bottom: calc(172px + env(safe-area-inset-bottom));
 		}
 	}

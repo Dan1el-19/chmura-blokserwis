@@ -21,15 +21,16 @@ gateway. Downloads use signed URLs for the file's recorded storage location.
 
 ## State of the interface
 
-The interface is being rebuilt from scratch in `src/lib/app`; the stages are in the
+The interface was rebuilt from scratch in `src/lib/app`; the stages are in the
 [work map](docs/superpowers/plans/2026-12-22-nowy-interfejs-mapa.md).
 
 Working: sign-in (password, new-device code, password reset, Google, passkey), shared and
 private files, folders, search, sorting, preview, download, upload (also of large files),
 renaming, moving, moving to trash with undo, actions on many files at once, links to files
-and folders, the client page at `/s/...`, the trash, and settings.
+and folders, the client page at `/s/...`, the trash, settings, and quotes from a spreadsheet to
+an approved PDF.
 
-Not there yet: quotes (stage 6). The last commit with the previous interface is `4a8cb99`. The
+The last commit with the previous interface is `4a8cb99`. The
 interface needs a backend that searches inside a folder (`SearchEntries.parentId`).
 
 ## Cloudflare deployment

@@ -12,6 +12,8 @@ export const keys = {
 	storageSettings: (account: Account) => [...all(account), 'storage-settings'] as const,
 	allShares: (account: Account) => [...all(account), 'shares'] as const,
 	shares: (account: Account, spaceId: string) => [...all(account), 'shares', spaceId] as const,
+	allQuotes: (account: Account) => [...all(account), 'quotes'] as const,
+	quotes: (account: Account, archived: boolean) => [...all(account), 'quotes', archived] as const,
 	/** Every list of files, search results and the trash included. */
 	lists,
 	entries: (account: Account, query: EntriesQuery) => [...lists(account), 'entries', query] as const,

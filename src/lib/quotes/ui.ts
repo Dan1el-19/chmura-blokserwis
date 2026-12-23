@@ -1,9 +1,10 @@
 import { Code, ConnectError } from '@connectrpc/connect';
+import type { QuoteDraft } from '#lib/gen/unisource/v2/quotes_pb.js';
 
-export const button = 'rounded-md border border-border-line px-3 py-2 text-sm font-medium hover:bg-bg-app disabled:opacity-50';
-export const primary = 'rounded-md bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50';
-export const field = 'w-full rounded-md border border-border-line bg-bg-panel px-3 py-2 text-sm';
-export const panel = 'space-y-4 rounded-lg border border-border-line bg-bg-panel p-4 sm:p-6';
+/** Whether the server would take these lines. */
+export function complete(lines: { name: string; quantity: string; unitPrice: string }[]): boolean {
+	return lines.every(({ name, quantity, unitPrice }) => name.trim() && quoteLineGrosze(quantity, unitPrice) !== null);
+}
 
 function quoteLineGrosze(quantity: string, unitPrice: string): bigint | null {
 	function parse(value: string): { amount: bigint; scale: bigint } | null {
@@ -29,6 +30,11 @@ export function formatQuoteLineValue(quantity: string, unitPrice: string): strin
 	return value === null ? '—' : formatGrosze(value);
 }
 
+/** A price as written, with every digit, but easier to read. */
+export function formatQuotePrice(price: string): string {
+	return /[.,]\d{3,}$/.test(price) ? `${price} zł` : formatQuoteLineValue('1', price);
+}
+
 export function formatQuoteTotal(lines: { quantity: string; unitPrice: string }[]): string {
 	let total = 0n;
 	for (const line of lines) {
@@ -39,13 +45,47 @@ export function formatQuoteTotal(lines: { quantity: string; unitPrice: string }[
 	return formatGrosze(total);
 }
 
+/** Everything typed in a quote as plain text, to copy it by hand. */
+export function draftText(draft: Pick<QuoteDraft, 'title' | 'client' | 'documentDate' | 'lines' | 'scopeSections'>): string {
+	const lines = draft.lines.map(({ name, quantity, unitPrice, description }) =>
+		[`${name}: ${quantity} × ${unitPrice} zł`, description].filter(Boolean).join('\n')
+	);
+	const sections = draft.scopeSections.map(({ heading, body }) => `${heading}\n${body}`);
+	return [[draft.title, draft.client, draft.documentDate].join('\n'), lines.join('\n'), ...sections]
+		.filter((part) => part.trim())
+		.join('\n\n');
+}
+
+/** What the server refuses, in words for the person who can put it right. */
+const REFUSALS: Record<string, string> = {
+	'invalid line name': 'Uzupełnij nazwę każdej pozycji.',
+	'invalid quantity': 'Ilość każdej pozycji musi być liczbą większą od zera.',
+	'invalid unit price': 'Uzupełnij cenę każdej pozycji, na przykład 12,50.',
+	'invalid document date': 'Popraw datę dokumentu.',
+	'invalid draft or draft size': 'Nazwa albo klient mają za długi tekst.',
+	'invalid line description': 'Opis pozycji jest za długi.',
+	'invalid document section': 'Jedna z części opisu jest za długa.',
+	'document text too large': 'Opis rozwiązania jest za długi.',
+	'complete or remove each scope section': 'Uzupełnij albo usuń puste części opisu.',
+	'publication requires a title, client and lines': 'Uzupełnij nazwę wyceny, klienta i pozycje.',
+	'publication requires a date and issuer details': 'Uzupełnij datę dokumentu.',
+	'invalid import mapping': 'Popraw numery wierszy i kolumn.',
+	'import is already in progress': 'Poprzedni arkusz jest jeszcze odczytywany.',
+	'generation requires lines and no active generation': 'Asystent już pracuje albo wycena nie ma pozycji.',
+	'quote AI is disabled': 'Asystent jest wyłączony.',
+	'PDF export is disabled': 'Tworzenie PDF jest wyłączone.',
+	'XLSX import is disabled': 'Import arkuszy jest wyłączony.',
+	'quote not found': 'Nie znaleziono tej wyceny.',
+	'invalid quote ID': 'Nie znaleziono tej wyceny.'
+};
+
 export function quoteError(error: unknown): string {
 	if (error instanceof ConnectError) {
 		switch (error.code) {
 			case Code.PermissionDenied: return 'Do wycen potrzebna jest inna organizacja.';
 			case Code.Aborted: return 'Ta wycena zmieniła się w innym oknie. Twoje zmiany zostają w polach.';
 			case Code.Unavailable: return 'Usługa wycen chwilowo nie odpowiada. Spróbuj ponownie.';
-			default: return error.rawMessage;
+			default: return REFUSALS[error.rawMessage] ?? 'Nie udało się wykonać operacji. Spróbuj ponownie.';
 		}
 	}
 	return error instanceof Error ? error.message : 'Operacja nie powiodła się.';

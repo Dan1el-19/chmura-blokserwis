@@ -6,6 +6,8 @@ type Body = Record<string, string | undefined> & { items?: { entryId: string; ex
 type Options = {
 	path?: string;
 	signedIn?: boolean;
+	/** Names of organizations the person belongs to. */
+	organizations?: string[];
 	entries?: object[];
 	/** Links, the newest first; made with `share`. */
 	shares?: object[];
@@ -31,30 +33,32 @@ const PAGE_SIZE = 50;
 
 /** Opens the built app with a fake Clerk and a fake API; every name and address here is made up. */
 export async function openApp(page: Page, options: Options = {}): Promise<void> {
-	const { path = '/', signedIn = true, entries = [], shares = [], trash = {}, delay, refuse = {}, previews = {}, answer } = options;
-	await fakeClerk(page, signedIn);
+	const { path = '/', signedIn = true, organizations = [], entries = [], shares = [], trash = {}, delay, refuse = {}, previews = {}, answer } = options;
+	await fakeClerk(page, signedIn, organizations);
 	await fakeApi(page, entries as FakeEntry[], shares as FakeShare[], trash, delay, refuse, previews, answer);
 	await page.goto(path);
 }
 
 /** Accepts the password `dobre-haslo` and the code `123456`; every sign-in is treated as a new device. */
-async function fakeClerk(page: Page, signedIn: boolean): Promise<void> {
-	await page.addInitScript((initiallySignedIn) => {
+async function fakeClerk(page: Page, signedIn: boolean, organizations: string[]): Promise<void> {
+	await page.addInitScript(([initiallySignedIn, organizationMemberships]) => {
 		const listeners = new Set<() => void>();
 		const calls: Window['clerkCalls'] = (window.clerkCalls = []);
 		const record = (method: string, params: unknown) => calls.push({ method, params });
 		const fail = (code: string, paramName: string) => Promise.reject({ errors: [{ code, meta: { paramName } }] });
 		const session = { id: 'e2e-session', status: 'active', getToken: async () => 'e2e-token' };
+		const user = { id: 'e2e-user', organizationMemberships };
 		const clerk = {
-			user: initiallySignedIn ? { id: 'e2e-user' } : null,
+			user: initiallySignedIn ? user : null,
 			session: initiallySignedIn ? session : null,
 			load: async () => {},
 			addListener(listener: () => void) {
 				listeners.add(listener);
 				return () => listeners.delete(listener);
 			},
-			async setActive() {
-				Object.assign(clerk, { user: { id: 'e2e-user' }, session });
+			async setActive(params: unknown) {
+				record('setActive', params);
+				Object.assign(clerk, { user, session });
 				listeners.forEach((listener) => listener());
 			},
 			async signOut() {
@@ -86,7 +90,7 @@ async function fakeClerk(page: Page, signedIn: boolean): Promise<void> {
 			}
 		};
 		Object.assign(window, { Clerk: clerk });
-	}, signedIn);
+	}, [signedIn, organizations.map((name) => ({ organization: { id: `org-${name}`, name } }))] as const);
 }
 
 const EXTENSIONS: Record<string, string> = { CATALOG_FILE_TYPE_IMAGE: 'jpg', CATALOG_FILE_TYPE_PDF: 'pdf' };

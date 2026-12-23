@@ -1,5 +1,6 @@
 import { expect, test as base, type Page } from 'playwright/test';
 import type { FakeLink, FakeNode } from './support/share-api.js';
+import { pdfFile } from './support/pdf.js';
 
 const API = 'http://localhost:8787/test';
 type Link = {
@@ -29,23 +30,12 @@ const picture = (id: string, name: string, color = 'teal'): FakeNode => ({
 	type: 'image/svg+xml',
 	content: base64(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="470"><rect width="800" height="470" fill="${color}"/></svg>`)
 });
-function pdf(name: string, pages: number): FakeNode {
-	const numbers = Array.from({ length: pages }, (_, index) => index + 4);
-	const text = 'BT /F1 40 Tf 60 700 Td (Montaz domofonu) Tj ET';
-	const content = [
-		'%PDF-1.4',
-		'1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj',
-		`2 0 obj<</Type/Pages/Count ${pages}/Kids[${numbers.map((number) => `${number} 0 R`).join(' ')}]>>endobj`,
-		`3 0 obj<</Length ${text.length}>>stream\n${text}\nendstream endobj`,
-		...numbers.map(
-			(number) =>
-				`${number} 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 3 0 R/Resources<</Font<</F1<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj`
-		),
-		'trailer<</Root 1 0 R>>',
-		'%%EOF'
-	].join('\n');
-	return { id: 'pdf', name, type: 'application/pdf', content: base64(content) };
-}
+const pdf = (name: string, pages: number): FakeNode => ({
+	id: 'pdf',
+	name,
+	type: 'application/pdf',
+	content: pdfFile(pages).toString('base64')
+});
 const photos: FakeNode = {
 	id: 'zdjecia',
 	name: 'Zdjęcia przed montażem',
