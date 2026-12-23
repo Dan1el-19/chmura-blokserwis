@@ -34,7 +34,7 @@
 <button
 	{type}
 	class={[
-		'flex cursor-pointer items-center justify-center gap-2 font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-55',
+		'press flex cursor-pointer items-center justify-center gap-2 font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-55',
 		variants[variant],
 		sizes[size],
 		className

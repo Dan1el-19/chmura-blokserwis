@@ -10,7 +10,9 @@
 	import { Selection } from '../files/selection.svelte.js';
 	import { trashHref, trashView, VIEWS } from '../paths.js';
 	import PageHeading from '../shell/PageHeading.svelte';
+	import { getScreens } from '../shell/screens.js';
 	import Failure from '../ui/Failure.svelte';
+	import Leaving from '../ui/Leaving.svelte';
 	import ListEnd from '../ui/ListEnd.svelte';
 	import RowsSkeleton from '../ui/RowsSkeleton.svelte';
 	import Segments from '../ui/Segments.svelte';
@@ -21,8 +23,11 @@
 
 	const account = getAccount();
 	const changes = getChanges();
+	const screens = getScreens();
 	const view = $derived(trashView(page.url));
 	const root = $derived(VIEWS.find((item) => item.view === view)!.label);
+
+	const place = $derived({ path: [`trash-${view}`] });
 
 	const spaces = createQuery(() => spacesOptions(account));
 	const spaceId = $derived(spaceIdOf(spaces.data, view));
@@ -78,14 +83,16 @@
 {:else if spaces.data && spaceId === undefined}
 	<p class="py-8 text-muted desk:px-2.5">To konto nie ma dostępu do tych plików.</p>
 {:else if !items}
-	<RowsSkeleton kind="trash" label="Wczytuję kosz…" />
+	<div {@attach screens.wait(place)}><RowsSkeleton kind="trash" label="Wczytuję kosz…" /></div>
 {:else}
-	{#if items.length}
-		<TrashList {items} {root} {selection} onrestore={(entry) => void restore([entry])} />
-	{:else if !list.hasNextPage}
-		<p class="py-7 text-muted desk:px-2.5">Kosz jest pusty.</p>
-	{/if}
-	<ListEnd query={list} count={items.length} />
+	<div {@attach screens.show(place)}>
+		{#if items.length}
+			{#key view}<TrashList {items} {root} {selection} onrestore={(entry) => void restore([entry])} />{/key}
+		{:else if !list.hasNextPage}
+			<p class="py-7 text-muted desk:px-2.5">Kosz jest pusty.</p>
+		{/if}
+		<ListEnd query={list} count={items.length} />
+	</div>
 {/if}
 
 <TrashBar
@@ -94,15 +101,19 @@
 	onrestore={() => void restore(selection.entries)}
 />
 
-{#if deleting}
-	{const entries = $derived(deleting)}
-	<DeleteDialog {entries} run={() => changes.deleteForever(entries)} onclose={() => (deleting = undefined)} />
-{:else if clashes.length}
-	{#key clashes[0]}
-		<RestoreConflictDialog
-			clash={clashes[0]}
-			choose={(choice) => settle(clashes[0], choice)}
-			onclose={() => (clashes = clashes.slice(1))}
-		/>
-	{/key}
-{/if}
+<Leaving value={deleting}>
+	{#snippet children(entries)}
+		<DeleteDialog {entries} run={() => changes.deleteForever(entries)} onclose={() => (deleting = undefined)} />
+	{/snippet}
+</Leaving>
+<Leaving value={deleting ? undefined : clashes[0]}>
+	{#snippet children(clash)}
+		{#key clash}
+			<RestoreConflictDialog
+				{clash}
+				choose={(choice) => settle(clash, choice)}
+				onclose={() => (clashes = clashes.slice(1))}
+			/>
+		{/key}
+	{/snippet}
+</Leaving>

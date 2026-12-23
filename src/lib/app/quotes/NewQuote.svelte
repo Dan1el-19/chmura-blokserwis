@@ -13,7 +13,15 @@
 	}
 </script>
 
-<QuoteFrame title="Nowa wycena" step="Import danych" stage="import" furthest={0} actions={[]} error={quote.error}>
+<QuoteFrame
+	title="Nowa wycena"
+	step="Import danych"
+	stage="import"
+	furthest={0}
+	actions={[]}
+	error={quote.error}
+	place={{ path: ['quotes', 'nowa'] }}
+>
 	<ImportStep
 		busy={quote.creating ? 'Tworzę wycenę…' : ''}
 		onsheet={create}

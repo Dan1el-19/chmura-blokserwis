@@ -2,6 +2,7 @@
 	import type { Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import { daysLeft, type Trashed } from '../data/trash.js';
 	import EntryCheckbox from '../files/EntryCheckbox.svelte';
+	import { rowFade, slideRows } from '../ui/slide-rows.js';
 	import type { Selection } from '../files/selection.svelte.js';
 	import { counted } from '../ui/plural.js';
 
@@ -22,11 +23,12 @@
 	<span class="hidden pl-[46px] font-medium desk:inline">Nazwa</span>
 	<span class="desk:font-medium">Zostało</span>
 </div>
-<ul aria-label="Pliki w koszu" class="-mx-2.5 tabular-nums desk:mx-0">
+<ul aria-label="Pliki w koszu" class="-mx-2.5 tabular-nums desk:mx-0" {@attach slideRows}>
 	{#each items as { entry, folder, purgeAt } (entry.id)}
 		{const selected = $derived(selection.has(entry.id))}
 		{const days = $derived(daysLeft(purgeAt, now))}
 		<li
+			transition:rowFade
 			class={[
 				'group relative flex min-h-[62px] items-center pr-2.5 desk:min-h-12',
 				selected ? 'rounded-xl bg-selection' : 'border-b border-line hover:bg-hover'

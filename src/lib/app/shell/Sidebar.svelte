@@ -10,6 +10,7 @@
 	import { currentView, viewHref } from '../paths.js';
 	import FileIcon from '../ui/FileIcon.svelte';
 	import Logo from '../ui/Logo.svelte';
+	import { fade } from '../ui/motion.js';
 	import NavLinks from './NavLinks.svelte';
 	import SettingsLink from './SettingsLink.svelte';
 	import SignOut from './SignOut.svelte';
@@ -59,7 +60,7 @@
 			{/if}
 		</button>
 		{#if open}
-			<nav aria-label="Foldery" class="flex flex-col gap-0.5">
+			<nav transition:fade aria-label="Foldery" class="flex flex-col gap-0.5">
 				{#each folders as folder (folder.id)}
 					{const current = $derived(folder.id === folderId)}
 					<a

@@ -3,6 +3,7 @@
 	import { getTransfers } from '../data/transfers.svelte.js';
 	import { getChanges, type Target } from '../data/changes.svelte.js';
 	import { desk } from '../ui/desk.js';
+	import Leaving from '../ui/Leaving.svelte';
 	import Menu from '../ui/Menu.svelte';
 	import NameDialog from './NameDialog.svelte';
 
@@ -43,7 +44,13 @@
 	class="h-[60px] w-[60px] justify-center rounded-[22px] bg-solid font-semibold text-on-solid shadow-pop desk:h-10 desk:w-auto desk:gap-2 desk:rounded-xl desk:px-4 desk:shadow-none"
 >
 	{#snippet trigger()}
-		<Plus size={desk.current ? 15 : 23} weight="bold" aria-hidden="true" />
+		<!-- Turns into a cross while the menu is open. -->
+		<Plus
+			size={desk.current ? 15 : 23}
+			weight="bold"
+			class="transition-[rotate] duration-(--t-base) ease-(--ease) in-data-[state=open]:rotate-45"
+			aria-hidden="true"
+		/>
 		<span class="hidden desk:inline">Dodaj</span>
 	{/snippet}
 </Menu>
@@ -61,6 +68,6 @@
 	}}
 />
 
-{#if attempt}
+<Leaving value={attempt && true}>
 	<NameDialog title="Nowy folder" action="Utwórz" run={createFolder} onclose={() => (attempt = null)} />
-{/if}
+</Leaving>

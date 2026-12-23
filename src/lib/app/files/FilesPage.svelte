@@ -15,11 +15,14 @@
 	} from '../data/catalog.js';
 	import { sharesOptions } from '../data/shares.js';
 	import { getChanges } from '../data/changes.svelte.js';
+	import { getScreens } from '../shell/screens.js';
 	import { getPageTitle } from '../shell/title.svelte.js';
 	import { desk } from '../ui/desk.js';
 	import { viewHref, VIEWS, type View } from '../paths.js';
 	import Failure from '../ui/Failure.svelte';
+	import Leaving from '../ui/Leaving.svelte';
 	import ListEnd from '../ui/ListEnd.svelte';
+	import { fade, pop } from '../ui/motion.js';
 	import RowsSkeleton from '../ui/RowsSkeleton.svelte';
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import { download, downloadMessage } from '../data/download.js';
@@ -46,6 +49,7 @@
 	const changes = getChanges();
 	const toasts = getToasts();
 	const drag = getDrag();
+	const screens = getScreens();
 	const root = $derived(VIEWS.find((item) => item.view === view)!.label);
 	const folderId = $derived(page.url.searchParams.get('folder') ?? '');
 	const text = $derived(page.url.searchParams.get('szukaj')?.trim() ?? '');
@@ -142,6 +146,9 @@
 	});
 
 	const folder = $derived(path.data?.at(-1));
+	const place = $derived({ path: [view, ...(path.data?.map(({ id }) => id) ?? (folderId ? [folderId] : []))] });
+	/** Another folder, search or order is another list; within one, rows come and go one by one. */
+	const list = $derived(JSON.stringify([query, text]));
 	const parents = $derived([
 		{ name: root, href: viewHref(view), place: placeFor([]) },
 		...(path.data ?? []).slice(0, -1).map((entry, index, folders) => ({
@@ -259,41 +266,46 @@
 	{:else if spaces.data && spaceId === undefined}
 		<p class="py-8 text-muted desk:px-2.5">To konto nie ma dostępu do tych plików.</p>
 	{:else if !rows}
-		<RowsSkeleton kind="files" label={text ? 'Szukam…' : 'Wczytuję pliki…'} />
+		<div {@attach screens.wait(place)}><RowsSkeleton kind="files" label={text ? 'Szukam…' : 'Wczytuję pliki…'} /></div>
 	{:else}
-		{#if rows.length}
-			<FileList
-				entries={rows}
-				{sort}
-				hrefFor={(entry) => viewHref(view, entry.id)}
-				{selection}
-				placeOf={text ? (entry) => pathOf(entry).at(-1)?.name ?? root : undefined}
-				{dragOf}
-				linkOf={(entry) => shares.data?.get(entry.id)?.[0]}
-				onshare={(entry) => (dialog = { kind: 'share', entry })}
-				actionsOf={rowActionsOf}
-				onopen={(file) => openPreview(file.id)}
-			/>
-		{:else if !entries.hasNextPage}
-			<p class="py-8 text-muted desk:px-2.5">
-				{#if text}
-					Nie ma tu takiego pliku. Wpisz krótszy fragment nazwy.
-				{:else if query.fileType !== 'ALL'}
-					Nie ma tu plików tego rodzaju.
-				{:else}
-					{folderId ? 'Ten folder jest pusty.' : 'Nie ma tu jeszcze plików.'}
-				{/if}
-			</p>
-		{/if}
-		<ListEnd query={entries} count={rows.length} />
+		<div {@attach screens.show(place)}>
+			{#if rows.length}
+				{#key list}
+					<FileList
+						entries={rows}
+						{sort}
+						hrefFor={(entry) => viewHref(view, entry.id)}
+						{selection}
+						placeOf={text ? (entry) => pathOf(entry).at(-1)?.name ?? root : undefined}
+						{dragOf}
+						linkOf={(entry) => shares.data?.get(entry.id)?.[0]}
+						onshare={(entry) => (dialog = { kind: 'share', entry })}
+						actionsOf={rowActionsOf}
+						onopen={(file) => openPreview(file.id)}
+					/>
+				{/key}
+			{:else if !entries.hasNextPage}
+				<p class="py-8 text-muted desk:px-2.5">
+					{#if text}
+						Nie ma tu takiego pliku. Wpisz krótszy fragment nazwy.
+					{:else if query.fileType !== 'ALL'}
+						Nie ma tu plików tego rodzaju.
+					{:else}
+						{folderId ? 'Ten folder jest pusty.' : 'Nie ma tu jeszcze plików.'}
+					{/if}
+				</p>
+			{/if}
+			<ListEnd query={entries} count={rows.length} />
+		</div>
 	{/if}
 {/if}
 
 {#if !desk.current && here && !selection.count}
-	<div class="fixed right-5 bottom-[calc(26px+env(safe-area-inset-bottom))] z-20"><AddMenu target={here.target} /></div>
+	<div transition:pop={{ from: 0.6 }} class="fixed right-5 bottom-[calc(26px+env(safe-area-inset-bottom))] z-20"><AddMenu target={here.target} /></div>
 {/if}
 {#if filesOver && here}
 	<div
+		transition:fade
 		class="pointer-events-none fixed inset-2 z-30 grid place-items-center rounded-3xl ring-2 ring-focus desk:left-[272px]"
 	>
 		<p class="glass rounded-2xl px-5 py-3 font-semibold">Upuść, aby przesłać do: {here.target.label}</p>
@@ -309,49 +321,55 @@
 	ontrash={() => void changes.trash(chosen)}
 />
 
-{#if previewed}
-	<PreviewDialog
-		{files}
-		id={previewed.id}
-		actions={actionsOf}
-		ondownload={(file) => void save([file])}
-		onshare={(file) => (dialog = { kind: 'share', entry: file })}
-		onmove={openPreview}
-		onclose={closePreview}
-	/>
-{/if}
+<Leaving value={previewed}>
+	{#snippet children(previewed)}
+		<PreviewDialog
+			{files}
+			id={previewed.id}
+			actions={actionsOf}
+			ondownload={(file) => void save([file])}
+			onshare={(file) => (dialog = { kind: 'share', entry: file })}
+			onmove={openPreview}
+			onclose={closePreview}
+		/>
+	{/snippet}
+</Leaving>
 
-{#if dialog?.kind === 'rename'}
-	{const entry = $derived(dialog.entry)}
-	<NameDialog
-		title="Zmień nazwę"
-		action="Zapisz"
-		name={entry.name}
-		file={entry.kind === EntryKind.FILE}
-		run={(name) => {
-			void changes.rename(entry, name);
-			selection.clear();
-		}}
-		onclose={closeDialog}
-	/>
-{:else if dialog?.kind === 'move'}
-	{const moved = $derived(dialog.entries)}
-	<MoveDialog
-		entries={moved}
-		{view}
-		path={path.data ?? []}
-		onmove={(target) => {
-			closePreview();
-			void changes.move(moved, target);
-		}}
-		onclose={closeDialog}
-	/>
-{:else if dialog?.kind === 'share'}
-	<ShareDialog entry={dialog.entry} onclose={closeDialog} />
-{:else if dialog?.kind === 'details'}
-	<DetailsDialog
-		entry={dialog.entry}
-		place={[root, ...pathOf(dialog.entry).map((folder) => folder.name)].join(' / ')}
-		onclose={closeDialog}
-	/>
-{/if}
+<Leaving value={dialog}>
+	{#snippet children(dialog)}
+		{#if dialog.kind === 'rename'}
+			{const entry = $derived(dialog.entry)}
+			<NameDialog
+				title="Zmień nazwę"
+				action="Zapisz"
+				name={entry.name}
+				file={entry.kind === EntryKind.FILE}
+				run={(name) => {
+					void changes.rename(entry, name);
+					selection.clear();
+				}}
+				onclose={closeDialog}
+			/>
+		{:else if dialog.kind === 'move'}
+			{const moved = $derived(dialog.entries)}
+			<MoveDialog
+				entries={moved}
+				{view}
+				path={path.data ?? []}
+				onmove={(target) => {
+					closePreview();
+					void changes.move(moved, target);
+				}}
+				onclose={closeDialog}
+			/>
+		{:else if dialog.kind === 'share'}
+			<ShareDialog entry={dialog.entry} onclose={closeDialog} />
+		{:else}
+			<DetailsDialog
+				entry={dialog.entry}
+				place={[root, ...pathOf(dialog.entry).map((folder) => folder.name)].join(' / ')}
+				onclose={closeDialog}
+			/>
+		{/if}
+	{/snippet}
+</Leaving>

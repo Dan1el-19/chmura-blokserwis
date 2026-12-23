@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
-	import { page } from '$app/state';
 	import { capturePlayback, mediaKindForFilename, restorePlayback, type PlaybackSnapshot } from '#lib/media-preview.js';
 	import Button from '../ui/Button.svelte';
 	import FileIcon from '../ui/FileIcon.svelte';
@@ -107,11 +106,9 @@
 			class="max-h-(--preview-height) max-w-full object-contain"
 		/>
 	</button>
-	{#if page.state.zoom}
-		<Zoom {name}>
-			<img src={preview.url} alt={name} class="mx-auto max-w-[max(100%,1200px)]" />
-		</Zoom>
-	{/if}
+	<Zoom {name}>
+		<img src={preview.url} alt={name} class="mx-auto max-w-[max(100%,1200px)]" />
+	</Zoom>
 {:else if preview?.kind === 'PDF'}
 	{#key preview.url}
 		<div class="p-(--pdf-margin,12px)">

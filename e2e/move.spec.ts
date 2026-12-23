@@ -43,6 +43,8 @@ test('przeciąganie na folder, ścieżkę, panel i drugą przestrzeń', async ({
 	await main(page).getByRole('link', { name: 'Umowy' }).click();
 	await row(page, 'Plan').dragTo(page.getByRole('navigation', { name: 'Ścieżka' }).getByRole('link', { name: 'Pliki wspólne' }));
 	await expect(status(page)).toHaveText('Przeniesiono do: Pliki wspólne');
+	// The rows below move up when it has faded.
+	await expect(row(page, 'Plan')).toHaveCount(0);
 	await row(page, 'Rzut').dragTo(page.getByRole('navigation', { name: 'Główna nawigacja' }).getByRole('link', { name: 'Pliki prywatne' }));
 	await expect(status(page)).toHaveText('Przeniesiono do: Pliki prywatne');
 

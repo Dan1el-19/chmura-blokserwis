@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { PDFDocumentProxy } from 'pdfjs-dist';
 	import { onDestroy, onMount } from 'svelte';
-	import { page } from '$app/state';
 	import { readPdfResponse } from '#lib/quotes/pdf-preview.js';
 	import PdfPage from './PdfPage.svelte';
 	import Zoom from './Zoom.svelte';
@@ -75,11 +74,9 @@
 			class="absolute inset-0 cursor-zoom-in rounded-lg"
 		></button>
 	</div>
-	{#if page.state.zoom}
-		<Zoom {name}>
-			<div class="mx-auto grid w-[max(100%,715px)] max-w-[1200px] gap-4 px-2 pb-[max(24px,env(safe-area-inset-bottom))]">
-				{@render pages(pdf, true)}
-			</div>
-		</Zoom>
-	{/if}
+	<Zoom {name}>
+		<div class="mx-auto grid w-[max(100%,715px)] max-w-[1200px] gap-4 px-2 pb-[max(24px,env(safe-area-inset-bottom))]">
+			{@render pages(pdf, true)}
+		</div>
+	</Zoom>
 {/if}

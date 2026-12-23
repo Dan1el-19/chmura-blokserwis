@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getTransfers } from '../data/transfers.svelte.js';
+	import { pop } from '../ui/motion.js';
 	import { cardText } from './transfer-text.js';
 
 	let { phone = false }: { phone?: boolean } = $props();
@@ -12,6 +13,7 @@
 	<button
 		type="button"
 		data-transfer-card
+		transition:pop={{ from: 0.97, y: phone ? 20 : 0 }}
 		onclick={() => (transfers.open = true)}
 		class={[
 			'cursor-pointer text-left',

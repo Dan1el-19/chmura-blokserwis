@@ -28,7 +28,7 @@
 		id="tresc"
 		tabindex="-1"
 		inert={menuOpen && !desk.current}
-		class="min-w-0 grow px-5 pb-[108px] outline-none desk:px-[18px]"
+		class="min-w-0 grow overflow-x-clip px-5 pb-[108px] outline-none desk:px-[18px]"
 	>
 		{@render children()}
 	</main>
