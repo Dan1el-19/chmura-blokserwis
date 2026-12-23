@@ -20,7 +20,8 @@ Obowiązują dla nowego interfejsu w `src/lib/app`. Decyzje opisuje
 | Wiersz listy | 44 px | 60 px |
 | Wiersz kosza | 48 px | 62 px |
 | Wiersz na stronie klienta | 56 px | 64 px |
-| Wiersz wyceny | 48 px | 84 px |
+| Wiersz wyceny | 48 px | 62 px |
+| Górny pasek | brak | 54 px, klasa `phone-bar` |
 | Pozycja menu działań | 38 px | 46 px |
 | Pozycja nawigacji | 38 px | 52 px |
 | Tytuł strony | 25 px | 23 px |
@@ -29,6 +30,8 @@ Rozmiary pisma podajemy w `rem`, żeby działało powiększenie tekstu w telefon
 
 Na telefonie tytuł otwartej strony stoi w górnym pasku. Nazwa „Chmura Blokserwis” jest w menu i na logowaniu. To świadoma różnica względem makiet, tak samo jak większy odstęp nad nagłówkiem grupy niż pod nim.
 
+Każda strona na telefonie, także logowanie, strona klienta i szkielet, ma górny pasek z klasy `phone-bar`. Dzięki temu nazwa stoi wszędzie na tej samej wysokości co w plikach.
+
 Każdy wiersz plików i wycen ma na końcu menu „⋯” z tymi samymi działaniami co pasek zaznaczenia. Makiety pokazywały je dopiero po zaznaczeniu, a wycen nie dało się zaznaczać. To świadoma różnica. Na telefonie „⋯” znika, gdy coś jest zaznaczone, bo dotknięcie wiersza wtedy zaznacza.
 
 ## Wyceny
@@ -36,6 +39,7 @@ Każdy wiersz plików i wycen ma na końcu menu „⋯” z tymi samymi działan
 - Na komputerze działania kroku stoją w nagłówku strony, na telefonie w pasku na dole. Pasek ma mocniejsze tło niż zaznaczanie plików, bo leży na białym PDF.
 - W nagłówku telefonu jest nazwa kroku, a nad nią nazwa wyceny. Pięć kresek pokazuje postęp.
 - Błąd działania widać zawsze: pod nagłówkiem na komputerze i nad przyciskami na telefonie.
+- Na telefonie wiersz listy ma dwie linie: nazwa i cena, a pod nimi klient z datą i numer albo „Szkic”. Co nie mieści się po prawej, na przykład duża kwota, schodzi pod tekst po lewej. Makieta miała trzy linie. To świadoma różnica.
 - Mówimy „wersja”, nie „rewizja”.
 - Archiwizacja działa od razu i ma „Cofnij”. Usunięcie jest na zawsze, także dla zatwierdzonej wyceny, więc pyta i pokazuje jej numer.
 
@@ -43,7 +47,7 @@ Każdy wiersz plików i wycen ma na końcu menu „⋯” z tymi samymi działan
 
 - Zmianę pliku widać od razu. Po wyrzuceniu do kosza komunikat ma „Cofnij”. O usunięcie do kosza nie pytamy.
 - Usunięcie na zawsze i usunięcie linku pytają i czekają na serwer.
-- Okna na telefonie są kartą odsuniętą o 8 px od brzegów, na komputerze stoją na środku.
+- Okna na telefonie są kartą odsuniętą o 8 px od brzegów, na komputerze stoją na środku. Na telefonie górne rogi okna są duże, a dolne mają `rounded-b-edge` (20 px), bo leżą przy prostej krawędzi przeglądarki.
 - Każde działanie dostępne przeciąganiem albo skrótem ma też przycisk lub pozycję w menu.
 
 - Cel dotykowy na telefonie ma co najmniej 44 px. Całość działa od 320 px bez przewijania w bok.

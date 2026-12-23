@@ -27,7 +27,7 @@
 	<div
 		class="flex flex-col desk:sticky desk:top-0 desk:h-dvh desk:w-[380px] desk:shrink-0 desk:overflow-y-auto desk:border-r desk:border-line"
 	>
-		<header class="flex h-[54px] shrink-0 items-start px-5 pt-3 desk:h-[120px] desk:px-8 desk:pt-[26px]"><Logo /></header>
+		<header class="phone-bar shrink-0 px-5 desk:h-[120px] desk:items-start desk:px-8 desk:pt-[26px]"><Logo /></header>
 		<div class="rounded-t-[26px] bg-canvas px-5 pt-4 desk:rounded-none desk:bg-panel desk:px-8 desk:pt-0 desk:pb-8">
 			{#if back}
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- made with resolve -->
