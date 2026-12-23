@@ -16,6 +16,7 @@
 <script lang="ts">
 	import type { WizardStage } from '#lib/quotes/wizard-state.js';
 	import { QUOTES } from '../paths.js';
+	import { getScreens, type Place } from '../shell/screens.js';
 	import { getPageTitle } from '../shell/title.svelte.js';
 	import Button from '../ui/Button.svelte';
 	import { desk } from '../ui/desk.js';
@@ -34,9 +35,15 @@
 		/** What went wrong; always in sight. */
 		error?: string;
 		onstep?: (stage: WizardStage) => void;
+		/** Where this screen lies among the others, so its content comes in from the right side. */
+		place: Place;
+		/** A skeleton stands in for the content. */
+		waiting?: boolean;
 		children: Snippet;
 	};
-	let { title, step, stage, furthest = 0, actions, status, error, onstep, children }: Props = $props();
+	let { title, step, stage, furthest = 0, actions, status, error, onstep, place, waiting = false, children }: Props = $props();
+
+	const screens = getScreens();
 
 	getPageTitle().show(() =>
 		step
@@ -70,7 +77,7 @@
 <div class={['desk:px-2.5', !stage && 'pt-4 desk:pt-0', barred && 'pb-6']}>
 	{#if stage}<Steps {stage} {furthest} {onstep} />{/if}
 	{#if step}<h2 class="sr-only not-desk:hidden">{step}</h2>{/if}
-	{@render children()}
+	<div {@attach waiting ? screens.wait(place) : screens.show(place)}>{@render children()}</div>
 </div>
 
 {#if barred}

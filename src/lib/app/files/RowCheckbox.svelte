@@ -30,11 +30,11 @@
 		checked={selected}
 		aria-label="Zaznacz: {name}"
 		onclick={(event) => onselect(event.shiftKey)}
-		class="peer absolute size-6 cursor-pointer appearance-none rounded-[7px] border-[1.5px] border-muted opacity-0 checked:border-accent checked:bg-accent checked:opacity-100 focus-visible:opacity-100 desk:size-[18px] desk:rounded-[5px] desk:group-hover:opacity-100"
+		class="peer absolute size-6 cursor-pointer appearance-none rounded-[7px] border-[1.5px] border-muted opacity-0 transition-[scale] duration-(--t-base) ease-(--ease) not-checked:scale-90 checked:border-accent checked:bg-accent checked:opacity-100 focus-visible:opacity-100 desk:size-[18px] desk:rounded-[5px] desk:group-hover:opacity-100"
 	/>
 	<Check
 		weight="bold"
-		class="pointer-events-none invisible absolute size-[15px] text-on-accent peer-checked:visible desk:size-3"
+		class="pointer-events-none invisible absolute size-[15px] scale-50 text-on-accent transition-[scale] duration-(--t-base) ease-(--ease) peer-checked:visible peer-checked:scale-100 desk:size-3"
 		aria-hidden="true"
 	/>
 	<span class="peer-checked:invisible peer-focus-visible:invisible desk:group-hover:invisible">{@render children()}</span>

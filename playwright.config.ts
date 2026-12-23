@@ -71,8 +71,8 @@ export default defineConfig({
 		{ name: 'chromium', use: { ...devices['Desktop Chrome'] } },
 		{ name: 'firefox', use: { ...devices['Desktop Firefox'], ...getFirefoxLaunchOptions() } },
 		{ name: 'mobile', use: { ...devices['Pixel 7'], defaultBrowserType: 'chromium' } },
-		// Safari draws PDFs and holds bottom bars its own way.
-		{ name: 'iphone', testMatch: 'quotes.spec.ts', use: { ...devices['iPhone 13'] } }
+		// Safari draws PDFs, holds bottom bars and moves table rows its own way.
+		{ name: 'iphone', testMatch: ['quotes.spec.ts', 'motion.spec.ts'], use: { ...devices['iPhone 13'] } }
 	],
 	webServer: process.env.E2E_EXTERNAL_APP === '1' ? undefined : [
 		{

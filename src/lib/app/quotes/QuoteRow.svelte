@@ -6,6 +6,7 @@
 	import { quoteHref } from '../paths.js';
 	import RowCheckbox from '../files/RowCheckbox.svelte';
 	import { longPress } from '../files/long-press.js';
+	import { fade } from '../ui/motion.js';
 	import RowMenu from '../ui/RowMenu.svelte';
 	import QuoteIcon from './QuoteIcon.svelte';
 
@@ -37,6 +38,7 @@
 </script>
 
 <li
+	transition:fade
 	class={[
 		'group relative flex min-h-[84px] items-start border-b border-line py-[11px] desk:min-h-12 desk:items-center desk:gap-4 desk:py-0',
 		selected ? 'rounded-xl bg-selection' : 'hover:bg-hover'

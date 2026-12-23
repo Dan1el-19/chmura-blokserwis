@@ -6,6 +6,7 @@
 	import FileRow from './FileRow.svelte';
 	import type { ComponentProps } from 'svelte';
 	import { desk } from '../ui/desk.js';
+	import { slideRows } from '../ui/slide-rows.js';
 	import { groupEntries } from './groups.js';
 	import type { Selection } from './selection.svelte.js';
 	import type { SortChoice } from './sort.svelte.js';
@@ -56,6 +57,7 @@
 
 <table
 	class="-mx-2.5 w-[calc(100%+20px)] table-fixed border-separate border-spacing-0 tabular-nums desk:mx-0 desk:w-full"
+	{@attach slideRows}
 >
 	<colgroup>
 		<col class="w-[46px] desk:w-14" />

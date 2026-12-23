@@ -3,6 +3,7 @@
 	import { Check } from 'phosphor-svelte';
 	import type { Component, Snippet } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
+	import { pop } from './motion.js';
 
 	type Item = {
 		id: string;
@@ -31,47 +32,67 @@
 		class: className = 'min-w-11 justify-center rounded-xl hover:bg-fill desk:min-w-10 min-h-11 desk:min-h-10',
 		side = 'bottom'
 	}: Props = $props();
+
+	let open = $state(false);
+	/** Every row has a menu, so the content waits for the first opening. */
+	let used = $state(false);
 </script>
 
-<DropdownMenu.Root>
+<DropdownMenu.Root
+	bind:open={() => open, (next) => {
+		open = next;
+		used ||= next;
+	}}
+>
 	<DropdownMenu.Trigger
 		aria-label={label}
-		class={['flex cursor-pointer items-center', className]}
+		class={['press flex cursor-pointer items-center', className]}
 	>
 		{@render trigger()}
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Portal>
-		<DropdownMenu.Content
-			align="end"
-			{side}
-			sideOffset={side === 'top' ? 14 : 6}
-			collisionPadding={8}
-			class="z-50 max-h-(--bits-dropdown-menu-content-available-height) w-[210px] overflow-y-auto rounded-[14px] glass p-1.5 text-ink outline-none"
-		>
-			{#each items as item (item.id)}
-				{#if item.section}<DropdownMenu.Separator class="mx-2.5 my-1.5 h-px bg-line" />{/if}
-				<DropdownMenu.Item
-					disabled={item.disabled}
-					onSelect={item.run}
-					class={[
-						'flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-base font-medium outline-none desk:text-[0.9375rem] select-none data-disabled:cursor-default data-disabled:opacity-50 data-highlighted:bg-fill desk:min-h-[38px]',
-						item.danger && 'text-danger'
-					]}
-				>
-					{#snippet child({ props })}
-						<!-- Bits UI sets `role` itself, so choices replace it here. -->
-						<div
-							{...props}
-							role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
-							aria-checked={item.checked}
-						>
-							{#if item.icon}<item.icon aria-hidden="true" size={18} />{/if}
-							{item.label}
-							{#if item.checked}<Check class="ml-auto" size={15} weight="bold" aria-hidden="true" />{/if}
+	{#if used}
+		<DropdownMenu.Portal>
+			<DropdownMenu.Content
+				forceMount
+				align="end"
+				{side}
+				sideOffset={side === 'top' ? 14 : 6}
+				collisionPadding={8}
+				class="z-50 max-h-(--bits-dropdown-menu-content-available-height) w-[210px] origin-(--bits-dropdown-menu-content-transform-origin) overflow-y-auto rounded-[14px] glass p-1.5 text-ink outline-none"
+			>
+				{#snippet child({ wrapperProps, props, open })}
+					{#if open}
+						<div {...wrapperProps}>
+							<div {...props} transition:pop|global>
+								{#each items as item (item.id)}
+									{#if item.section}<DropdownMenu.Separator class="mx-2.5 my-1.5 h-px bg-line" />{/if}
+									<DropdownMenu.Item
+										disabled={item.disabled}
+										onSelect={item.run}
+										class={[
+											'flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-base font-medium outline-none desk:text-[0.9375rem] select-none data-disabled:cursor-default data-disabled:opacity-50 data-highlighted:bg-fill desk:min-h-[38px]',
+											item.danger && 'text-danger'
+										]}
+									>
+										{#snippet child({ props })}
+											<!-- Bits UI sets `role` itself, so choices replace it here. -->
+											<div
+												{...props}
+												role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+												aria-checked={item.checked}
+											>
+												{#if item.icon}<item.icon aria-hidden="true" size={18} />{/if}
+												{item.label}
+												{#if item.checked}<Check class="ml-auto" size={15} weight="bold" aria-hidden="true" />{/if}
+											</div>
+										{/snippet}
+									</DropdownMenu.Item>
+								{/each}
+							</div>
 						</div>
-					{/snippet}
-				</DropdownMenu.Item>
-			{/each}
-		</DropdownMenu.Content>
-	</DropdownMenu.Portal>
+					{/if}
+				{/snippet}
+			</DropdownMenu.Content>
+		</DropdownMenu.Portal>
+	{/if}
 </DropdownMenu.Root>

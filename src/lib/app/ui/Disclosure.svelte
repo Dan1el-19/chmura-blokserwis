@@ -8,7 +8,7 @@
 
 <details {open} class="group/part">
 	<summary class="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 pr-2 font-medium [&::-webkit-details-marker]:hidden">
-		<CaretRight size={12} weight="bold" class="text-muted group-open/part:rotate-90" aria-hidden="true" />
+		<CaretRight size={12} weight="bold" class="text-muted transition-[rotate] duration-(--t-quick) group-open/part:rotate-90" aria-hidden="true" />
 		{label}
 	</summary>
 	<div class="pt-1 pb-3">{@render children()}</div>

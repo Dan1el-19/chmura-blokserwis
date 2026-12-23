@@ -5,6 +5,7 @@
 	import { showsFiles } from '../paths.js';
 	import SearchField from '../files/SearchField.svelte';
 	import Logo from '../ui/Logo.svelte';
+	import { drawer, fade, pop } from '../ui/motion.js';
 	import NavLinks from './NavLinks.svelte';
 	import SettingsLink from './SettingsLink.svelte';
 	import SignOut from './SignOut.svelte';
@@ -30,7 +31,7 @@
 		if (find) box.querySelector('input')?.focus();
 	};
 
-	const focusFirstLink = (menu: HTMLElement) => menu.querySelector('a')?.focus();
+	const focusFirstLink = (menu: HTMLElement) => menu.querySelector('a')?.focus({ preventScroll: true });
 
 	function close() {
 		open = false;
@@ -59,7 +60,8 @@
 			/>
 		</div>
 	{:else}
-	<div class="flex min-h-[54px] items-center py-1 pr-2 pl-5">
+	<!-- The menu comes out from under this bar. -->
+	<div class="relative z-10 flex min-h-[54px] items-center bg-panel py-1 pr-2 pl-5">
 		{#if title && !open}
 			{#if parent}
 				<a
@@ -70,14 +72,14 @@
 					<CaretLeft size={18} weight="bold" aria-hidden="true" />
 				</a>
 			{/if}
-			<div class="min-w-0 grow leading-[1.2]">
+			<div in:fade class="min-w-0 grow leading-[1.2]">
 				{#if parent}<div class="truncate text-[0.8125rem] text-muted">{parent?.name}</div>{/if}
 				<h1 class="line-clamp-2 min-h-[1.2em] text-[1.1875rem] font-semibold tracking-[-0.01em] wrap-anywhere">
 					{title.name}
 				</h1>
 			</div>
 		{:else}
-			<div class="mr-auto"><Logo /></div>
+			<div in:fade class="mr-auto"><Logo /></div>
 		{/if}
 		{#if searchable}
 			<button
@@ -101,51 +103,35 @@
 			onclick={() => (open = !open)}
 			class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[14px] hover:bg-fill"
 		>
-			{#if open}<X size={21} weight="bold" aria-hidden="true" />{:else}<List size={23} weight="bold" aria-hidden="true" />{/if}
+			{#if open}
+				<span in:pop={{ from: 0.6 }}><X size={21} weight="bold" aria-hidden="true" /></span>
+			{:else}
+				<span in:pop={{ from: 0.6 }}><List size={23} weight="bold" aria-hidden="true" /></span>
+			{/if}
 		</button>
 	</div>
 	{/if}
+	<!-- Keeps the rounded top edge of the content in place while it scrolls. -->
+	<div class="pointer-events-none absolute inset-x-0 top-full h-[26px] overflow-hidden">
+		<div class="h-[52px] rounded-t-[26px] shadow-[0_0_0_26px_var(--c-panel)]"></div>
+	</div>
 	{#if open}
 		<!-- A second way to close; the button above does the same for keyboard and screen reader. -->
 		<div
 			aria-hidden="true"
 			onclick={close}
-			class="veil absolute inset-x-0 top-full h-dvh touch-none bg-veil backdrop-blur-[9px]"
+			transition:fade
+			class="absolute inset-x-0 top-full h-dvh touch-none bg-veil backdrop-blur-[9px]"
 		></div>
-		<div class="menu absolute inset-x-0 top-full rounded-b-[28px] bg-panel px-3 pt-1.5 pb-3.5 shadow-pop" {@attach focusFirstLink}>
+		<div
+			transition:drawer
+			class="absolute inset-x-0 top-full rounded-b-[28px] bg-panel px-3 pt-1.5 pb-3.5 shadow-pop"
+			{@attach focusFirstLink}
+		>
 			<NavLinks phone />
 			<div class="mx-4 my-2 h-px bg-line"></div>
 			<SettingsLink phone />
 			<SignOut phone />
 		</div>
-	{:else}
-		<!-- Keeps the rounded top edge of the content in place while it scrolls. -->
-		<div class="pointer-events-none absolute inset-x-0 top-full h-[26px] overflow-hidden">
-			<div class="h-[52px] rounded-t-[26px] shadow-[0_0_0_26px_var(--c-panel)]"></div>
-		</div>
 	{/if}
 </header>
-
-<style>
-	@media (prefers-reduced-motion: no-preference) {
-		.menu {
-			animation: reveal 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
-		}
-		.veil {
-			animation: fade 0.18s ease-out;
-		}
-	}
-	@keyframes reveal {
-		from {
-			clip-path: inset(0 0 100% 0);
-		}
-		to {
-			clip-path: inset(0 0 -80px 0);
-		}
-	}
-	@keyframes fade {
-		from {
-			opacity: 0;
-		}
-	}
-</style>

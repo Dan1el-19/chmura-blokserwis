@@ -7,6 +7,7 @@
 	import { downloadsText, stateText } from '../data/shares.js';
 	import { formatDay, formatSize, splitName } from './format.js';
 	import { longPress } from './long-press.js';
+	import { fade } from '../ui/motion.js';
 	import RowMenu from '../ui/RowMenu.svelte';
 	import EntryCheckbox from './EntryCheckbox.svelte';
 
@@ -51,6 +52,7 @@
 
 <tr
 	{...row}
+	transition:fade
 	class={[
 		'group relative h-[60px] desk:h-11 [&>td]:border-b [&>td]:border-line',
 		selected

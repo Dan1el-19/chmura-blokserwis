@@ -7,7 +7,7 @@
 	import { page } from '$app/state';
 	import { QuoteDraftSession } from '#lib/quotes/draft-session.svelte.js';
 	import { isPending } from '#lib/quotes/ui.js';
-	import { isStage, readWizardLocation, wizardHref, wizardLabels, type WizardStage } from '#lib/quotes/wizard-state.js';
+	import { isStage, readWizardLocation, wizardHref, wizardLabels, wizardStep, type WizardStage } from '#lib/quotes/wizard-state.js';
 	import { getAccount } from '../auth/session.svelte.js';
 	import { keys } from '../data/keys.js';
 	import { knownTitle } from '../data/quotes.js';
@@ -54,6 +54,8 @@
 	/** What an archived quote was when it was put away. */
 	const stage = $derived<WizardStage>(quote?.archived ? (quote.currentRevision ? 'summary' : 'preview') : place.stage);
 	const editing = $derived(place.editing && !quote?.archived);
+	/** The edition lies one step deeper than the document it changes. */
+	const screen = $derived({ path: ['quotes', id], step: wizardStep(stage) + (editing ? 0.5 : 0) });
 	const title = $derived(session.draft?.title.trim() || 'Wycena');
 	const denied = $derived(session.failure instanceof ConnectError && session.failure.code === Code.PermissionDenied);
 	const reading = $derived(isPending(session.imported?.status));
@@ -175,7 +177,7 @@
 </script>
 
 {#if session.failure}
-	<QuoteFrame title="Wycena" actions={[]}>
+	<QuoteFrame title="Wycena" actions={[]} place={screen}>
 		{#if denied}
 			<OrganizationChoice retry={() => session.start()} />
 		{:else}
@@ -183,7 +185,7 @@
 		{/if}
 	</QuoteFrame>
 {:else if !session.loaded || !quote}
-	<QuoteFrame title={knownTitle(client, account, id) ?? 'Wycena'} actions={[]}>
+	<QuoteFrame title={knownTitle(client, account, id) ?? 'Wycena'} actions={[]} place={screen} waiting>
 		<Skeleton label="Wczytuję wycenę…" class="flex max-w-[940px] flex-col gap-5">
 			<div class="h-10 rounded-xl bg-fill"></div>
 			<div class="h-24 rounded-2xl bg-fill"></div>
@@ -193,6 +195,7 @@
 {:else}
 	<QuoteFrame
 		{title}
+		place={screen}
 		step={session.old || quote.archived ? undefined : editing ? 'Edycja' : wizardLabels[stage]}
 		stage={session.old || quote.archived || editing ? undefined : stage}
 		furthest={session.furthest}

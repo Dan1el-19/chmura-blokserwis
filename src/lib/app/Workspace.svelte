@@ -8,6 +8,7 @@
 	import { Prefetch } from './data/prefetch.js';
 	import { Drag, filesFrom, setDrag } from './files/drag.svelte.js';
 	import { LimitsDraft, setLimitsDraft } from './settings/limits.svelte.js';
+	import { Screens, setScreens } from './shell/screens.js';
 	import { PageTitle, setPageTitle } from './shell/title.svelte.js';
 	import Toast from './ui/Toast.svelte';
 	import { setToasts, Toasts } from './ui/toast.svelte.js';
@@ -16,6 +17,7 @@
 	let { children }: { children: Snippet } = $props();
 
 	setPageTitle(new PageTitle());
+	const screens = setScreens(new Screens());
 	setLimitsDraft(new LimitsDraft());
 	const toasts = new Toasts();
 	setToasts(toasts);
@@ -40,7 +42,7 @@
 	}
 </script>
 
-<svelte:window {onbeforeunload} />
+<svelte:window {onbeforeunload} onpopstate={screens.onpopstate} />
 <svelte:document
 	onpointerover={(event) => prefetch.aim(event.target)}
 	onpointercancel={() => prefetch.cancel()}
