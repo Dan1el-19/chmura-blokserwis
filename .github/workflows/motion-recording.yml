@@ -19,11 +19,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
-      - run: pnpm exec playwright test recording.spec.ts motion.spec.ts --retries 0
+      - run: pnpm exec vite build --config demo/vite.config.ts && node demo/inline.mjs
+      - run: pnpm exec playwright test motion.spec.ts demo.spec.ts --retries 0
         env:
           RECORD: '1'
-      - run: cat recording/klatki.json
-        if: always()
       - uses: actions/upload-artifact@v4
         if: always()
         with:
