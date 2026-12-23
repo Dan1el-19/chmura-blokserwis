@@ -19,7 +19,7 @@ const row = (page: Page, name: string) => page.getByRole('row', { name });
 
 test('strzałki i przyciski zmieniają plik, a okno leży w całości na ekranie', async ({ page }) => {
 	await openApp(page, { entries, previews });
-	await row(page, 'Elewacja').getByRole('button').click();
+	await row(page, 'Elewacja').getByRole('button').first().click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByRole('img', { name: 'Elewacja.jpg' })).toBeInViewport();
 	await expect(dialog.getByRole('button', { name: 'Poprzedni plik' })).toHaveCount(0);
@@ -37,7 +37,7 @@ test('strzałki i przyciski zmieniają plik, a okno leży w całości na ekranie
 
 test('Wstecz i Escape zamykają podgląd w tym samym miejscu listy', async ({ page, isMobile }) => {
 	await openApp(page, { entries, previews });
-	const target = row(page, 'Zdjęcie 35').getByRole('button');
+	const target = row(page, 'Zdjęcie 35').getByRole('button').first();
 	await target.scrollIntoViewIfNeeded();
 	const scroll = await page.evaluate(() => scrollY);
 	expect(scroll).toBeGreaterThan(0);
@@ -61,7 +61,7 @@ test('Wstecz i Escape zamykają podgląd w tym samym miejscu listy', async ({ pa
 
 test('działania z podglądu: zmiana nazwy zostawia go otwartym, a kosz zamyka', async ({ page }) => {
 	await openApp(page, { entries, previews });
-	await row(page, 'Rzut').getByRole('button').click();
+	await row(page, 'Rzut').getByRole('button').first().click();
 	const dialog = page.getByRole('dialog').first();
 	const action = async (name: string) => {
 		await dialog.getByRole('button', { name: 'Więcej działań' }).click();

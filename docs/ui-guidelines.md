@@ -29,12 +29,15 @@ Rozmiary pisma podajemy w `rem`, żeby działało powiększenie tekstu w telefon
 
 Na telefonie tytuł otwartej strony stoi w górnym pasku. Nazwa „Chmura Blokserwis” jest w menu i na logowaniu. To świadoma różnica względem makiet, tak samo jak większy odstęp nad nagłówkiem grupy niż pod nim.
 
+Każdy wiersz plików i wycen ma na końcu menu „⋯” z tymi samymi działaniami co pasek zaznaczenia. Makiety pokazywały je dopiero po zaznaczeniu, a wycen nie dało się zaznaczać. To świadoma różnica. Na telefonie „⋯” znika, gdy coś jest zaznaczone, bo dotknięcie wiersza wtedy zaznacza.
+
 ## Wyceny
 
 - Na komputerze działania kroku stoją w nagłówku strony, na telefonie w pasku na dole. Pasek ma mocniejsze tło niż zaznaczanie plików, bo leży na białym PDF.
 - W nagłówku telefonu jest nazwa kroku, a nad nią nazwa wyceny. Pięć kresek pokazuje postęp.
 - Błąd działania widać zawsze: pod nagłówkiem na komputerze i nad przyciskami na telefonie.
 - Mówimy „wersja”, nie „rewizja”.
+- Archiwizacja działa od razu i ma „Cofnij”. Usunięcie jest na zawsze, także dla zatwierdzonej wyceny, więc pyta i pokazuje jej numer.
 
 ## Zachowanie
 
