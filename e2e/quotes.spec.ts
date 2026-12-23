@@ -63,6 +63,7 @@ test.describe('lista', () => {
 			...Array.from({ length: 12 }, (_, index) => quote(`r${index}`))
 		]));
 		const box = async (row: number, text: string | RegExp) => (await list(page).nth(row).getByText(text).boundingBox())!;
+		await expect(list(page)).toHaveCount(15);
 		const heights = await list(page).evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
 		expect(new Set(heights).size).toBe(1);
 		const [client, price, menu] = [await box(1, /Wspólnota/), await box(1, /zł/), (await list(page).nth(1).getByRole('button').boundingBox())!];
