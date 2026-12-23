@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Code, ConnectError } from '@connectrpc/connect';
-	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
+	import { createInfiniteQuery, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { getAccount } from '../auth/session.svelte.js';
@@ -8,6 +8,7 @@
 		entriesOptions,
 		searchOptions,
 		FolderNotFoundError,
+		knownPath,
 		pathOptions,
 		spaceIdOf,
 		spacesOptions
@@ -19,6 +20,7 @@
 	import { viewHref, VIEWS, type View } from '../paths.js';
 	import Failure from '../ui/Failure.svelte';
 	import ListEnd from '../ui/ListEnd.svelte';
+	import RowsSkeleton from '../ui/RowsSkeleton.svelte';
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import { download, downloadMessage } from '../data/download.js';
 	import { getToasts } from '../ui/toast.svelte.js';
@@ -40,6 +42,7 @@
 	let { view }: { view: View } = $props();
 
 	const account = getAccount();
+	const client = useQueryClient();
 	const changes = getChanges();
 	const toasts = getToasts();
 	const drag = getDrag();
@@ -51,7 +54,8 @@
 	const spaceId = $derived(spaceIdOf(spaces.data, view));
 	const path = createQuery(() => ({
 		...pathOptions(account, spaceId ?? '', folderId),
-		enabled: spaceId !== undefined
+		enabled: spaceId !== undefined,
+		placeholderData: () => knownPath(client, account, spaceId ?? '', folderId)
 	}));
 	const sort = $derived(new SortChoice(account.userId, spaceId ?? ''));
 	const query = $derived({
@@ -172,6 +176,7 @@
 		history.back();
 	}
 
+	/** What the preview, which has its own buttons for the rest, keeps in its menu. */
 	const actionsOf = (file: Entry) => [
 		{ id: 'rename', label: 'Zmień nazwę', run: () => (dialog = { kind: 'rename', entry: file }) },
 		{ id: 'move', label: 'Przenieś', run: () => (dialog = { kind: 'move', entries: [file] }) },
@@ -185,6 +190,12 @@
 				void changes.trash([file]);
 			}
 		}
+	];
+
+	const rowActionsOf = (entry: Entry) => [
+		...(entry.kind === EntryKind.FILE ? [{ id: 'download', label: 'Pobierz', run: () => void save([entry]) }] : []),
+		{ id: 'share', label: 'Udostępnij', run: () => (dialog = { kind: 'share', entry }) },
+		...actionsOf(entry)
 	];
 
 	async function save(entries: Entry[]): Promise<boolean> {
@@ -240,7 +251,7 @@
 	</div>
 	{#if spaceId !== undefined}
 		<!-- Shares the line with the first heading of the list. -->
-		<div class={['relative z-10 -mr-3 ml-auto w-fit pt-2.5 desk:hidden', rows?.length && '-mb-11']}><SortMenu {sort} /></div>
+		<div class={['relative z-10 -mr-3 ml-auto w-fit pt-2.5 desk:hidden', (rows ? rows.length : !blocked.length) && '-mb-11']}><SortMenu {sort} /></div>
 	{/if}
 
 	{#if blocked.length}
@@ -248,7 +259,7 @@
 	{:else if spaces.data && spaceId === undefined}
 		<p class="py-8 text-muted desk:px-2.5">To konto nie ma dostępu do tych plików.</p>
 	{:else if !rows}
-		<p role="status" class="py-8 text-muted desk:px-2.5">{text ? 'Szukam…' : 'Wczytuję pliki…'}</p>
+		<RowsSkeleton kind="files" label={text ? 'Szukam…' : 'Wczytuję pliki…'} />
 	{:else}
 		{#if rows.length}
 			<FileList
@@ -260,6 +271,7 @@
 				{dragOf}
 				linkOf={(entry) => shares.data?.get(entry.id)?.[0]}
 				onshare={(entry) => (dialog = { kind: 'share', entry })}
+				actionsOf={rowActionsOf}
 				onopen={(file) => openPreview(file.id)}
 			/>
 		{:else if !entries.hasNextPage}

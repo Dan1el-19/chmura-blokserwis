@@ -6,14 +6,15 @@
 		'ml-0.5 h-[50px] shrink-0 cursor-pointer rounded-[21px] bg-accent px-5 font-semibold text-on-accent hover:brightness-110 desk:ml-1 desk:h-[38px] desk:rounded-[10px] desk:px-4';
 </script>
 
-<script lang="ts">
+<script lang="ts" generics="Item extends { id: string }">
 	import { X } from 'phosphor-svelte';
 	import type { Snippet } from 'svelte';
 	import { isForPage } from '../shortcuts.js';
 	import { countLabel, type Selection } from './selection.svelte.js';
 
 	/** The bar at the bottom that shows how much is selected; `children` are the actions. */
-	let { selection, children }: { selection: Selection; children: Snippet } = $props();
+	type Props = { selection: Selection<Item>; label?: string; children: Snippet };
+	let { selection, label = 'Zaznaczone pliki', children }: Props = $props();
 
 	function onkeydown(event: KeyboardEvent) {
 		if (!isForPage(event) || event.altKey || event.shiftKey) return;
@@ -30,7 +31,7 @@
 {#if selection.count}
 	<div
 		role="toolbar"
-		aria-label="Zaznaczone pliki"
+		aria-label={label}
 		data-bottom-bar
 		class="bar fixed inset-x-3 z-20 flex items-center rounded-[27px] bg-glass p-1.5 shadow-pop ring-1 ring-edge backdrop-blur-[14px] backdrop-saturate-[1.8] ring-inset desk:right-auto desk:left-[calc(50%+132px)] desk:-translate-x-1/2 desk:gap-0.5 desk:rounded-2xl"
 	>

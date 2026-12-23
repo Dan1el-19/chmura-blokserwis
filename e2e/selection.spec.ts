@@ -48,6 +48,25 @@ test('skróty: Shift, P, Ctrl+A i Escape', async ({ page, isMobile }) => {
 	expect(downloads).toHaveLength(3);
 });
 
+test('menu wiersza działa bez zaznaczania i nie otwiera pliku', async ({ page }) => {
+	await openApp(page, { entries });
+	const menu = page.getByRole('button', { name: 'Działania: Oferta.pdf' });
+	await menu.click();
+	await expect(page.getByRole('menuitem')).toHaveText(['Pobierz', 'Udostępnij', 'Zmień nazwę', 'Przenieś', 'Szczegóły', 'Do kosza']);
+	await page.keyboard.press('Escape');
+	await expect(menu).toBeFocused();
+	await page.getByRole('button', { name: 'Działania: Umowy' }).click();
+	await expect(page.getByRole('menuitem').first()).toHaveText('Udostępnij');
+	await page.keyboard.press('Escape');
+	await expect(page).toHaveURL('/');
+	await menu.click();
+	await page.getByRole('menuitem', { name: 'Do kosza' }).click();
+	await expect(row(page, 'Oferta')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Cofnij' }).click();
+	await expect(row(page, 'Oferta')).toHaveCount(1);
+	await expect(bar(page)).toHaveCount(0);
+});
+
 test('zmiana nazwy, szczegóły i kosz z cofnięciem', async ({ page }) => {
 	await openApp(page, { entries });
 	await box(page, 'Oferta.pdf').click();

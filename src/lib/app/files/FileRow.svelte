@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { Link } from 'phosphor-svelte';
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
+	import type { ComponentProps } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { ShareLink } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import { downloadsText, stateText } from '../data/shares.js';
 	import { formatDay, formatSize, splitName } from './format.js';
 	import { longPress } from './long-press.js';
-	import RowCheckbox from './RowCheckbox.svelte';
+	import RowMenu from '../ui/RowMenu.svelte';
+	import EntryCheckbox from './EntryCheckbox.svelte';
 
 	type Props = {
 		entry: Entry;
@@ -23,10 +25,11 @@
 		onselect: (range: boolean) => void;
 		onopen: () => void;
 		onshare: () => void;
+		actions: ComponentProps<typeof RowMenu>['items'];
 		/** Dragging and dropping. */
 		row?: HTMLAttributes<HTMLElement>;
 	};
-	let { entry, href, now, added = false, place, link, selected, selecting, onselect, onopen, onshare, row }: Props = $props();
+	let { entry, href, now, added = false, place, link, selected, selecting, onselect, onopen, onshare, actions, row }: Props = $props();
 
 	const folder = $derived(entry.kind === EntryKind.FOLDER);
 	const name = $derived(folder ? { stem: entry.name, ext: '' } : splitName(entry.name));
@@ -51,14 +54,14 @@
 	class={[
 		'group relative h-[60px] desk:h-11 [&>td]:border-b [&>td]:border-line',
 		selected
-			? '[&>td]:bg-selection [&>td:first-child]:rounded-l-xl [&>td:nth-child(2)]:rounded-r-xl desk:[&>td:nth-child(2)]:rounded-r-none desk:[&>td:last-child]:rounded-r-xl'
+			? '[&>td]:bg-selection [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl'
 			: 'hover:bg-hover',
 		'data-over:[&>td]:bg-selection'
 	]}
 	{@attach longPress(() => selected || onselect(false))}
 >
 	<td>
-		<RowCheckbox {entry} {selected} {onselect} />
+		<EntryCheckbox {entry} {selected} {onselect} />
 	</td>
 	<td class="pl-1.5 desk:pr-2.5 desk:pl-0">
 		<div class="flex items-center">
@@ -105,6 +108,10 @@
 	</td>
 	<td class="hidden px-2.5 text-muted desk:table-cell">{size}</td>
 	<td class="hidden px-2.5 text-right text-muted desk:table-cell">{changed}</td>
+	<td>
+		<!-- On the phone a tap in a row then only selects. -->
+		<RowMenu name={entry.name} items={actions} class={['h-[59px] w-11 rounded-[14px] desk:ml-auto desk:h-8 desk:w-9 desk:rounded-[9px]', selecting && 'invisible']} />
+	</td>
 </tr>
 
 <style>

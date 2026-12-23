@@ -110,7 +110,9 @@ it('błąd drugiej strony zostawia wczytane pliki i ponawia tylko tę stronę', 
 	await screen.getByRole('button', { name: 'Spróbuj ponownie' }).click();
 	await expect.element(screen.getByText('Rzut parteru')).toBeVisible();
 	await expect.element(screen.getByText('Umowy')).toBeVisible();
-	expect(fixture.listEntries.mock.calls.map(([request]) => request.pageToken)).toEqual(['t2']);
+	// The pointer left by the previous test can rest on the folder, whose content then loads ahead.
+	const opened = fixture.listEntries.mock.calls.filter(([request]) => !request.parentId);
+	expect(opened.map(([request]) => request.pageToken)).toEqual(['t2']);
 	await expect.element(screen.getByRole('button', { name: 'Pokaż więcej' })).not.toBeInTheDocument();
 });
 

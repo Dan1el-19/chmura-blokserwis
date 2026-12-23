@@ -12,6 +12,7 @@
 	import PageHeading from '../shell/PageHeading.svelte';
 	import Failure from '../ui/Failure.svelte';
 	import ListEnd from '../ui/ListEnd.svelte';
+	import RowsSkeleton from '../ui/RowsSkeleton.svelte';
 	import Segments from '../ui/Segments.svelte';
 	import DeleteDialog from './DeleteDialog.svelte';
 	import RestoreConflictDialog from './RestoreConflictDialog.svelte';
@@ -77,7 +78,7 @@
 {:else if spaces.data && spaceId === undefined}
 	<p class="py-8 text-muted desk:px-2.5">To konto nie ma dostępu do tych plików.</p>
 {:else if !items}
-	<p role="status" class="py-8 text-muted desk:px-2.5">Wczytuję kosz…</p>
+	<RowsSkeleton kind="trash" label="Wczytuję kosz…" />
 {:else}
 	{#if items.length}
 		<TrashList {items} {root} {selection} onrestore={(entry) => void restore([entry])} />

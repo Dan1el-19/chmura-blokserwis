@@ -30,6 +30,10 @@ service QuoteService {
   rpc SaveDraft(SaveDraftRequest) returns (SaveDraftResponse);
   rpc ArchiveQuote(ArchiveQuoteRequest) returns (ArchiveQuoteResponse);
   rpc RestoreQuote(RestoreQuoteRequest) returns (RestoreQuoteResponse);
+  // Removes the quote for good, with its revisions, conversation, sheets and
+  // PDFs. Its official number is never given to another quote. A repeated call
+  // by the same person succeeds.
+  rpc DeleteQuote(DeleteQuoteRequest) returns (DeleteQuoteResponse);
 }
 
 enum QuotePriceMode {
@@ -129,6 +133,13 @@ message RestoreQuoteRequest {
   int64 expected_version = 2;
   string idempotency_key = 3;
 }
+
+message DeleteQuoteRequest {
+  string quote_id = 1;
+  int64 expected_version = 2;
+}
+
+message DeleteQuoteResponse {}
 
 message CreateQuoteResponse {
   Quote quote = 1;
