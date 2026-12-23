@@ -31,7 +31,7 @@
 		<Dialog.Content
 			forceMount
 			aria-describedby={undefined}
-			class="fixed inset-x-2 bottom-[max(8px,env(safe-area-inset-bottom))] z-50 flex max-h-[calc(100dvh-24px)] flex-col gap-[18px] overflow-y-auto rounded-[34px] glass px-[18px] pt-[22px] pb-[18px] text-ink outline-none desk:inset-x-auto desk:top-1/2 desk:bottom-auto desk:left-1/2 desk:w-[460px] desk:-translate-x-1/2 desk:-translate-y-1/2 desk:rounded-[26px] desk:p-[26px]"
+			class="fixed inset-x-2 bottom-[max(8px,env(safe-area-inset-bottom))] z-50 flex max-h-[calc(100dvh-24px)] flex-col gap-[18px] overflow-y-auto rounded-t-[34px] rounded-b-edge glass px-[18px] pt-[22px] pb-[18px] text-ink outline-none desk:inset-x-auto desk:top-1/2 desk:bottom-auto desk:left-1/2 desk:w-[460px] desk:-translate-x-1/2 desk:-translate-y-1/2 desk:rounded-[26px] desk:p-[26px]"
 		>
 			{#snippet child({ props, open })}
 				{#if open}

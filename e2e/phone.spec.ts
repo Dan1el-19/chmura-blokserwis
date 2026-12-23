@@ -1,4 +1,4 @@
-import { expect, test } from 'playwright/test';
+import { expect, test, type Locator } from 'playwright/test';
 import { file, folder, openApp } from './support/app.js';
 
 test.beforeEach(({ isMobile }) => test.skip(!isMobile, 'układ telefonu'));
@@ -56,6 +56,44 @@ test('przyciski górnego paska stoją w połowie jego wysokości, także przy sz
 	expect(await offset('Szukaj')).toBeLessThan(1);
 	await header.getByRole('button', { name: 'Szukaj' }).click();
 	expect(await offset('Zamknij szukanie')).toBeLessThan(1);
+});
+
+test('nazwa w górnym pasku stoi wszędzie na tej samej wysokości', async ({ page, context, request }) => {
+	const middle = async (item: Locator) => {
+		const { y, height } = (await item.boundingBox())!;
+		return y + height / 2;
+	};
+	const header = page.getByRole('banner');
+	await openApp(page, { entries: [folder('Umowy', { id: 'u' }), file('Oferta.pdf')] });
+	const files = await middle(header.getByRole('heading', { name: 'Pliki wspólne' }));
+	await header.getByRole('button', { name: 'Otwórz menu' }).click();
+	expect(await middle(header.getByText('Chmura Blokserwis'))).toBeCloseTo(files, 0);
+	for (const name of ['Kosz', 'Ustawienia']) {
+		await header.getByRole('link', { name }).click();
+		expect(await middle(header.getByRole('heading', { name }))).toBeCloseTo(files, 0);
+		await header.getByRole('button', { name: 'Otwórz menu' }).click();
+	}
+
+	const signIn = await context.newPage();
+	await openApp(signIn, { signedIn: false });
+	expect(await middle(signIn.getByRole('banner').getByText('Chmura Blokserwis'))).toBeCloseTo(files, 0);
+
+	const address = `naglowek-${crypto.randomUUID().slice(0, 8)}`;
+	await request.put(`http://localhost:8787/test/${address}`, { data: { root: { id: 'k', name: 'Zdjęcia', children: [] } } });
+	const client = await context.newPage();
+	await client.goto(`/s/${address}`);
+	expect(await middle(client.getByRole('banner').getByText('Chmura Blokserwis'))).toBeCloseTo(files, 0);
+});
+
+test('okno na dole ekranu ma dolne rogi ostrzejsze niż górne', async ({ page }) => {
+	await openApp(page, { entries: [folder('Umowy')] });
+	await page.getByRole('button', { name: 'Działania: Umowy' }).click();
+	await page.getByRole('menuitem', { name: 'Zmień nazwę' }).click();
+	const corners = await page.getByRole('dialog').evaluate((element) => {
+		const { borderTopLeftRadius, borderTopRightRadius, borderBottomLeftRadius, borderBottomRightRadius } = getComputedStyle(element);
+		return [borderTopLeftRadius, borderTopRightRadius, borderBottomRightRadius, borderBottomLeftRadius];
+	});
+	expect(corners).toEqual(['34px', '34px', '20px', '20px']);
 });
 
 // The gesture belongs to the browser and cannot be played here, so only the setting is checked.

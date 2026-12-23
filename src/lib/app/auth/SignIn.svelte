@@ -60,9 +60,7 @@
 
 <div class="flex min-h-dvh flex-col bg-panel desk:flex-row">
 	<div class="flex grow flex-col desk:w-[380px] desk:grow-0 desk:border-r desk:border-line">
-		<header
-			class="flex h-[54px] items-start px-5 pt-3 desk:h-[120px] desk:px-8 desk:pt-[26px]"
-		>
+		<header class="phone-bar px-5 desk:h-[120px] desk:items-start desk:px-8 desk:pt-[26px]">
 			<Logo />
 		</header>
 		<main

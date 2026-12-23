@@ -83,7 +83,7 @@
 					<div {...props} transition:sheet|global onoutroend={() => leaving?.left()}>
 						{#if desk.current}{@render arrow(-1)}{/if}
 						<div
-							class="min-w-0 rounded-[36px] glass px-2.5 pb-2.5 desk:shrink desk:grow-0 desk:basis-[min(860px,calc((100dvh-200px)*1.7))] desk:rounded-[26px] desk:p-3"
+							class="min-w-0 rounded-t-[36px] rounded-b-edge glass px-2.5 pb-2.5 desk:shrink desk:grow-0 desk:basis-[min(860px,calc((100dvh-200px)*1.7))] desk:rounded-[26px] desk:p-3"
 						>
 							{#if !desk.current}
 								<Dialog.Close aria-label="Zamknij podgląd" class="grid h-7 w-full cursor-pointer place-items-center">

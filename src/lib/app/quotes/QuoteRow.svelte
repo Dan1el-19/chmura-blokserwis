@@ -40,37 +40,40 @@
 <li
 	transition:fade
 	class={[
-		'group relative flex min-h-[84px] items-start border-b border-line py-[11px] desk:min-h-12 desk:items-center desk:gap-4 desk:py-0',
+		'group relative flex min-h-[62px] items-center border-b border-line desk:min-h-[49px] desk:gap-4',
 		selected ? 'rounded-xl bg-selection' : 'hover:bg-hover'
 	]}
 	{@attach longPress(() => selected || onselect(false))}
 >
-	<RowCheckbox name={title} {selected} {onselect} class="-mt-[11px] h-12 w-12 desk:mt-0 desk:-mr-3 desk:w-[45px]">
+	<RowCheckbox name={title} {selected} {onselect} class="w-12 self-stretch desk:-mr-3 desk:w-[45px]">
 		<span class={quote.number ? 'text-folder' : 'text-faint'}><QuoteIcon size={25} /></span>
 	</RowCheckbox>
-	<div class="min-w-0 grow desk:contents">
-		<a
-			href={quoteHref(quote.id)}
-			{onclick}
-			draggable="false"
-			{title}
-			class="block leading-[1.3] font-medium wrap-anywhere after:absolute after:inset-0 desk:min-w-0 desk:grow desk:basis-0 desk:truncate"
-		>
-			<span class="text-base desk:text-[0.9375rem]">{title}</span>
-		</a>
-		<div class="text-sm wrap-anywhere text-muted desk:hidden">{[draft?.client, date].filter(Boolean).join(', ')}</div>
-		<div class="hidden w-[24%] shrink-0 truncate text-muted desk:block" title={draft?.client}>
-			{draft?.client || 'Bez klienta'}
-		</div>
-		<div class="flex items-baseline justify-between gap-3 pt-[3px] desk:contents">
-			<span class={['text-sm desk:w-[118px] desk:shrink-0 desk:text-[0.9375rem]', quote.number ? 'text-muted desk:text-ink' : 'text-muted']}>
-				{quote.number || 'Szkic'}
+	<!-- On the phone two lines: name and price, then who and when with the number. What does not fit on the right goes under what is on the left. -->
+	<div class="min-w-0 grow py-2 desk:contents">
+		<div class="flex flex-wrap items-baseline gap-x-3 desk:contents">
+			<a
+				href={quoteHref(quote.id)}
+				{onclick}
+				draggable="false"
+				{title}
+				class="block min-w-0 grow basis-32 leading-[1.3] font-medium wrap-anywhere after:absolute after:inset-0 desk:basis-0 desk:truncate"
+			>
+				<span class="text-base desk:text-[0.9375rem]">{title}</span>
+			</a>
+			<span class="ml-auto text-base font-medium desk:order-1 desk:ml-0 desk:w-[148px] desk:shrink-0 desk:text-right desk:text-[0.9375rem]">
+				{value}
 			</span>
-			<span class="hidden w-[94px] shrink-0 text-muted desk:block">{date}</span>
-			<span class="text-base font-medium desk:w-[148px] desk:shrink-0 desk:text-right desk:text-[0.9375rem]">{value}</span>
+		</div>
+		<div class="flex flex-wrap items-baseline gap-x-3 text-sm text-muted desk:contents desk:text-[0.9375rem] desk:leading-[1.35]">
+			<span class="min-w-0 grow basis-32 wrap-anywhere desk:hidden">
+				{draft?.client && date ? `${draft.client}, ` : draft?.client}<span class="whitespace-nowrap">{date}</span>
+			</span>
+			<span class="hidden w-[24%] shrink-0 truncate desk:block" title={draft?.client}>{draft?.client || 'Bez klienta'}</span>
+			<span class={['ml-auto shrink-0 desk:ml-0 desk:w-[118px]', quote.number && 'desk:text-ink']}>{quote.number || 'Szkic'}</span>
+			<span class="hidden w-[94px] shrink-0 desk:block">{date}</span>
 		</div>
 	</div>
-	<RowMenu name={title} items={actions} class={['-mt-[11px] h-12 w-11 rounded-[14px] desk:mt-0 desk:-ml-2.5 desk:h-8 desk:w-9 desk:rounded-[9px]', selecting && 'invisible']} />
+	<RowMenu name={title} items={actions} class={['h-[59px] w-11 rounded-[14px] desk:order-1 desk:-ml-2.5 desk:h-8 desk:w-9 desk:rounded-[9px]', selecting && 'invisible']} />
 </li>
 
 <style>
