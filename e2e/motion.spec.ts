@@ -49,7 +49,7 @@ test('strona działa od razu, gdy okno jeszcze znika', async ({ page }) => {
 	await openApp(page, { entries });
 	await actions(page, 'Dach.pdf').click();
 	await page.getByRole('menuitem', { name: 'Szczegóły' }).click();
-	await expect(page.getByRole('dialog')).toBeVisible();
+	await expect(page.getByRole('dialog')).not.toHaveAttribute('data-moving');
 	// Slow enough to look at the page while the window goes away.
 	await page.addStyleTag({ content: ':root { --t-quick: 1500ms !important }' });
 	const target = (await page.getByRole('button', { name: 'Elewacja' }).first().boundingBox())!;
