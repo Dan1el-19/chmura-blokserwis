@@ -47,7 +47,7 @@ test.describe('lista', () => {
 		await open(page, '/wyceny', new FakeQuotes(Array.from({ length: 45 }, (_, index) => quote(`q${index}`))));
 		await expect(list(page).first()).toBeVisible();
 		await expect(async () => {
-			await page.mouse.wheel(0, 3000);
+			await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
 			await list(page).last().scrollIntoViewIfNeeded();
 			await expect(list(page)).toHaveCount(45, { timeout: 300 });
 		}).toPass();
