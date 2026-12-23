@@ -1,4 +1,14 @@
-# Odbiór kreatora wycen — 16 listopada 2026
+# Odbiór kreatora wycen
+
+## Nowy interfejs, od etapu 6
+
+- `pnpm test:e2e e2e/quotes.spec.ts`: lista, import, edycja, asystent, zatwierdzenie, archiwum i stare wyceny z udawanym serwerem (`e2e/support/quotes.ts`), w Chromium, Firefoksie i WebKit.
+- `playwright.quotes-integrated.config.ts` uruchamia test w UniSourceGO, tak jak opisano niżej. Prawdziwy serwer, baza i PDF.
+- `e2e/quotes-live.spec.ts` wymaga osobnego środowiska odbiorowego i `E2E_QUOTES_LIVE=1`.
+
+## Poprzedni interfejs, 16 listopada 2026
+
+Polecenia i liczby poniżej dotyczą commitu `4a8cb99`. Konfiguracji `quotes-wizard` już nie ma.
 
 Zmiany są przygotowywane na `main` w Chmurze oraz UniSourceGO. Testy opisane poniżej nie są dowodem wdrożenia ani odbioru zalogowanej sesji na produkcji. Produkcyjne wyceny nie były czyszczone.
 

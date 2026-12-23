@@ -115,7 +115,7 @@
 {:else if preview?.kind === 'PDF'}
 	{#key preview.url}
 		<div class="p-(--pdf-margin,12px)">
-			<PdfPreview {name} url={preview.url} {onerror} onunsupported={() => (preview = null)} />
+			<PdfPreview {name} source={preview.url} {onerror} onunsupported={() => (preview = null)} />
 		</div>
 	{/key}
 {:else if preview?.kind === 'TEXT'}

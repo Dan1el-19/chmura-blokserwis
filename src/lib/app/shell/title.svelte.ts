@@ -1,7 +1,7 @@
 import { createContext } from 'svelte';
 
-/** `name` is missing while it loads. `parent` adds the way back. */
-export type Title = { name: string | undefined; parent?: { name: string; href: string } };
+/** `name` is missing while it loads. `parent` adds the way back; `back` says where it leads when the name does not. */
+export type Title = { name: string | undefined; parent?: { name: string; href: string; back?: string } };
 
 /** What the open page is called; on the phone the header shows it. */
 export class PageTitle {

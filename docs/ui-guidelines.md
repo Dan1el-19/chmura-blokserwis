@@ -20,6 +20,7 @@ Obowiązują dla nowego interfejsu w `src/lib/app`. Decyzje opisuje
 | Wiersz listy | 44 px | 60 px |
 | Wiersz kosza | 48 px | 62 px |
 | Wiersz na stronie klienta | 56 px | 64 px |
+| Wiersz wyceny | 48 px | 84 px |
 | Pozycja menu działań | 38 px | 46 px |
 | Pozycja nawigacji | 38 px | 52 px |
 | Tytuł strony | 25 px | 23 px |
@@ -27,6 +28,13 @@ Obowiązują dla nowego interfejsu w `src/lib/app`. Decyzje opisuje
 Rozmiary pisma podajemy w `rem`, żeby działało powiększenie tekstu w telefonie.
 
 Na telefonie tytuł otwartej strony stoi w górnym pasku. Nazwa „Chmura Blokserwis” jest w menu i na logowaniu. To świadoma różnica względem makiet, tak samo jak większy odstęp nad nagłówkiem grupy niż pod nim.
+
+## Wyceny
+
+- Na komputerze działania kroku stoją w nagłówku strony, na telefonie w pasku na dole. Pasek ma mocniejsze tło niż zaznaczanie plików, bo leży na białym PDF.
+- W nagłówku telefonu jest nazwa kroku, a nad nią nazwa wyceny. Pięć kresek pokazuje postęp.
+- Błąd działania widać zawsze: pod nagłówkiem na komputerze i nad przyciskami na telefonie.
+- Mówimy „wersja”, nie „rewizja”.
 
 ## Zachowanie
 

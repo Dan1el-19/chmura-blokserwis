@@ -42,6 +42,16 @@ export class AppSession {
 		}
 	}
 
+	/** Organizations the person belongs to; quotes work in one of them only. */
+	get organizations(): { id: string; name: string }[] {
+		return (this.clerk?.user?.organizationMemberships ?? []).map(({ organization: { id, name } }) => ({ id, name }));
+	}
+
+	/** The session stays the same, so nothing open is lost; only the next tokens name the organization. */
+	async selectOrganization(organization: string): Promise<void> {
+		await this.clerk?.setActive({ organization });
+	}
+
 	dispose(): void {
 		this.#disposed = true;
 		this.#revision++;

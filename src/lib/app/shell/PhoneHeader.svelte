@@ -13,6 +13,8 @@
 	let { open = $bindable() }: { open: boolean } = $props();
 	const pageTitle = getPageTitle();
 	const title = $derived(pageTitle.current);
+	/** Read with `?.`: when the next page has no parent, the link can update once more before it goes away. */
+	const parent = $derived(title?.parent);
 	let toggle = $state<HTMLButtonElement>();
 	let opener = $state<HTMLButtonElement>();
 	let find = $state(false);
@@ -59,17 +61,17 @@
 	{:else}
 	<div class="flex min-h-[54px] items-center py-1 pr-2 pl-5">
 		{#if title && !open}
-			{#if title.parent}
+			{#if parent}
 				<a
-					href={title.parent.href}
-					aria-label="Wróć do: {title.parent.name}"
+					href={parent?.href}
+					aria-label="Wróć do: {parent?.back ?? parent?.name}"
 					class="-ml-3.5 grid size-11 shrink-0 place-items-center rounded-[14px] text-muted hover:bg-fill"
 				>
 					<CaretLeft size={18} weight="bold" aria-hidden="true" />
 				</a>
 			{/if}
 			<div class="min-w-0 grow leading-[1.2]">
-				{#if title.parent}<div class="truncate text-[0.8125rem] text-muted">{title.parent.name}</div>{/if}
+				{#if parent}<div class="truncate text-[0.8125rem] text-muted">{parent?.name}</div>{/if}
 				<h1 class="line-clamp-2 min-h-[1.2em] text-[1.1875rem] font-semibold tracking-[-0.01em] wrap-anywhere">
 					{title.name}
 				</h1>

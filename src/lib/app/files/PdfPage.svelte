@@ -8,8 +8,9 @@
 		ratio: number;
 		/** Whether the text can be selected and read aloud. */
 		text: boolean;
+		ondrawn?: () => void;
 	};
-	let { pdf, number, ratio, text }: Props = $props();
+	let { pdf, number, ratio, text, ondrawn }: Props = $props();
 
 	/** Phones refuse to draw a larger canvas. */
 	const MAX_PIXELS = 16_000_000;
@@ -57,6 +58,7 @@
 				}
 				await Promise.all([drawing.promise, writing?.render()]);
 				failed = false;
+				ondrawn?.();
 			} catch {
 				if (!left) failed = true;
 			}

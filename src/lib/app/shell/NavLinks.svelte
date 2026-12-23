@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { PUBLIC_QUOTES_API_URL } from '$app/env/public';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { getAccount } from '../auth/session.svelte.js';
 	import { spaceIdOf, spacesOptions } from '../data/catalog.js';
 	import { getDrag } from '../files/drag.svelte.js';
-	import { currentView, showsFiles, TRASH, viewHref, VIEWS, type View } from '../paths.js';
+	import { currentView, QUOTES, showsFiles, showsQuotes, TRASH, viewHref, VIEWS, type View } from '../paths.js';
+	import QuoteIcon from '../quotes/QuoteIcon.svelte';
 	import NavItem from './NavItem.svelte';
 
 	let { phone = false }: { phone?: boolean } = $props();
@@ -48,6 +50,15 @@
 			{@render icon(view)}{label}
 		</NavItem>
 	{/each}
+	{#if PUBLIC_QUOTES_API_URL}
+		<NavItem
+			{phone}
+			href={QUOTES}
+			current={showsQuotes(page.url.pathname) && 'page'}
+		>
+			<QuoteIcon size={22} />Wyceny
+		</NavItem>
+	{/if}
 	<NavItem {phone} href={TRASH} current={page.url.pathname === TRASH && 'page'}>
 		<svg width="22" height="22" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="shrink-0">
 			<g opacity=".45">

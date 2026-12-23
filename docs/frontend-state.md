@@ -100,14 +100,36 @@ until the app closes.
 `?folder=<id>` inside a folder, `/trash` with `?pliki=prywatne` for private files, and
 `/settings`. The address alone decides what is shown, so direct links and
 the Back button need no extra state. Search adds `&szukaj=<text>`. An open preview is kept in
-the history entry (`page.state.podglad`), so Back closes it and leaves the list in place. `/main` and `/shares` lead to `/` permanently; `/wyceny`
-does so temporarily, until stage 6. Whether the folder list in the side panel is collapsed is
+the history entry (`page.state.podglad`), so Back closes it and leaves the list in place. `/main` and `/shares` lead to `/` permanently.
+`/wyceny` lists quotes (`?archiwum=1` for the archive), `/wyceny/nowa` starts one and
+`/wyceny/<id>?step=<step>&edit=1` names the open step. Whether the folder list in the side panel is collapsed is
 kept in `localStorage`, and so are the sort order and the file kind filter.
+
+## Quotes
+
+`src/lib/quotes` holds the behaviour without any screen, `src/lib/app/quotes` the screens.
+`QuoteDraftSession` lives as long as one quote is open, so moving between steps loses neither
+unsaved fields nor the work of the assistant. It owns `QuoteAssistant` and `QuoteDocument`.
+
+- Fields are saved 800 ms after the last change, once every line has a name, a quantity and a
+  price; the server refuses other drafts. Leaving with unsaved changes asks first.
+- Each save names the version it was based on. When someone saved a newer one, saving stops until
+  the person loads it; what was typed stays as text to copy.
+- Steps are shallow navigations. The address decides which one is shown, so Back works; the server
+  also remembers the step for the next visit.
+- Approving works only while the PDF of exactly the saved version is on the screen.
+- The assistant costs money, so only a button starts it. A proposal changes nothing until applied.
+- Quotes made before the wizard (`documentSchemaVersion` other than 2) can be read, downloaded and
+  archived, not changed. Their document is a page in an `iframe` without any rights.
+- Only one organization can use quotes; the server decides. A refusal shows the organizations of
+  the person to choose from.
+- Without `PUBLIC_QUOTES_API_URL` the menu has no `Wyceny`.
 
 ## Verification
 
 - `pnpm check`, `pnpm lint`, `pnpm test`, `pnpm build`.
-- `pnpm test:e2e` runs the built app in Chromium, Firefox and a phone-sized Chromium.
+- `pnpm test:e2e` runs the built app in Chromium, Firefox and a phone-sized Chromium, and quotes
+  also in WebKit as an iPhone.
   `e2e/support/app.ts` replaces Clerk and the API, and `e2e/support/share-api.ts` is a stand-in
-  backend for the client page, so a pass says nothing about the real
+  backend for the client page, `e2e/support/quotes.ts` for quotes, so a pass says nothing about the real
   Clerk or production. Those need a separate check with a test account.

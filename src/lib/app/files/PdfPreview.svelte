@@ -9,13 +9,16 @@
 
 	type Props = {
 		name: string;
-		url: string;
+		/** Where the file is, or the file itself. */
+		source: string | Uint8Array;
 		/** The address does not answer. */
-		onerror: () => void;
+		onerror?: () => void;
 		/** Too large, damaged or protected with a password. */
 		onunsupported: () => void;
+		/** The first page is on the screen. */
+		onshown?: () => void;
 	};
-	let { name, url, onerror, onunsupported }: Props = $props();
+	let { name, source, onerror, onunsupported, onshown }: Props = $props();
 
 	/** Drawn by the app itself, because Safari on the iPhone does not scroll a PDF inside a page. */
 	let pdf = $state.raw<PDFDocumentProxy>();
@@ -26,9 +29,16 @@
 	onMount(async () => {
 		try {
 			const { openPdf } = await import('./pdf.js');
-			const response = await fetch(url, { signal: controller.signal, cache: 'no-store', referrerPolicy: 'no-referrer' });
-			if (!response.ok) return onerror();
-			const opened = await openPdf(await readPdfResponse(response));
+			let bytes: Uint8Array;
+			if (typeof source === 'string') {
+				const response = await fetch(source, { signal: controller.signal, cache: 'no-store', referrerPolicy: 'no-referrer' });
+				if (!response.ok) return onerror?.();
+				bytes = await readPdfResponse(response);
+			} else {
+				// Reading takes the memory away from whoever holds the file.
+				bytes = source.slice();
+			}
+			const opened = await openPdf(bytes);
 			if (controller.signal.aborted) return opened.close();
 			close = opened.close;
 			const { width, height } = (await opened.pdf.getPage(1)).getViewport({ scale: 1 });
@@ -37,7 +47,7 @@
 		} catch (cause) {
 			if (controller.signal.aborted) return;
 			// A broken connection, as opposed to a file that cannot be shown.
-			if (cause instanceof TypeError) onerror();
+			if (cause instanceof TypeError) onerror?.();
 			else onunsupported();
 		}
 	});
@@ -49,7 +59,7 @@
 
 {#snippet pages(document: PDFDocumentProxy, text: boolean)}
 	{#each { length: document.numPages }, index (index)}
-		<PdfPage pdf={document} number={index + 1} {ratio} {text} />
+		<PdfPage pdf={document} number={index + 1} {ratio} {text} ondrawn={index ? undefined : onshown} />
 	{/each}
 {/snippet}
 
