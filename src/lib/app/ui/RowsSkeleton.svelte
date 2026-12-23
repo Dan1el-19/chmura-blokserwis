@@ -9,7 +9,7 @@
 		trash: 'h-[46px] desk:h-[43px] desk:border-b',
 		quotes: 'h-0 desk:h-10 desk:border-b'
 	};
-	const ROWS = { files: 'h-[60px] desk:h-11', trash: 'h-[62px] desk:h-12', quotes: 'h-[94px] desk:h-12' };
+	const ROWS = { files: 'h-[60px] desk:h-11', trash: 'h-[62px] desk:h-12', quotes: 'h-[62px] desk:h-12' };
 	/** Widths of names, so the rows do not look like a table of equal cells. */
 	const NAMES = ['58%', '40%', '66%', '48%', '34%', '61%', '44%', '52%'];
 </script>

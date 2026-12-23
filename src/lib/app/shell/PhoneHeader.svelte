@@ -46,10 +46,10 @@
 
 <svelte:window {onkeydown} />
 
-<header class="sticky top-0 z-30 bg-panel pt-[env(safe-area-inset-top)]">
+<header class="sticky top-0 z-30 bg-panel">
 	{#if finding && !open}
 		<h1 class="sr-only">{title?.name}</h1>
-		<div class="flex h-[54px] items-center pr-2 pl-3" {@attach focusField}>
+		<div class="phone-bar pr-2 pl-3" {@attach focusField}>
 			<SearchField
 				phone
 				onclose={() => {
@@ -59,7 +59,7 @@
 			/>
 		</div>
 	{:else}
-	<div class="flex min-h-[54px] items-center py-1 pr-2 pl-5">
+	<div class="phone-bar pr-2 pl-5">
 		{#if title && !open}
 			{#if parent}
 				<a

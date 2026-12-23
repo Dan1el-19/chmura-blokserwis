@@ -77,6 +77,8 @@
 	--shadow-drop: 0 4px 12px var(--c-shadow);
 	/* Below this width the app uses the phone layout. */
 	--breakpoint-desk: 900px;
+	/* The lower corners of a window on the phone, which stands just above the straight edge of the browser. */
+	--radius-edge: 20px;
 	--color-canvas: var(--c-canvas);
 	--color-panel: var(--c-panel);
 	--color-ink: var(--c-ink);
@@ -114,6 +116,14 @@
 	background-color: var(--c-pop);
 	box-shadow: 0 0 0 1px var(--c-edge), inset 0 1px 0 var(--c-glint), 0 16px 36px var(--c-shadow);
 	backdrop-filter: blur(24px) saturate(1.8);
+}
+
+/* The top bar of every phone page, so the name stands at the same height everywhere. */
+@utility phone-bar {
+	display: flex;
+	align-items: center;
+	min-height: calc(54px + env(safe-area-inset-top));
+	padding-block: calc(4px + env(safe-area-inset-top)) 4px;
 }
 
 @layer base {

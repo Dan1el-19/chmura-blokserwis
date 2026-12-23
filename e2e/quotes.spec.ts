@@ -53,6 +53,28 @@ test.describe('lista', () => {
 		}).toPass();
 	});
 
+	test('na telefonie cena stoi przy nazwie, a duża schodzi pod nią', async ({ page, isMobile }) => {
+		test.skip(!isMobile, 'układ telefonu');
+		await page.setViewportSize({ width: 360, height: 640 });
+		await open(page, '/wyceny', new FakeQuotes([
+			quote('q1', {}, { title: 'Rampa' }),
+			quote('q2', { number: 'W/013/2026', currentRevision: 1n }, { title: 'Monitoring parkingu i sześciu klatek', lines: [line('Panel', '100', '129000,99')] }),
+			...Array.from({ length: 12 }, (_, index) => quote(`r${index}`))
+		]));
+		const box = async (row: number, text: string | RegExp) => (await list(page).nth(row).getByText(text).boundingBox())!;
+		const [name, price, menu] = [await box(0, 'Rampa'), await box(0, /zł/), (await list(page).first().getByRole('button').boundingBox())!];
+		expect(Math.abs(price.y + price.height / 2 - (name.y + name.height / 2))).toBeLessThan(2);
+		expect(price.x + price.width).toBeLessThanOrEqual(menu.x);
+		const [longName, large] = [await box(1, /Monitoring/), await box(1, /zł/)];
+		expect(large.y).toBeGreaterThanOrEqual(longName.y + longName.height - 1);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
+		// The last quote can be moved above the button that adds one.
+		await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+		const [last, add] = [(await list(page).last().boundingBox())!, (await page.getByRole('link', { name: 'Nowa wycena' }).boundingBox())!];
+		expect(last.y + last.height).toBeLessThan(add.y);
+	});
+
 	test('pusta lista, awaria i ponowna próba', async ({ page }) => {
 		const quotes = new FakeQuotes();
 		quotes.failures.set('ListQuotes', { code: 'invalid_argument', message: 'x' });
