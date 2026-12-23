@@ -11,6 +11,7 @@
 	import { desk } from '../ui/desk.js';
 	import Failure from '../ui/Failure.svelte';
 	import ListEnd from '../ui/ListEnd.svelte';
+	import RowsSkeleton from '../ui/RowsSkeleton.svelte';
 	import Segments from '../ui/Segments.svelte';
 	import OrganizationChoice from './OrganizationChoice.svelte';
 	import QuoteRow from './QuoteRow.svelte';
@@ -56,7 +57,7 @@
 	{#if list.isError && !list.data}
 		<Failure error={list.error} busy={list.isFetching} retry={() => void list.refetch()} />
 	{:else if !list.data}
-		<p role="status" class="py-8 text-muted desk:px-2.5">Wczytuję wyceny…</p>
+		<RowsSkeleton kind="quotes" label="Wczytuję wyceny…" />
 	{:else if list.data.length}
 		<div class="hidden h-10 items-center gap-4 border-b border-line px-2.5 text-sm font-medium text-muted desk:flex" aria-hidden="true">
 			<span class="grow pl-[39px]">Nazwa</span>

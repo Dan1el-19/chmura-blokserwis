@@ -5,6 +5,7 @@
 	import { setTransfers, Transfers } from './data/transfers.svelte.js';
 	import { setShareActions, ShareActions } from './data/share-actions.js';
 	import { Changes, setChanges, type Target } from './data/changes.svelte.js';
+	import { Prefetch } from './data/prefetch.js';
 	import { Drag, filesFrom, setDrag } from './files/drag.svelte.js';
 	import { LimitsDraft, setLimitsDraft } from './settings/limits.svelte.js';
 	import { PageTitle, setPageTitle } from './shell/title.svelte.js';
@@ -23,6 +24,8 @@
 	setShareActions(new ShareActions(client, getAccount()));
 	const transfers = setTransfers(new Transfers(client, getAccount(), toasts));
 	onDestroy(() => transfers.dispose());
+	const prefetch = new Prefetch(client, getAccount());
+	onDestroy(() => prefetch.cancel());
 
 	function upload(dropped: DataTransfer, target: Target) {
 		const { files, folders } = filesFrom(dropped);
@@ -38,6 +41,11 @@
 </script>
 
 <svelte:window {onbeforeunload} />
+<svelte:document
+	onpointerover={(event) => prefetch.aim(event.target)}
+	onpointercancel={() => prefetch.cancel()}
+	onfocusin={(event) => prefetch.aim(event.target)}
+/>
 
 {@render children()}
 <Toast {toasts} />

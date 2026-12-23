@@ -1,6 +1,6 @@
 import { create } from '@bufbuild/protobuf';
 import { Code, ConnectError } from '@connectrpc/connect';
-import { infiniteQueryOptions, queryOptions, type InfiniteData } from '@tanstack/svelte-query';
+import { infiniteQueryOptions, queryOptions, type InfiniteData, type QueryClient } from '@tanstack/svelte-query';
 import { catalog, identity } from '#lib/api.js';
 import {
 	CatalogFileType,
@@ -147,6 +147,29 @@ export function pathOptions(account: Account, spaceId: string, folderId: string)
 			return path;
 		}
 	});
+}
+
+/**
+ * The path to a folder put together from lists and paths loaded before, so its name shows at once.
+ * Nothing when any part of it is unknown.
+ */
+export function knownPath(client: QueryClient, account: Account, spaceId: string, folderId: string): Entry[] | undefined {
+	const known = new Map<string, Entry>();
+	const queryKey = keys.entriesOf(account, spaceId);
+	for (const [, data] of client.getQueriesData<InfiniteData<ListEntriesResponse, string>>({ queryKey }))
+		for (const page of data?.pages ?? []) for (const entry of page.entries) known.set(entry.id, entry);
+	for (const [, folders] of client.getQueriesData<Entry[]>({ queryKey: keys.paths(account) }))
+		for (const folder of folders ?? []) known.set(folder.id, folder);
+
+	const path: Entry[] = [];
+	let id: string | undefined = folderId;
+	while (id) {
+		const folder = known.get(id);
+		if (folder?.kind !== EntryKind.FOLDER || folder.spaceId !== spaceId || path.includes(folder)) return undefined;
+		path.unshift(folder);
+		id = folder.parentId;
+	}
+	return path;
 }
 
 async function getFolder(spaceId: string, entryId: string, signal: AbortSignal): Promise<Entry> {
