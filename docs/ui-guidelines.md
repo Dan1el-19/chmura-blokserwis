@@ -20,7 +20,7 @@ Obowiązują dla nowego interfejsu w `src/lib/app`. Decyzje opisuje
 | Wiersz listy | 44 px | 60 px |
 | Wiersz kosza | 48 px | 62 px |
 | Wiersz na stronie klienta | 56 px | 64 px |
-| Wiersz wyceny | 48 px | 62 px |
+| Wiersz wyceny | 48 px | 68 px |
 | Górny pasek | brak | 54 px, klasa `phone-bar` |
 | Pozycja menu działań | 38 px | 46 px |
 | Pozycja nawigacji | 38 px | 52 px |
@@ -39,7 +39,7 @@ Każdy wiersz plików i wycen ma na końcu menu „⋯” z tymi samymi działan
 - Na komputerze działania kroku stoją w nagłówku strony, na telefonie w pasku na dole. Pasek ma mocniejsze tło niż zaznaczanie plików, bo leży na białym PDF.
 - W nagłówku telefonu jest nazwa kroku, a nad nią nazwa wyceny. Pięć kresek pokazuje postęp.
 - Błąd działania widać zawsze: pod nagłówkiem na komputerze i nad przyciskami na telefonie.
-- Na telefonie wiersz listy ma dwie linie: nazwa i cena, a pod nimi klient z datą i numer albo „Szkic”. Co nie mieści się po prawej, na przykład duża kwota, schodzi pod tekst po lewej. Makieta miała trzy linie. To świadoma różnica.
+- Na telefonie wiersz listy ma zawsze dwie linie: nazwę, a pod nią klienta i cenę. Długie teksty są skracane. Numer i data są po otwarciu wyceny, a szkic od zatwierdzonej odróżnia kolor ikony. Makieta miała trzy linie i więcej danych. To świadoma różnica.
 - Mówimy „wersja”, nie „rewizja”.
 - Archiwizacja działa od razu i ma „Cofnij”. Usunięcie jest na zawsze, także dla zatwierdzonej wyceny, więc pyta i pokazuje jej numer.
 
