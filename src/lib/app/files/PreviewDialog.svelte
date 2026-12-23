@@ -7,6 +7,7 @@
 	import { desk } from '../ui/desk.js';
 	import Menu from '../ui/Menu.svelte';
 	import { formatDay, formatSize } from './format.js';
+	import { loadPreview } from './preview.js';
 	import PreviewContent from './PreviewContent.svelte';
 
 	type Props = {
@@ -102,7 +103,7 @@
 					{/if}
 				</div>
 				<div class="content overflow-auto rounded-3xl bg-fill desk:rounded-2xl">
-					{#key file.id}<PreviewContent {file} />{/key}
+					{#key file.id}<PreviewContent name={file.name} load={(signal) => loadPreview(file, signal)} />{/key}
 				</div>
 				<div class="flex items-center gap-1 pt-2.5 desk:justify-end desk:pt-3">
 					{#if !desk.current}

@@ -1,27 +1,28 @@
 <script lang="ts">
-	import { create } from '@bufbuild/protobuf';
-	import { timestampDate } from '@bufbuild/protobuf/wkt';
-	import { onDestroy } from 'svelte';
-	import { catalog } from '#lib/api.js';
-	import {
-		GetPreviewRequestSchema,
-		PreviewMediaKind,
-		type Entry,
-		type GetPreviewResponse
-	} from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
+	import { onDestroy, onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { capturePlayback, mediaKindForFilename, restorePlayback, type PlaybackSnapshot } from '#lib/media-preview.js';
-	import { storageErrorMessage } from '#lib/storage-error.js';
 	import Button from '../ui/Button.svelte';
 	import FileIcon from '../ui/FileIcon.svelte';
+	import PdfPreview from './PdfPreview.svelte';
+	import type { Preview } from './preview.js';
 	import TextPreview from './TextPreview.svelte';
+	import Zoom from './Zoom.svelte';
+	import { openZoom } from './zoom.js';
 
-	/** One file; the window creates it anew for the next one. */
-	let { file }: { file: Entry } = $props();
+	type Props = {
+		name: string;
+		/** Asks for an address of the content; fails with a message to show. */
+		load: (signal: AbortSignal) => Promise<Preview | null>;
+	};
+	/** One file; whoever shows it creates this anew for the next one. */
+	let { name, load: ask }: Props = $props();
 
 	/** A film gets a new address this long before the old one expires. */
 	const RENEW_AHEAD_MS = 10_000;
 
-	let preview = $state.raw<GetPreviewResponse>();
+	/** `null` when the file cannot be shown here. */
+	let preview = $state.raw<Preview | null>();
 	let error = $state('');
 	let player = $state<HTMLMediaElement>();
 	let playback: PlaybackSnapshot | undefined;
@@ -30,26 +31,24 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const controller = new AbortController();
 
-	const supported = $derived(mediaKindForFilename(file.name) !== null);
+	const supported = $derived(mediaKindForFilename(name) !== null);
 
 	async function load() {
 		clearTimeout(timer);
 		error = '';
 		try {
-			const next = await catalog.getPreview(
-				create(GetPreviewRequestSchema, { spaceId: file.spaceId, entryId: file.id }),
-				{ signal: controller.signal }
-			);
+			const next = await ask(controller.signal);
+			if (controller.signal.aborted) return;
 			// Setting the same broken address again would show nothing at all.
-			if (failed && next.url === preview?.url) return fail();
-			playback = next.contentId === preview?.contentId ? (capturePlayback(player) ?? playback) : undefined;
+			if (failed && next?.url === preview?.url) return fail();
+			playback = next && next.contentId === preview?.contentId ? (capturePlayback(player) ?? playback) : undefined;
 			preview = next;
-			if (next.expiresAt && (next.mediaKind === PreviewMediaKind.VIDEO || next.mediaKind === PreviewMediaKind.AUDIO)) {
-				const left = timestampDate(next.expiresAt).getTime() - Date.now();
+			if (next?.expiresAt && (next.kind === 'VIDEO' || next.kind === 'AUDIO')) {
+				const left = new Date(next.expiresAt).getTime() - Date.now();
 				if (left > 0) timer = setTimeout(load, Math.max(left - RENEW_AHEAD_MS, left / 2));
 			}
 		} catch (cause) {
-			if (!controller.signal.aborted) error = storageErrorMessage(cause);
+			if (!controller.signal.aborted) error = (cause as Error).message;
 		}
 	}
 
@@ -77,8 +76,9 @@
 		void load();
 	}
 
-	// svelte-ignore state_referenced_locally
-	if (supported) void load();
+	onMount(() => {
+		if (supported) void load();
+	});
 
 	onDestroy(() => {
 		controller.abort();
@@ -95,32 +95,37 @@
 		<p class="text-danger">{error}</p>
 		<Button onclick={retry}>Spróbuj ponownie</Button>
 	</div>
-{:else if supported && !preview}
+{:else if supported && preview === undefined}
 	<p role="status" class="grid h-60 place-items-center text-muted">Wczytuję…</p>
-{:else if preview?.mediaKind === PreviewMediaKind.IMAGE}
-	<img
-		src={preview.url}
-		alt={file.name}
-		{onerror}
-		onload={() => (failed = false)}
-		class="mx-auto max-h-(--preview-height) max-w-full object-contain"
-	/>
-{:else if preview?.mediaKind === PreviewMediaKind.PDF}
-	<iframe
-		title="Podgląd PDF: {file.name}"
-		src={preview.url}
-		sandbox="allow-scripts allow-same-origin"
-		referrerpolicy="no-referrer"
-		class="block h-(--preview-height) w-full"
-	></iframe>
-{:else if preview?.mediaKind === PreviewMediaKind.TEXT}
+{:else if preview?.kind === 'IMAGE'}
+	<button type="button" aria-label="Powiększ zdjęcie" onclick={openZoom} class="mx-auto block cursor-zoom-in">
+		<img
+			src={preview.url}
+			alt={name}
+			{onerror}
+			onload={() => (failed = false)}
+			class="max-h-(--preview-height) max-w-full object-contain"
+		/>
+	</button>
+	{#if page.state.zoom}
+		<Zoom {name}>
+			<img src={preview.url} alt={name} class="mx-auto max-w-[max(100%,1200px)]" />
+		</Zoom>
+	{/if}
+{:else if preview?.kind === 'PDF'}
+	{#key preview.url}
+		<div class="p-(--pdf-margin,12px)">
+			<PdfPreview {name} url={preview.url} {onerror} onunsupported={() => (preview = null)} />
+		</div>
+	{/key}
+{:else if preview?.kind === 'TEXT'}
 	{#key preview.url}<TextPreview url={preview.url} />{/key}
-{:else if preview?.mediaKind === PreviewMediaKind.VIDEO}
+{:else if preview?.kind === 'VIDEO'}
 	<!-- svelte-ignore a11y_media_has_caption -->
 	<video
 		bind:this={player}
 		src={preview.url}
-		aria-label="Film: {file.name}"
+		aria-label="Film: {name}"
 		controls
 		playsinline
 		preload="metadata"
@@ -128,12 +133,12 @@
 		{onloadedmetadata}
 		class="mx-auto max-h-(--preview-height) max-w-full"
 	></video>
-{:else if preview?.mediaKind === PreviewMediaKind.AUDIO}
+{:else if preview?.kind === 'AUDIO'}
 	<div class="grid min-h-40 place-items-center p-5">
 		<audio
 			bind:this={player}
 			src={preview.url}
-			aria-label="Nagranie: {file.name}"
+			aria-label="Nagranie: {name}"
 			controls
 			preload="metadata"
 			{onerror}
@@ -143,7 +148,7 @@
 	</div>
 {:else}
 	<div class="flex h-60 flex-col items-center justify-center gap-4 p-5 text-center text-muted">
-		<FileIcon name={file.name} folder={false} size={64} />
+		<FileIcon {name} folder={false} size={64} />
 		<p>Tego pliku nie da się tu obejrzeć.</p>
 	</div>
 {/if}

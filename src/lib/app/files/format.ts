@@ -5,7 +5,7 @@ const number = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
 const day = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 const dayWithYear = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
-export function formatSize(bytes: bigint | undefined): string {
+export function formatSize(bytes: bigint | number | undefined): string {
 	if (bytes === undefined) return '';
 	let value = Number(bytes);
 	let unit = 0;

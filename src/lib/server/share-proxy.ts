@@ -1,6 +1,7 @@
 import { PUBLIC_CLOUD_API_URL } from '$app/env/public';
 
-export const shareGrantCookieName = (address: string) => `share_grant_${address}`;
+/** Sent to every address of the site, because remote functions have their own. */
+export const shareGrantCookieName = (address: string) => `share_access_${address}`;
 
 export function shareApiUrl(address: string, suffix = ''): URL {
 	const base = PUBLIC_CLOUD_API_URL || 'http://localhost:8787';
@@ -23,9 +24,4 @@ export function privateResponseHeaders(contentType?: string): Headers {
 	});
 	if (contentType) headers.set('Content-Type', contentType);
 	return headers;
-}
-
-export function publicError(status: number): Response {
-	const headers = privateResponseHeaders('application/json; charset=utf-8');
-	return new Response(JSON.stringify({ code: status === 404 ? 'NOT_AVAILABLE' : 'UNAVAILABLE' }), { status, headers });
 }

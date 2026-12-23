@@ -28,6 +28,8 @@ declare global {
 		interface PageState {
 			/** The file open in the preview. */
 			podglad?: string;
+			/** The preview is enlarged to the whole screen. */
+			zoom?: true;
 		}
 	}
 }

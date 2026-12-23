@@ -2,7 +2,12 @@
 	import { X } from 'phosphor-svelte';
 	import type { Toasts } from './toast.svelte.js';
 
-	let { toasts }: { toasts: Toasts } = $props();
+	type Props = {
+		toasts: Toasts;
+		/** Keeps the message out of the left column. */
+		class?: string;
+	};
+	let { toasts, class: className = 'desk:left-[276px]' }: Props = $props();
 
 	const notice = $derived(toasts.current);
 
@@ -14,7 +19,7 @@
 </script>
 
 <!-- Stays in the page while empty, so screen readers announce what appears in it. -->
-<div role="status" class="toast pointer-events-none fixed inset-x-3 z-[60] flex justify-center desk:left-[276px]">
+<div role="status" class={['toast pointer-events-none fixed inset-x-3 z-[60] flex justify-center', className]}>
 	{#if notice}
 		<div
 			class="pointer-events-auto flex min-w-0 items-center rounded-2xl bg-pop p-1.5 shadow-pop ring-1 ring-edge backdrop-blur-xl"
