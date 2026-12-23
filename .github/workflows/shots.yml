@@ -1,0 +1,30 @@
+# Temporary: pictures of the phone layout for the review of this branch. Removed before merge.
+name: Shots
+on:
+  push:
+    branches: [claude/mobile-header-sheets-quotes-k05xef]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.14.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright test shots.spec.ts --project mobile
+        env:
+          SHOTS: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
+          retention-days: 3
