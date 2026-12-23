@@ -62,7 +62,7 @@
 				{value}
 			</span>
 		</div>
-		<div class="flex flex-wrap items-baseline gap-x-3 text-sm text-muted desk:contents desk:text-[0.9375rem]">
+		<div class="flex flex-wrap items-baseline gap-x-3 text-sm text-muted desk:contents desk:text-[0.9375rem] desk:leading-[1.35]">
 			<span class="min-w-0 grow basis-32 wrap-anywhere desk:hidden">
 				{draft?.client && date ? `${draft.client}, ` : draft?.client}<span class="whitespace-nowrap">{date}</span>
 			</span>
