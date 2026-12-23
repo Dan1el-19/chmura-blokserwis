@@ -10,9 +10,11 @@
 	import { isStage, readWizardLocation, wizardHref, wizardLabels, type WizardStage } from '#lib/quotes/wizard-state.js';
 	import { getAccount } from '../auth/session.svelte.js';
 	import { keys } from '../data/keys.js';
+	import { knownTitle } from '../data/quotes.js';
 	import Button from '../ui/Button.svelte';
 	import Disclosure from '../ui/Disclosure.svelte';
 	import Failure from '../ui/Failure.svelte';
+	import Skeleton from '../ui/Skeleton.svelte';
 	import { getToasts } from '../ui/toast.svelte.js';
 	import AssistantStep from './AssistantStep.svelte';
 	import ColumnsForm from './ColumnsForm.svelte';
@@ -181,8 +183,12 @@
 		{/if}
 	</QuoteFrame>
 {:else if !session.loaded || !quote}
-	<QuoteFrame title="Wycena" actions={[]}>
-		<p role="status" class="py-8 text-muted">Wczytuję wycenę…</p>
+	<QuoteFrame title={knownTitle(client, account, id) ?? 'Wycena'} actions={[]}>
+		<Skeleton label="Wczytuję wycenę…" class="flex max-w-[940px] flex-col gap-5">
+			<div class="h-10 rounded-xl bg-fill"></div>
+			<div class="h-24 rounded-2xl bg-fill"></div>
+			<div class="h-60 rounded-2xl bg-fill"></div>
+		</Skeleton>
 	</QuoteFrame>
 {:else}
 	<QuoteFrame

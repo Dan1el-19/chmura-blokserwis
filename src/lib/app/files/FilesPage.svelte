@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Code, ConnectError } from '@connectrpc/connect';
-	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
+	import { createInfiniteQuery, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { getAccount } from '../auth/session.svelte.js';
@@ -8,6 +8,7 @@
 		entriesOptions,
 		searchOptions,
 		FolderNotFoundError,
+		knownPath,
 		pathOptions,
 		spaceIdOf,
 		spacesOptions
@@ -19,6 +20,7 @@
 	import { viewHref, VIEWS, type View } from '../paths.js';
 	import Failure from '../ui/Failure.svelte';
 	import ListEnd from '../ui/ListEnd.svelte';
+	import RowsSkeleton from '../ui/RowsSkeleton.svelte';
 	import { EntryKind, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 	import { download, downloadMessage } from '../data/download.js';
 	import { getToasts } from '../ui/toast.svelte.js';
@@ -40,6 +42,7 @@
 	let { view }: { view: View } = $props();
 
 	const account = getAccount();
+	const client = useQueryClient();
 	const changes = getChanges();
 	const toasts = getToasts();
 	const drag = getDrag();
@@ -51,7 +54,8 @@
 	const spaceId = $derived(spaceIdOf(spaces.data, view));
 	const path = createQuery(() => ({
 		...pathOptions(account, spaceId ?? '', folderId),
-		enabled: spaceId !== undefined
+		enabled: spaceId !== undefined,
+		placeholderData: () => knownPath(client, account, spaceId ?? '', folderId)
 	}));
 	const sort = $derived(new SortChoice(account.userId, spaceId ?? ''));
 	const query = $derived({
@@ -247,7 +251,7 @@
 	</div>
 	{#if spaceId !== undefined}
 		<!-- Shares the line with the first heading of the list. -->
-		<div class={['relative z-10 -mr-3 ml-auto w-fit pt-2.5 desk:hidden', rows?.length && '-mb-11']}><SortMenu {sort} /></div>
+		<div class={['relative z-10 -mr-3 ml-auto w-fit pt-2.5 desk:hidden', (rows ? rows.length : !blocked.length) && '-mb-11']}><SortMenu {sort} /></div>
 	{/if}
 
 	{#if blocked.length}
@@ -255,7 +259,7 @@
 	{:else if spaces.data && spaceId === undefined}
 		<p class="py-8 text-muted desk:px-2.5">To konto nie ma dostępu do tych plików.</p>
 	{:else if !rows}
-		<p role="status" class="py-8 text-muted desk:px-2.5">{text ? 'Szukam…' : 'Wczytuję pliki…'}</p>
+		<RowsSkeleton kind="files" label={text ? 'Szukam…' : 'Wczytuję pliki…'} />
 	{:else}
 		{#if rows.length}
 			<FileList

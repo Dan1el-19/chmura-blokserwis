@@ -17,6 +17,8 @@ export const keys = {
 	/** Every list of files, search results and the trash included. */
 	lists,
 	entries: (account: Account, query: EntriesQuery) => [...lists(account), 'entries', query] as const,
+	/** The lists of all folders of a space, in every order. */
+	entriesOf: (account: Account, spaceId: string) => [...lists(account), 'entries', { spaceId }] as const,
 	trash: (account: Account, spaceId: string) => [...lists(account), 'trash', spaceId] as const,
 	search: (account: Account, query: SearchQuery) => [...lists(account), 'search', query] as const,
 	paths: (account: Account) => [...all(account), 'path'] as const,
