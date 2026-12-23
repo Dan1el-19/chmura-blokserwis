@@ -22,7 +22,7 @@
 <div role="status" class={['toast pointer-events-none fixed inset-x-3 z-[60] flex justify-center', className]}>
 	{#if notice}
 		<div
-			class="pointer-events-auto flex min-w-0 items-center rounded-2xl bg-pop p-1.5 shadow-pop ring-1 ring-edge backdrop-blur-xl"
+			class="pointer-events-auto flex min-w-0 items-center rounded-2xl glass p-1.5"
 		>
 			<span class="min-w-0 px-3.5 py-2 leading-[1.375rem] wrap-anywhere">{notice.text}</span>
 			{#if notice.undo}

@@ -284,7 +284,7 @@
 	<div
 		class="pointer-events-none fixed inset-2 z-30 grid place-items-center rounded-3xl ring-2 ring-focus desk:left-[272px]"
 	>
-		<p class="rounded-2xl bg-pop px-5 py-3 font-semibold shadow-pop">Upuść, aby przesłać do: {here.target.label}</p>
+		<p class="glass rounded-2xl px-5 py-3 font-semibold">Upuść, aby przesłać do: {here.target.label}</p>
 	</div>
 {/if}
 <SelectionBar

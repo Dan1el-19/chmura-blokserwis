@@ -11,5 +11,5 @@ it('każdy token ma wartość w obu motywach', () => {
 	const css = readFileSync('src/lib/app/app.css', 'utf8');
 	const [light, dark] = css.split('prefers-color-scheme: dark').map((part) => new Set([...part.matchAll(/(--c-[a-z-]+):/g)].map((m) => m[1])));
 	expect([...dark].sort()).toEqual([...light].sort());
-	expect(dark.size).toBe(29);
+	expect(dark.size).toBe(30);
 });

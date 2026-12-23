@@ -46,7 +46,7 @@
 			{side}
 			sideOffset={side === 'top' ? 14 : 6}
 			collisionPadding={8}
-			class="z-50 max-h-(--bits-dropdown-menu-content-available-height) w-[210px] overflow-y-auto rounded-[14px] bg-pop p-1.5 text-ink shadow-pop ring-1 ring-edge backdrop-blur-xl outline-none"
+			class="z-50 max-h-(--bits-dropdown-menu-content-available-height) w-[210px] overflow-y-auto rounded-[14px] glass p-1.5 text-ink outline-none"
 		>
 			{#each items as item (item.id)}
 				{#if item.section}<DropdownMenu.Separator class="mx-2.5 my-1.5 h-px bg-line" />{/if}

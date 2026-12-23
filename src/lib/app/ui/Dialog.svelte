@@ -20,7 +20,7 @@
 		<Dialog.Overlay class="fixed inset-0 z-50 bg-veil backdrop-blur-[7px]" />
 		<Dialog.Content
 			aria-describedby={undefined}
-			class="fixed inset-x-2 bottom-[max(8px,env(safe-area-inset-bottom))] z-50 flex max-h-[calc(100dvh-24px)] flex-col gap-[18px] overflow-y-auto rounded-[34px] bg-pop px-[18px] pt-[22px] pb-[18px] text-ink shadow-pop ring-1 ring-edge backdrop-blur-xl outline-none desk:inset-x-auto desk:top-1/2 desk:bottom-auto desk:left-1/2 desk:w-[460px] desk:-translate-x-1/2 desk:-translate-y-1/2 desk:rounded-[26px] desk:p-[26px]"
+			class="fixed inset-x-2 bottom-[max(8px,env(safe-area-inset-bottom))] z-50 flex max-h-[calc(100dvh-24px)] flex-col gap-[18px] overflow-y-auto rounded-[34px] glass px-[18px] pt-[22px] pb-[18px] text-ink outline-none desk:inset-x-auto desk:top-1/2 desk:bottom-auto desk:left-1/2 desk:w-[460px] desk:-translate-x-1/2 desk:-translate-y-1/2 desk:rounded-[26px] desk:p-[26px]"
 		>
 			<div class="flex items-start">
 				<div class="min-w-0 grow">

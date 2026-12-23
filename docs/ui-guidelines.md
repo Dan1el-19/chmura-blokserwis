@@ -7,7 +7,7 @@ Obowiązują dla nowego interfejsu w `src/lib/app`. Decyzje opisuje
 
 - Kolory są tylko w `src/lib/app/app.css`, osobno dla jasnego i ciemnego motywu. Komponent używa nazwy, np. `bg-panel` albo `text-muted`. Pilnuje tego `tokens.test.ts`. Jedyny wyjątek to znak Google.
 - Motyw wynika z ustawień systemu.
-- Niebieski oznacza zaznaczenie i najważniejszy przycisk. Szkło jest na dolnych paskach i lekko na oknach.
+- Niebieski oznacza zaznaczenie i najważniejszy przycisk. Szkło mogą mieć elementy, które leżą nad stroną: dolne paski, menu, okna, komunikaty i podniesiona kropla przełącznika. Tekst na szkle musi być czytelny w obu motywach. Menu, okna i komunikaty używają klasy `glass`.
 - Pismo: Figtree. Tekst podstawowy 15 px, pola 16 px, bo mniejsze iPhone powiększa razem ze stroną.
 
 ## Rozmiary
@@ -48,6 +48,7 @@ Na telefonie tytuł otwartej strony stoi w górnym pasku. Nazwa „Chmura Blokse
 - To, czego nie można kliknąć, nie wygląda na klikalne. Nieczynnych przycisków nie pokazujemy, poza zapisem formularza bez zmian lub z błędem.
 - Błąd mówi, co się stało, i ma drogę dalej: `Spróbuj ponownie` albo link. Wczytane dane zostają.
 - Menu i okno zamyka Escape, a fokus wraca na przycisk, który je otworzył.
+- Zaznaczenie przełącznika podnosi się po przytrzymaniu i daje się przeciągnąć. Wybór zapisuje się dopiero po puszczeniu. Kropla nie rozmywa tła, żeby ruch był płynny na telefonie.
 - Animacje działają tylko przy `prefers-reduced-motion: no-preference`.
 - Strona klienta nie pokazuje nic z wnętrza Chmury. Mówi, co zrobić, a przy awarii daje `Spróbuj ponownie`.
 - Wszystkie teksty są po polsku.

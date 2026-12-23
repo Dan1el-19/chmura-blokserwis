@@ -70,7 +70,7 @@
 		>
 			{#if desk.current}{@render arrow(-1)}{/if}
 			<div
-				class="min-w-0 rounded-[36px] bg-pop px-2.5 pb-2.5 shadow-pop ring-1 ring-edge backdrop-blur-xl desk:shrink desk:grow-0 desk:basis-[min(860px,calc((100dvh-200px)*1.7))] desk:rounded-[26px] desk:p-3"
+				class="min-w-0 rounded-[36px] glass px-2.5 pb-2.5 desk:shrink desk:grow-0 desk:basis-[min(860px,calc((100dvh-200px)*1.7))] desk:rounded-[26px] desk:p-3"
 			>
 				{#if !desk.current}
 					<Dialog.Close aria-label="Zamknij podgląd" class="grid h-7 w-full cursor-pointer place-items-center">
