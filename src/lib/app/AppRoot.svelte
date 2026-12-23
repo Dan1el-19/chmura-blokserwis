@@ -6,6 +6,7 @@
 	import { createAppQueryClient } from './data/client.js';
 	import Button from './ui/Button.svelte';
 	import Logo from './ui/Logo.svelte';
+	import ShellSkeleton from './shell/ShellSkeleton.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -44,5 +45,5 @@
 {:else if session.status === 'error'}
 	{@render notice('Nie udało się zalogować', session.message, 'Spróbuj ponownie', () => location.reload())}
 {:else}
-	<p role="status" class="grid min-h-dvh place-items-center text-muted">Wczytuję…</p>
+	<ShellSkeleton />
 {/if}

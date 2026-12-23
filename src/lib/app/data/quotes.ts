@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, type InfiniteData } from '@tanstack/svelte-query';
+import { infiniteQueryOptions, type InfiniteData, type QueryClient } from '@tanstack/svelte-query';
 import { getQuoteClient } from '#lib/api.js';
 import type { ListQuotesResponse, Quote } from '#lib/gen/unisource/v2/quotes_pb.js';
 import type { Account } from '../auth/session.svelte.js';
@@ -26,6 +26,14 @@ export function quotesOptions(account: Account, archived: boolean) {
 			page.quotes.length === PAGE_SIZE ? offset + PAGE_SIZE : undefined,
 		select: flatten
 	});
+}
+
+/** The title of a quote from the lists loaded before. */
+export function knownTitle(client: QueryClient, account: Account, id: string): string | undefined {
+	for (const [, data] of client.getQueriesData<InfiniteData<ListQuotesResponse, number>>({ queryKey: keys.allQuotes(account) }))
+		for (const page of data?.pages ?? [])
+			for (const quote of page.quotes) if (quote.id === id) return quote.draft?.title.trim() || undefined;
+	return undefined;
 }
 
 /** A day written as `2026-12-22` has no time zone, so it is read as it stands. */

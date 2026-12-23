@@ -7,6 +7,7 @@
 	import { formatSize } from '../files/format.js';
 	import PageHeading from '../shell/PageHeading.svelte';
 	import Failure from '../ui/Failure.svelte';
+	import Skeleton from '../ui/Skeleton.svelte';
 	import Segments from '../ui/Segments.svelte';
 	import { getToasts } from '../ui/toast.svelte.js';
 	import LimitsForm from './LimitsForm.svelte';
@@ -55,7 +56,9 @@
 		{#if settings.data}
 			<LimitsForm settings={settings.data} />
 		{:else}
-			<p role="status" class="text-muted">Wczytuję limity…</p>
+			<Skeleton label="Wczytuję limity…" class="grid max-w-[900px] gap-x-5 gap-y-6 desk:grid-cols-3">
+				{#each { length: 3 }}<div class="h-[100px] rounded-2xl bg-fill"></div>{/each}
+			</Skeleton>
 		{/if}
 	</section>
 {/if}

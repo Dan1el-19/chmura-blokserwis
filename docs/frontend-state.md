@@ -27,6 +27,12 @@ for 30 seconds, then refreshes when its view opens, the tab returns or the conne
 back. Network errors are retried twice; missing access, a missing item or an expired session
 are not. Offline requests fail with a message instead of waiting.
 
+`Prefetch` (`data/prefetch.ts`) loads what a link leads to when the pointer rests on it for 60 ms or it
+gets the focus. The name of a folder and its path come at once from lists loaded before
+(`knownPath`). An opened quote is always read again, because an old copy could not be edited safely.
+Until the first answer a page shows a skeleton: `RowsSkeleton` has the row heights of the real
+lists, and `ShellSkeleton` the outline of the whole app while the session is checked.
+
 Lists load 50 entries at a time. An entry that moved between pages appears once. If a later
 page fails, the loaded entries stay and only that page is retried. Folder sizes are the
 totals calculated by the backend.
