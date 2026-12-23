@@ -69,6 +69,10 @@ test.describe('lista', () => {
 		expect(large.y).toBeGreaterThanOrEqual(longName.y + longName.height - 1);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 
+		await page.addStyleTag({ content: 'html { font-size: 150% }' });
+		expect((await box(1, 'Wspólnota')).width).toBeGreaterThan(150);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
 		// The last quote can be moved above the button that adds one.
 		await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
 		const [last, add] = [(await list(page).last().boundingBox())!, (await page.getByRole('link', { name: 'Nowa wycena' }).boundingBox())!];

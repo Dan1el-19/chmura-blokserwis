@@ -39,7 +39,7 @@ Każdy wiersz plików i wycen ma na końcu menu „⋯” z tymi samymi działan
 - Na komputerze działania kroku stoją w nagłówku strony, na telefonie w pasku na dole. Pasek ma mocniejsze tło niż zaznaczanie plików, bo leży na białym PDF.
 - W nagłówku telefonu jest nazwa kroku, a nad nią nazwa wyceny. Pięć kresek pokazuje postęp.
 - Błąd działania widać zawsze: pod nagłówkiem na komputerze i nad przyciskami na telefonie.
-- Na telefonie wiersz listy ma dwie linie: nazwa i cena, a pod nimi klient z datą i numer albo „Szkic”. Cena, która nie zostawia miejsca na nazwę, schodzi pod nią. Makieta miała trzy linie. To świadoma różnica.
+- Na telefonie wiersz listy ma dwie linie: nazwa i cena, a pod nimi klient z datą i numer albo „Szkic”. Co nie mieści się po prawej, na przykład duża kwota, schodzi pod tekst po lewej. Makieta miała trzy linie. To świadoma różnica.
 - Mówimy „wersja”, nie „rewizja”.
 - Archiwizacja działa od razu i ma „Cofnij”. Usunięcie jest na zawsze, także dla zatwierdzonej wyceny, więc pyta i pokazuje jej numer.
 

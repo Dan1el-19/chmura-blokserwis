@@ -65,7 +65,7 @@ for (const colorScheme of ['dark', 'light'] as const)
 			};
 			const visit = async (path: string, options = {}) => {
 				const page = await context.newPage();
-				await new FakeQuotes(quotes()).install(page);
+				await new FakeQuotes(path.startsWith('/wyceny/') ? quotes().filter(({ id }) => path.includes(`/${id}`)) : quotes()).install(page);
 				await openApp(page, { path, entries, trash: { z1: {}, z2: {} }, ...options });
 				await page.waitForTimeout(700);
 				return page;

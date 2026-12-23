@@ -123,7 +123,7 @@
 	display: flex;
 	align-items: center;
 	min-height: calc(54px + env(safe-area-inset-top));
-	padding-block: calc(4px + env(safe-area-inset-top)) 4px;
+	padding-block: calc(0.25rem + env(safe-area-inset-top)) 0.25rem;
 }
 
 @layer base {
