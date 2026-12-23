@@ -48,12 +48,13 @@ test('szybkie otwieranie i zamykanie menu nie zostawia go w połowie', async ({ 
 test('strona działa od razu, gdy okno jeszcze znika', async ({ page }) => {
 	await openApp(page, { entries });
 	await actions(page, 'Dach.pdf').click();
-	await page.getByRole('menuitem', { name: 'Zmień nazwę' }).click();
+	await page.getByRole('menuitem', { name: 'Szczegóły' }).click();
 	await expect(page.getByRole('dialog')).toBeVisible();
+	// Slow enough to look at the page while the window goes away.
+	await page.addStyleTag({ content: ':root { --t-quick: 1500ms !important }' });
 	const target = (await page.getByRole('button', { name: 'Elewacja' }).first().boundingBox())!;
-	// In one task: the window starts to go away and the page is asked what lies under the finger.
 	const under = await page.evaluate(async ({ x, y }) => {
-		document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+		document.querySelector('[role=dialog]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 		await new Promise(requestAnimationFrame);
 		await new Promise(requestAnimationFrame);
 		const still = document.querySelector('[role=dialog]') !== null;
@@ -120,6 +121,7 @@ test('folder otwiera się bez czekania na ruch, a strona nie rozjeżdża się na
 	// Both lists are known now, so the content is there in the very next frame and moves.
 	await page.goBack();
 	await expect(row(page, 'Dach')).toBeVisible();
+	await expect.poll(() => moving(page)).toEqual([]);
 	const link = page.getByRole('link', { name: 'Umowy' }).last();
 	const ways = await link.evaluate(async (element: HTMLElement) => {
 		element.click();

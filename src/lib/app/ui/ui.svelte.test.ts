@@ -32,6 +32,8 @@ describe('Menu', () => {
 		const screen = await render(UiTestShell, { run: vi.fn() });
 		await screen.getByRole('button', { name: 'Akcje pliku' }).click();
 		await expect.element(screen.getByRole('menu')).toBeVisible();
+		// It grows while it comes in.
+		await expect.element(screen.getByRole('menu')).not.toHaveAttribute('data-moving');
 		const heights = screen.getByRole('menuitem').elements().map((item) => item.getBoundingClientRect().height);
 		expect(heights).toHaveLength(3);
 		expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
@@ -55,7 +57,7 @@ describe('Dialog', () => {
 		await screen.getByRole('button', { name: 'Pokaż okno' }).click();
 		const dialog = screen.getByRole('dialog');
 		await expect.element(dialog).toBeVisible();
-		await Promise.all(dialog.element().getAnimations().map((animation) => animation.finished));
+		await expect.element(dialog).not.toHaveAttribute('data-moving');
 		const box = dialog.element().getBoundingClientRect();
 		if (width === 390) {
 			expect([box.left, box.right, box.bottom]).toEqual([8, 382, 792]);
