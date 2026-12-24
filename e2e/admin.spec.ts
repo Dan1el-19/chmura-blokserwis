@@ -103,7 +103,7 @@ test('zwykłe konto nie widzi wejścia, a pod adresem karty dostaje odmowę', as
 	await openAs(page, false, '/admin/magazyn');
 	await expect(page.getByText('Ta strona jest tylko dla administratora.')).toBeVisible();
 	if (isMobile) await page.getByRole('button', { name: 'Otwórz menu' }).click();
-	await expect(page.getByRole('link', { name: 'Ustawienia' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Wyloguj' })).toBeVisible();
 	// On the desktop the path above the title is the only one.
 	await expect(page.getByRole('link', { name: 'Administracja', exact: true })).toHaveCount(isMobile ? 0 : 1);
 	expect(asked.filter((url) => url.endsWith('/GetStorageSettings'))).toEqual([]);

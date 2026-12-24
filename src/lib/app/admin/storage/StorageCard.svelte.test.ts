@@ -126,6 +126,15 @@ it('po błędzie można wczytać limity jeszcze raz', async () => {
 	await expect.element(screen.getByRole('textbox', { name: 'Limit R2 (GB)' })).toBeVisible();
 });
 
+it('zapamiętuje, gdzie zapisywać nowe pliki tego konta', async () => {
+	const { screen } = await open();
+	await expect.element(screen.getByRole('radio', { name: 'Auto' })).toBeChecked();
+	await screen.getByText('RustFS', { exact: true }).click();
+	await expect.element(screen.getByRole('radio', { name: 'RustFS' })).toBeChecked();
+	expect(localStorage.getItem('unisource-cloud:alice:upload-mode')).toBe('2');
+	expect(api.updateStorageSettings).not.toHaveBeenCalled();
+});
+
 it('mówi, że serwer odmówił', async () => {
 	api.getStorageSettings.mockRejectedValue(new ConnectError('', Code.PermissionDenied));
 	const screen = await render(AdminTestShell, { card: 'magazyn' });

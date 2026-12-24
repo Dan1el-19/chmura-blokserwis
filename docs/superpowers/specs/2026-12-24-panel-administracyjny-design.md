@@ -10,7 +10,7 @@ Właściciel ma w Chmurze jedno miejsce do zarządzania. Kolejne części dodaje
 
 ## Co widać
 
-- W menu nad „Ustawienia” pojawia się „Administracja”. Widzi ją tylko administrator.
+- Na dole menu pojawia się „Administracja”. Widzi ją tylko administrator.
 - `/admin` pokazuje kafelki kart: ikona, nazwa i jedno zdanie opisu.
 - `/admin/<karta>` to osobny ekran z powrotem do listy. Adres można zapisać w zakładkach.
 - Osoba bez uprawnień, która wpisze adres ręcznie, widzi „Ta strona jest tylko dla administratora” i drogę do plików. Karta się wtedy nie wczytuje i o nic nie pyta serwera.
@@ -44,7 +44,7 @@ Wejście wymaga ważnego logowania z adresu Chmury i roli administratora, sprawd
 
 ## Pierwsze karty
 
-1. **Magazyn.** Zajęte miejsce, limity R2 oraz RustFS i największy plik. To obecna część „Ustawień”, przeniesiona bez zmiany działania. W „Ustawieniach” zostaje wybór miejsca zapisu i informacja o największym pliku, teraz dla każdego.
+1. **Magazyn.** Zajęte miejsce, limity R2 oraz RustFS i największy plik. To obecna część „Ustawień”, przeniesiona bez zmiany działania. Od 2026-12-24 jest tu też wybór miejsca zapisu, a „Ustawień” nie ma w menu (decyzja właściciela). Zwykłe konta zapisują zawsze w trybie Auto.
 2. **Aplikacja.** Tryb pracy: normalny, tylko na telefonie (bez synchronizacji), tylko odczyt, przerwa techniczna z komunikatem. Przełączniki: konflikty, wyszukiwanie w Fakturowni, cofanie zmian. Pod spodem historia zmian z przyciskiem `Przywróć`. Zmiana trybu działa u wszystkich, więc przed zapisem jest pytanie, które mówi, co przestanie działać.
 3. **Użytkownicy.** Osoba, rola, stan konta, ostatnia aktywność, wersja aplikacji. Tylko podgląd, bo serwer nie ma zmiany roli ani blokowania. Konta i role zmienia się nadal w Clerk.
 

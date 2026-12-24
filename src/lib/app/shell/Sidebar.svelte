@@ -13,7 +13,6 @@
 	import { fade } from '../ui/motion.js';
 	import AdminLink from './AdminLink.svelte';
 	import NavLinks from './NavLinks.svelte';
-	import SettingsLink from './SettingsLink.svelte';
 	import SignOut from './SignOut.svelte';
 	import TransferCard from './TransferCard.svelte';
 
@@ -81,5 +80,5 @@
 			</nav>
 		{/if}
 	{/if}
-	<div class="mt-auto pt-4"><TransferCard /><AdminLink /><SettingsLink /><SignOut /></div>
+	<div class="mt-auto pt-4"><TransferCard /><AdminLink /><SignOut /></div>
 </aside>

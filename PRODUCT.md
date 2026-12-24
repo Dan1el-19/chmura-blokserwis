@@ -25,7 +25,7 @@ Własne narzędzie jednej firmy, a nie usługa oferowana na rynku. Łączy pliki
 ## Operating Context
 
 - Adres produkcyjny: `https://chmura.blokserwis.pl`. Logowanie przez Clerk.
-- Widoki: pliki wspólne, pliki prywatne, wyceny, udostępnienia, kosz, ustawienia, panel administracyjny oraz publiczna strona linku `/s/...`.
+- Widoki: pliki wspólne, pliki prywatne, wyceny, udostępnienia, kosz, panel administracyjny oraz publiczna strona linku `/s/...`.
 - Typowa praca na plikach: przejście do folderu, wgranie jednego lub wielu plików, podgląd, zmiana nazwy, przeniesienie, pobranie, udostępnienie linkiem.
 - Transfery trwają podczas przechodzenia między widokami. Zamknięcie lub przeładowanie karty je przerywa.
 - Wycena powstaje z arkusza XLSX lub ręcznie, opcjonalnie z pomocą AI przy nazwach, opisach i zakresie, a kończy się zatwierdzonym PDF.
@@ -48,12 +48,12 @@ Własne narzędzie jednej firmy, a nie usługa oferowana na rynku. Łączy pliki
 **Fakty techniczne:**
 
 - SvelteKit, Svelte 5, Tailwind 4 i bits-ui, wdrożenie na Cloudflare Workers.
-- Pliki trafiają do R2 lub RustFS. Tryb Auto wybiera miejsce sam, a domyślny wybór użytkownik zmienia w ustawieniach.
+- Pliki trafiają do R2 lub RustFS. Tryb Auto wybiera miejsce sam, a administrator może dla swoich plików wybrać inne w karcie Magazyn.
 - Limity przesyłania i magazynu pochodzą z backendu. Ustawienia administracyjne widzą tylko osoby z uprawnieniami.
 - Linki publiczne mogą mieć hasło, datę wygaśnięcia, limit pobrań i własny adres.
 - AI w wycenach nie zmienia ilości, cen, VAT ani sum, a jej propozycje wymagają akceptacji.
 
-**Język i nazwy:** interfejs jest po polsku. Używane nazwy: Pliki wspólne, Pliki prywatne, Wyceny, Udostępnienia, Kosz, Ustawienia.
+**Język i nazwy:** interfejs jest po polsku. Używane nazwy: Pliki wspólne, Pliki prywatne, Wyceny, Udostępnienia, Kosz, Administracja.
 
 **Nierozstrzygnięte:** czy i jak zmienić nawigację oraz podział widoków.
 

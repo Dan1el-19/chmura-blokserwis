@@ -60,22 +60,17 @@ it('prowadzi tylko do działających widoków i zaznacza bieżący', async () =>
 	expect(nav.getByRole('link', { name: 'Pliki wspólne' }).element().hasAttribute('aria-current')).toBe(false);
 });
 
-it('w koszu i ustawieniach nie zaznacza plików', async () => {
+it('w koszu nie zaznacza plików', async () => {
 	fixture.page.url = new URL('http://localhost/trash?pliki=prywatne');
 	const screen = await render(ShellTestShell);
 	await expect.element(screen.getByRole('link', { name: 'Kosz' })).toHaveAttribute('aria-current', 'page');
 	expect(screen.container.querySelectorAll('[aria-current]')).toHaveLength(1);
-	await screen.unmount();
-	fixture.page.url = new URL('http://localhost/settings');
-	const settings = await render(ShellTestShell);
-	await expect.element(settings.getByRole('link', { name: 'Ustawienia' })).toHaveAttribute('aria-current', 'page');
-	expect(settings.container.querySelectorAll('[aria-current]')).toHaveLength(1);
 });
 
 it('administracja jest w menu tylko administratora', async () => {
 	const screen = await render(ShellTestShell);
 	await expect.poll(() => fixture.getUploadLimits.mock.calls.length).toBe(1);
-	await expect.element(screen.getByRole('link', { name: 'Ustawienia' })).toBeVisible();
+	await expect.element(screen.getByRole('button', { name: 'Wyloguj' })).toBeVisible();
 	await expect.element(screen.getByRole('link', { name: 'Administracja' })).not.toBeInTheDocument();
 	await screen.unmount();
 

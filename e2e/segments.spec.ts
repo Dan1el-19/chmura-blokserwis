@@ -2,6 +2,25 @@ import { expect, test, type BrowserContext, type Page } from 'playwright/test';
 import { file, openApp } from './support/app.js';
 
 const radio = (page: Page, name: string) => page.getByRole('radio', { name });
+/** The choice of place stands in the storage card, which only an administrator sees. */
+const openStorage = async (page: Page) => {
+	const settings = {
+		revision: '1',
+		maxUploadBytes: '100000000',
+		r2LimitBytes: '1000000000',
+		rustfsLimitBytes: '1000000000',
+		r2MaxCapacityBytes: '1000000000',
+		rustfsMaxCapacityBytes: '1000000000'
+	};
+	await openApp(page, {
+		path: '/admin/magazyn',
+		answer: (method) =>
+			method === 'GetUploadLimits' ? { maxUploadBytes: '100000000', canManage: true } : method === 'GetStorageSettings' ? { settings } : undefined
+	});
+	// Loaded limits push the choice down, so the finger has to wait for them.
+	await expect(page.getByRole('textbox').first()).toBeVisible();
+	await page.getByRole('radiogroup').scrollIntoViewIfNeeded();
+};
 const marker = (page: Page) => page.getByRole('radiogroup').locator('[data-lift]');
 const center = async (page: Page, name: string) => {
 	const box = (await page.getByRole('radiogroup').locator('label', { hasText: name }).boundingBox())!;
@@ -20,7 +39,7 @@ const finger = async (page: Page, context: BrowserContext) => {
 const saved = (page: Page) => page.getByText('Zapisano', { exact: true });
 
 test('zaznaczenie podnosi się, idzie za wskaźnikiem i zapisuje dopiero po puszczeniu', async ({ page }) => {
-	await openApp(page, { path: '/settings' });
+	await openStorage(page);
 	await expect(marker(page)).toHaveAttribute('data-lift', '0.00');
 	const [auto, last] = [await center(page, 'Auto'), await center(page, 'RustFS')];
 
@@ -44,7 +63,7 @@ test('zaznaczenie podnosi się, idzie za wskaźnikiem i zapisuje dopiero po pusz
 
 test('przy ograniczonym ruchu zaznaczenie tylko przeskakuje', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await openApp(page, { path: '/settings' });
+	await openStorage(page);
 	const [auto, last] = [await center(page, 'Auto'), await center(page, 'RustFS')];
 	await page.mouse.move(auto.x, auto.y);
 	await page.mouse.down();
@@ -57,7 +76,7 @@ test('przy ograniczonym ruchu zaznaczenie tylko przeskakuje', async ({ page }) =
 
 test('telefon: palec w bok przeciąga zaznaczenie', async ({ page, isMobile, context }) => {
 	test.skip(!isMobile, 'gesty telefonu');
-	await openApp(page, { path: '/settings' });
+	await openStorage(page);
 	const [auto, last] = [await center(page, 'Auto'), await center(page, 'RustFS')];
 	const touch = await finger(page, context);
 

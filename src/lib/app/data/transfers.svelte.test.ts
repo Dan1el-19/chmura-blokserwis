@@ -45,6 +45,7 @@ it('liczy postęp według rozmiaru i mówi, ile przesłano', async () => {
 	api.uploadToTarget.mockImplementation(
 		(_file, _url, _headers, { onProgress }) => new Promise<void>((end) => sending.push({ progress: onProgress, end }))
 	);
+	api.getUploadLimits.mockResolvedValue({ maxUploadBytes: 100n, canManage: true });
 	localStorage.setItem('unisource-cloud:alice:upload-mode', String(UploadMode.RUSTFS));
 	expect(transfers.unsafeToClose).toBe(false);
 	await transfers.add([file('a', 75), file('b', 25)], target);
@@ -62,6 +63,14 @@ it('liczy postęp według rozmiaru i mówi, ile przesłano', async () => {
 	sending[1].end();
 	await vi.waitFor(() => expect(toasts.current?.text).toBe('Przesłano: 2'));
 	expect(transfers.unsafeToClose).toBe(false);
+	transfers.dispose();
+});
+
+it('pliki zwykłego konta idą tam, gdzie wskaże serwer, mimo dawnego wyboru', async () => {
+	localStorage.setItem('unisource-cloud:alice:upload-mode', String(UploadMode.RUSTFS));
+	await transfers.add([file('a')], target);
+	await vi.waitFor(() => expect(api.createUpload).toHaveBeenCalled());
+	expect(api.createUpload.mock.calls[0][0].uploadMode).toBe(UploadMode.AUTO);
 	transfers.dispose();
 });
 
