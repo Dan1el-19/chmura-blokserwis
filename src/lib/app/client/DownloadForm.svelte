@@ -1,3 +1,8 @@
+<script module lang="ts">
+	/** Downloads with the same number count once against the limit of the link. */
+	export const SAME_DOWNLOAD_MS = 5000;
+</script>
+
 <script lang="ts">
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -11,9 +16,6 @@
 		children: Snippet;
 	};
 	let { address, file, onstart, children }: Props = $props();
-
-	/** Downloads with the same number count once against the limit of the link. */
-	const SAME_DOWNLOAD_MS = 5000;
 
 	let requestId = $state('');
 	let timer: ReturnType<typeof setTimeout> | undefined;
