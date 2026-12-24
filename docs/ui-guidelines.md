@@ -43,6 +43,11 @@ Każdy wiersz plików i wycen ma na końcu menu „⋯” z tymi samymi działan
 - Mówimy „wersja”, nie „rewizja”.
 - Archiwizacja działa od razu i ma „Cofnij”. Usunięcie jest na zawsze, także dla zatwierdzonej wyceny, więc pyta i pokazuje jej numer.
 
+## Administracja
+
+- Wejście w menu widzi tylko administrator. Karty panelu stoją na kafelkach, a otwarta karta ma nad sobą powrót „Administracja”.
+- Nową kartę dodaje się według [instrukcji](admin-cards.md).
+
 ## Zachowanie
 
 - Zmianę pliku widać od razu. Po wyrzuceniu do kosza komunikat ma „Cofnij”. O usunięcie do kosza nie pytamy.

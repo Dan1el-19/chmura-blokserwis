@@ -28,6 +28,12 @@ export function currentView(pathname: string): View {
 export const TRASH = '/trash';
 export const SETTINGS = '/settings';
 export const QUOTES = '/wyceny';
+export const ADMIN = '/admin';
+
+/** The address of an admin card, by its `id`. */
+export function adminHref(id: string): string {
+	return `${ADMIN}/${encodeURIComponent(id)}`;
+}
 
 /** `nowa` starts a new quote. */
 export function quoteHref(id: string): string {
@@ -55,7 +61,11 @@ export function showsQuotes(pathname: string): boolean {
 	return pathname === QUOTES || pathname.startsWith(`${QUOTES}/`);
 }
 
-/** Whether the address shows a list of files, not quotes, the trash or settings. */
+export function showsAdmin(pathname: string): boolean {
+	return pathname === ADMIN || pathname.startsWith(`${ADMIN}/`);
+}
+
+/** Whether the address shows a list of files, not quotes, the trash, settings or the admin panel. */
 export function showsFiles(pathname: string): boolean {
-	return pathname !== TRASH && pathname !== SETTINGS && !showsQuotes(pathname);
+	return pathname !== TRASH && pathname !== SETTINGS && !showsQuotes(pathname) && !showsAdmin(pathname);
 }

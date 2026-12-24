@@ -25,7 +25,7 @@ Własne narzędzie jednej firmy, a nie usługa oferowana na rynku. Łączy pliki
 ## Operating Context
 
 - Adres produkcyjny: `https://chmura.blokserwis.pl`. Logowanie przez Clerk.
-- Widoki: pliki wspólne, pliki prywatne, wyceny, udostępnienia, kosz, ustawienia oraz publiczna strona linku `/s/...`.
+- Widoki: pliki wspólne, pliki prywatne, wyceny, udostępnienia, kosz, ustawienia, panel administracyjny oraz publiczna strona linku `/s/...`.
 - Typowa praca na plikach: przejście do folderu, wgranie jednego lub wielu plików, podgląd, zmiana nazwy, przeniesienie, pobranie, udostępnienie linkiem.
 - Transfery trwają podczas przechodzenia między widokami. Zamknięcie lub przeładowanie karty je przerywa.
 - Wycena powstaje z arkusza XLSX lub ręcznie, opcjonalnie z pomocą AI przy nazwach, opisach i zakresie, a kończy się zatwierdzonym PDF.

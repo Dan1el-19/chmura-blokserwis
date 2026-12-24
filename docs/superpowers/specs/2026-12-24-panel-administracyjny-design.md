@@ -1,6 +1,6 @@
 # Panel administracyjny: projekt
 
-Stan: czeka na akceptację właściciela. Kodu jeszcze nie ma. Szczegółowy plan wykonania powstanie po akceptacji.
+Stan: zaakceptowany przez właściciela 24 grudnia 2026, razem ze zmianą w UniSourceGO.
 
 ## Cel
 
@@ -62,7 +62,9 @@ Wejście wymaga ważnego logowania z adresu Chmury i roli administratora, sprawd
 src/lib/app/admin/
   cards.ts            lista kart: adres, nazwa, opis, ikona, komponent
   AdminPage.svelte    kafelki
-  CardPage.svelte     uprawnienie, tytuł, powrót, wczytywanie, błąd
+  CardPage.svelte     tytuł, powrót, wczytanie karty
+  AdminGate.svelte    uprawnienie
+  CardQuery.svelte    szkielet, błąd i odmowa serwera
   storage/            karta Magazyn
   app/                karta Aplikacja
   users/              karta Użytkownicy

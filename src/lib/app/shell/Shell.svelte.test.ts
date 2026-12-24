@@ -6,6 +6,7 @@ import ShellTestShell from './ShellTestShell.svelte';
 const fixture = vi.hoisted(() => ({
 	page: { url: new URL('http://localhost/') },
 	listEntries: vi.fn(),
+	getUploadLimits: vi.fn(),
 	clerk: {
 		user: { id: 'alice' },
 		session: { id: 's1', status: 'active', getToken: async () => 'token' },
@@ -21,7 +22,7 @@ vi.mock('#lib/api.js', () => ({
 	setSessionTokenProvider: vi.fn(),
 	trash: {},
 	multipartUploads: {},
-	storageSettings: {},
+	storageSettings: { getUploadLimits: fixture.getUploadLimits },
 	uploads: {},
 	identity: { getMe: async () => ({}) },
 	catalog: {
@@ -36,6 +37,7 @@ beforeEach(async () => {
 	await browserPage.viewport(1440, 900);
 	fixture.page.url = new URL('http://localhost/');
 	fixture.clerk.signOut.mockResolvedValue(undefined);
+	fixture.getUploadLimits.mockResolvedValue({ canManage: false });
 	fixture.listEntries.mockResolvedValue({
 		entries: [
 			{ id: 'f1', name: 'Umowy', kind: 1 },
@@ -68,6 +70,20 @@ it('w koszu i ustawieniach nie zaznacza plików', async () => {
 	const settings = await render(ShellTestShell);
 	await expect.element(settings.getByRole('link', { name: 'Ustawienia' })).toHaveAttribute('aria-current', 'page');
 	expect(settings.container.querySelectorAll('[aria-current]')).toHaveLength(1);
+});
+
+it('administracja jest w menu tylko administratora', async () => {
+	const screen = await render(ShellTestShell);
+	await expect.poll(() => fixture.getUploadLimits.mock.calls.length).toBe(1);
+	await expect.element(screen.getByRole('link', { name: 'Ustawienia' })).toBeVisible();
+	await expect.element(screen.getByRole('link', { name: 'Administracja' })).not.toBeInTheDocument();
+	await screen.unmount();
+
+	fixture.getUploadLimits.mockResolvedValue({ canManage: true });
+	fixture.page.url = new URL('http://localhost/admin/magazyn');
+	const admin = await render(ShellTestShell);
+	await expect.element(admin.getByRole('link', { name: 'Administracja' })).toHaveAttribute('aria-current', 'true');
+	expect(admin.container.querySelectorAll('[aria-current]')).toHaveLength(1);
 });
 
 it('na telefonie szuka się tylko w plikach', async () => {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { currentView, quoteHref, showsFiles, showsQuotes, trashHref, trashView, viewHref } from './paths.js';
+import { adminHref, currentView, quoteHref, showsAdmin, showsFiles, showsQuotes, trashHref, trashView, viewHref } from './paths.js';
 
 it('buduje adresy widoków i folderów', () => {
 	expect(viewHref('shared')).toBe('/');
@@ -23,4 +23,10 @@ it('wyceny nie są listą plików', () => {
 	expect(quoteHref('a/b')).toBe('/wyceny/a%2Fb');
 	expect(['/wyceny', '/wyceny/nowa', '/wycenyx'].map(showsQuotes)).toEqual([true, true, false]);
 	expect(['/wyceny', '/wyceny/nowa'].map(showsFiles)).toEqual([false, false]);
+});
+
+it('panel administracyjny nie jest listą plików', () => {
+	expect(adminHref('magazyn')).toBe('/admin/magazyn');
+	expect(['/admin', '/admin/magazyn', '/administrator'].map(showsAdmin)).toEqual([true, true, false]);
+	expect(['/admin', '/admin/magazyn'].map(showsFiles)).toEqual([false, false]);
 });

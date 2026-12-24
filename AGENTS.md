@@ -35,3 +35,10 @@ deploy anything from `A:\Projects\UniSource`.
 When a missing UniSource API or SDK contract blocks work, report the exact
 contract gap and continue independent chmura-blokserwis tasks. Do not work
 around the boundary with local package links.
+
+## Panel administracyjny
+
+Gdy polecenie dotyczy administrowania czymś w Chmurze, np. „dodaj panel do X”,
+„dodaj kartę do administrowania X”, zacznij od
+[docs/admin-cards.md](docs/admin-cards.md). Karta to nowy katalog w
+`src/lib/app/admin` i jeden wpis w `cards.ts`.

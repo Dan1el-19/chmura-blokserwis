@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/svelte-query';
 import type { Space } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
 import type { Account } from '../auth/session.svelte.js';
 import { SortChoice } from '../files/sort.svelte.js';
-import { currentView, QUOTES, SETTINGS, showsFiles, TRASH, trashView } from '../paths.js';
+import { currentView, QUOTES, SETTINGS, showsAdmin, showsFiles, TRASH, trashView } from '../paths.js';
 import { entriesOptions, pathOptions, spaceIdOf } from './catalog.js';
 import { keys } from './keys.js';
 import { quotesOptions } from './quotes.js';
@@ -48,7 +48,7 @@ export class Prefetch {
 			void client.prefetchInfiniteQuery(quotesOptions(account, searchParams.get('archiwum') === '1'));
 			return;
 		}
-		if (pathname === SETTINGS) {
+		if (pathname === SETTINGS || showsAdmin(pathname)) {
 			void client.prefetchQuery(limitsOptions(account));
 			return;
 		}
