@@ -25,102 +25,13 @@ vi.mock('#lib/api.js', () => ({
 	storageSettings: fixture.api
 }));
 
-const settings = {
-	revision: 3n,
-	maxUploadBytes: 25_000_000n,
-	r2LimitBytes: 90_000_000_001n,
-	rustfsLimitBytes: 1_500_000_000n,
-	r2MaxCapacityBytes: 100_000_000_000n,
-	rustfsMaxCapacityBytes: 10_000_000_000n,
-	r2UsedBytes: 10_000_000_000n,
-	rustfsUsedBytes: 500_000_000n
-};
-
 beforeEach(() => {
 	vi.resetAllMocks();
 	localStorage.clear();
-	api.getUploadLimits.mockResolvedValue({ maxUploadBytes: 25_000_000n, canManage: true });
-	api.getStorageSettings.mockResolvedValue({ settings });
-	api.updateStorageSettings.mockImplementation(async (request) => ({ settings: { ...settings, ...request, revision: 4n } }));
 });
 
-const open = async () => {
-	const screen = await render(SettingsTestShell);
-	const field = (label: string) => screen.getByRole('textbox', { name: label });
-	const save = screen.getByRole('button', { name: 'Zapisz limity' });
-	await expect.element(field('Limit R2 (GB)')).toBeVisible();
-	return { screen, field, save };
-};
-
-it('zamienia na bajty bez utraty dokładności i wysyła numer wersji', async () => {
-	const { screen, field, save } = await open();
-	await expect.element(save).toBeDisabled();
-	await expect.element(field('Limit R2 (GB)')).toHaveValue('90,000000001');
-	await expect.element(screen.getByText('Zajęte 10 GB')).toBeVisible();
-	await field('Limit RustFS (GB)').fill('1,25');
-	await field('Największy plik (MB)').fill('12.5');
-	await save.click();
-	await expect.element(screen.getByText('Zapisano ustawienia')).toBeVisible();
-	expect(api.updateStorageSettings.mock.calls[0][0]).toMatchObject({
-		expectedRevision: 3n,
-		maxUploadBytes: 12_500_000n,
-		r2LimitBytes: 90_000_000_001n,
-		rustfsLimitBytes: 1_250_000_000n
-	});
-	await expect.element(save).toBeDisabled();
-	await expect.poll(() => api.getUploadLimits.mock.calls.length).toBe(2);
-});
-
-it('pokazuje błąd przy właściwym polu i nic nie wysyła', async () => {
-	const { screen, field, save } = await open();
-	const largest = field('Największy plik (MB)');
-	for (const text of ['10000,001', '', '-1', 'dużo', '1,2,3']) {
-		await largest.fill(text);
-		await expect.element(largest).toHaveAttribute('aria-invalid', 'true');
-		await expect.element(save).toBeDisabled();
-	}
-	await expect.element(screen.getByText('Wpisz liczbę od 0 do 10 000.')).toBeVisible();
-	await expect.element(field('Limit R2 (GB)')).not.toHaveAttribute('aria-invalid');
-	for (const text of ['0', '10 000']) {
-		await largest.fill(text);
-		await expect.element(save).toBeEnabled();
-	}
-});
-
-it('po zmianie przez inną osobę wczytuje jej wartości i nie wysyła ponownie', async () => {
-	const { screen, field, save } = await open();
-	await field('Limit RustFS (GB)').fill('2');
-	api.getStorageSettings.mockResolvedValue({ settings: { ...settings, revision: 4n, rustfsLimitBytes: 7_000_000_000n } });
-	api.updateStorageSettings.mockRejectedValueOnce(new ConnectError('', Code.Aborted));
-	await save.click();
-	await expect.element(screen.getByRole('alert')).toMatchTextContent('Ktoś zmienił limity');
-	await expect.element(field('Limit RustFS (GB)')).toHaveValue('7');
-	expect(api.updateStorageSettings).toHaveBeenCalledTimes(1);
-	await field('Limit RustFS (GB)').fill('8');
-	await save.click();
-	await expect.poll(() => api.updateStorageSettings.mock.lastCall?.[0].expectedRevision).toBe(4n);
-});
-
-it('ostrzega, gdy limit jest niższy niż zajęte miejsce', async () => {
-	const { screen, field } = await open();
-	const warning = screen.getByText(/Limit jest niższy niż zajęte miejsce/);
-	await expect.element(warning).not.toBeInTheDocument();
-	await field('Limit R2 (GB)').fill('9');
-	await expect.element(warning).toBeVisible();
-	await field('Limit R2 (GB)').fill('');
-	await expect.element(warning).not.toBeInTheDocument();
-});
-
-it('niezapisane wartości zostają po przejściu na inną stronę', async () => {
-	const { screen, field } = await open();
-	await field('Największy plik (MB)').fill('17');
-	await screen.rerender({ visible: false });
-	await screen.rerender({ visible: true });
-	await expect.element(field('Największy plik (MB)')).toHaveValue('17');
-});
-
-it('zwykłe konto wybiera miejsce i nie pyta o ustawienia administratora', async () => {
-	api.getUploadLimits.mockResolvedValue({ maxUploadBytes: 100_000_000n, canManage: false, multipart: { enabled: true, maxFileBytes: 10_000_000_000n } });
+it.each([true, false])('wybiera miejsce i pokazuje największy plik, bez ustawień administratora (administrator: %s)', async (canManage) => {
+	api.getUploadLimits.mockResolvedValue({ maxUploadBytes: 100_000_000n, canManage, multipart: { enabled: true, maxFileBytes: 10_000_000_000n } });
 	const screen = await render(SettingsTestShell);
 	await expect.element(screen.getByText('Największy plik: 10 GB')).toBeVisible();
 	await expect.element(screen.getByRole('radio', { name: 'Auto' })).toBeChecked();
@@ -128,12 +39,12 @@ it('zwykłe konto wybiera miejsce i nie pyta o ustawienia administratora', async
 	await expect.element(screen.getByRole('radio', { name: 'RustFS' })).toBeChecked();
 	expect(localStorage.getItem('unisource-cloud:alice:upload-mode')).toBe('2');
 	expect(api.getStorageSettings).not.toHaveBeenCalled();
-	await expect.element(screen.getByRole('heading', { name: 'Limity magazynu' })).not.toBeInTheDocument();
 });
 
-it('po błędzie można wczytać limity jeszcze raz', async () => {
+it('po błędzie można wczytać stronę jeszcze raz', async () => {
 	api.getUploadLimits.mockRejectedValueOnce(new ConnectError('', Code.PermissionDenied));
+	api.getUploadLimits.mockResolvedValue({ maxUploadBytes: 25_000_000n });
 	const screen = await render(SettingsTestShell);
 	await screen.getByRole('button', { name: 'Spróbuj ponownie' }).click();
-	await expect.element(screen.getByRole('textbox', { name: 'Limit R2 (GB)' })).toBeVisible();
+	await expect.element(screen.getByText('Największy plik: 25 MB')).toBeVisible();
 });

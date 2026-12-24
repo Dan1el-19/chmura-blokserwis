@@ -6,6 +6,7 @@
 	import SearchField from '../files/SearchField.svelte';
 	import Logo from '../ui/Logo.svelte';
 	import { drawer, fade, pop } from '../ui/motion.js';
+	import AdminLink from './AdminLink.svelte';
 	import NavLinks from './NavLinks.svelte';
 	import SettingsLink from './SettingsLink.svelte';
 	import SignOut from './SignOut.svelte';
@@ -130,6 +131,7 @@
 		>
 			<NavLinks phone />
 			<div class="mx-4 my-2 h-px bg-line"></div>
+			<AdminLink phone />
 			<SettingsLink phone />
 			<SignOut phone />
 		</div>

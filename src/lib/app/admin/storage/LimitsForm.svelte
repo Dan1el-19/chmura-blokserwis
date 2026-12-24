@@ -5,13 +5,13 @@
 	import { storageSettings } from '#lib/api.js';
 	import { UpdateStorageSettingsRequestSchema, type StorageSettings } from '#lib/gen/unisourcecfl/storage/v1/storage_pb.js';
 	import { storageErrorMessage } from '#lib/storage-error.js';
-	import { getAccount } from '../auth/session.svelte.js';
-	import { keys } from '../data/keys.js';
-	import { storageSettingsOptions } from '../data/settings.js';
-	import { formatSize } from '../files/format.js';
-	import Button from '../ui/Button.svelte';
-	import Field from '../ui/Field.svelte';
-	import { getToasts } from '../ui/toast.svelte.js';
+	import { getAccount } from '../../auth/session.svelte.js';
+	import { keys } from '../../data/keys.js';
+	import { storageSettingsOptions } from '../../data/settings.js';
+	import { formatSize } from '../../files/format.js';
+	import Button from '../../ui/Button.svelte';
+	import Field from '../../ui/Field.svelte';
+	import { getToasts } from '../../ui/toast.svelte.js';
 	import { getLimitsDraft, highest, parseLimit, shown, UNITS, type LimitField } from './limits.svelte.js';
 
 	let { settings }: { settings: StorageSettings } = $props();

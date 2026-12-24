@@ -7,7 +7,7 @@
 	import { Changes, setChanges, type Target } from './data/changes.svelte.js';
 	import { Prefetch } from './data/prefetch.js';
 	import { Drag, filesFrom, setDrag } from './files/drag.svelte.js';
-	import { LimitsDraft, setLimitsDraft } from './settings/limits.svelte.js';
+	import { LimitsDraft, setLimitsDraft } from './admin/storage/limits.svelte.js';
 	import { Screens, setScreens } from './shell/screens.js';
 	import { PageTitle, setPageTitle } from './shell/title.svelte.js';
 	import Toast from './ui/Toast.svelte';
