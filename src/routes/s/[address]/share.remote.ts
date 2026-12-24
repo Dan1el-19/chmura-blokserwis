@@ -1,6 +1,6 @@
 import { error, invalid } from '@sveltejs/kit';
 import { command, form, getRequestEvent, query } from '$app/server';
-import { readFolder, readShare, recordVisit, unlockShare, type Visitor } from '#lib/server/share-api.js';
+import { readFolder, readLimitReached, readShare, recordVisit, unlockShare, type Visitor } from '#lib/server/share-api.js';
 import { shareGrantCookieName } from '#lib/server/share-proxy.js';
 
 function visitor(address: string): Visitor {
@@ -50,6 +50,12 @@ export const unlock = form(
 		});
 	}
 );
+
+/** A command, because the answer changes with every download and must never come from memory. */
+export const isUsedUp = command('unchecked', ({ address }: { address: string }) => {
+	assertTexts({ address });
+	return readLimitReached(visitor(address));
+});
 
 /** The browser reports the visit, so previews made by messengers do not count. */
 export const visit = command('unchecked', ({ address, viewId }: { address: string; viewId: string }) => {

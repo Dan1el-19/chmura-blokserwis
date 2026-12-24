@@ -16,17 +16,20 @@
 		/** The open folder; nothing for the shared one. */
 		id?: string;
 		folder: SharedFolder;
+		/** The limit ran out while the page was open. */
+		usedUp: boolean;
 		back?: { name: string; href: string };
 		onstart: () => void;
 	};
 	/** One folder; the page creates this anew for the next one. */
-	let { address, id, folder, back, onstart }: Props = $props();
+	let { address, id, folder, usedUp, back, onstart }: Props = $props();
 
 	/** What came after the first part. */
 	let more = $state.raw<{ items: SharedItem[]; next: string }>();
 	let busy = $state(false);
 	let failed = $state(false);
 
+	const limitReached = $derived(folder.limitReached || usedUp);
 	const items = $derived(inOrder([...folder.items, ...(more?.items ?? [])]));
 	const next = $derived(more ? more.next : folder.next);
 
@@ -49,7 +52,7 @@
 
 <ClientFrame title={folder.path.at(-1)!.name} {back}>
 	{#snippet about()}
-		{#if folder.limitReached}
+		{#if limitReached}
 			<p class="pt-1 pb-2 text-base leading-normal desk:pt-2.5">Limit pobrań został wyczerpany.</p>
 		{:else if items.some((item) => item.kind === 'FILE')}
 			<p class="hidden pt-2.5 text-base leading-normal text-muted desk:block">Kliknij plik, żeby go zobaczyć.</p>
@@ -75,7 +78,7 @@
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 						{#if !isFolder}
 							<span class="shrink-0 text-sm text-muted">{formatSize(item.sizeBytes ?? undefined)}</span>
-							{#if !folder.limitReached}
+							{#if !limitReached}
 								<DownloadForm {address} file={item.id} {onstart}>
 									<button
 										aria-label="Pobierz: {item.name}"

@@ -12,6 +12,8 @@
 	type Props = {
 		address: string;
 		file: SharedFile;
+		/** The limit ran out while the page was open; what is already on the screen may stay. */
+		usedUp: boolean;
 		/** Its number inside a shared folder. */
 		id?: string;
 		back?: { name: string; href: string };
@@ -19,7 +21,9 @@
 		renew: () => Promise<SharedPreview | null>;
 		onstart: () => void;
 	};
-	let { address, file, id, back, renew, onstart }: Props = $props();
+	let { address, file, usedUp, id, back, renew, onstart }: Props = $props();
+
+	const downloadable = $derived(!file.limitReached && !usedUp);
 
 	/** The page came with the first address. */
 	let fresh = true;
@@ -34,7 +38,7 @@
 <ClientFrame title={file.name} {back}>
 	{#snippet about()}
 		<p class="pt-1 pb-[18px] text-muted tabular-nums desk:pt-2 desk:pb-[26px] desk:text-base">{formatSize(file.sizeBytes)}</p>
-		{#if file.limitReached}
+		{#if !downloadable}
 			<p class="pb-5 text-base leading-normal">Limit pobrań został wyczerpany.</p>
 		{:else}
 			<!-- Over the end of the file on the phone. -->
@@ -50,7 +54,7 @@
 			</div>
 		{/if}
 	{/snippet}
-	<div class={['content flex grow flex-col px-5 desk:justify-center desk:px-10 desk:py-11', file.limitReached ? 'pb-8' : 'pb-28']}>
+	<div class={['content flex grow flex-col px-5 desk:justify-center desk:px-10 desk:py-11', downloadable ? 'pb-28' : 'pb-8']}>
 		{#if file.limitReached}
 			<div class="grid h-60 place-items-center"><FileIcon name={file.name} folder={false} size={64} /></div>
 		{:else}

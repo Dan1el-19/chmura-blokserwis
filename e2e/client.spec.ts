@@ -183,6 +183,68 @@ test('wyczerpany limit zastępuje pobieranie zdaniem', async ({ page, link }) =>
 	await expect(page.getByRole('button')).toHaveCount(0);
 });
 
+test('ostatnie pobranie: przycisk znika bez odświeżania, a podgląd zostaje', async ({ page, link }) => {
+	await link.set({ root: picture('ulica', 'Elewacja od ulicy.jpg'), maxDownloads: 1 });
+	await openLink(page, link.address);
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Pobierz' }).click();
+	await download;
+	await expect(page.getByRole('button', { name: 'Pobierz' })).toHaveCount(0, { timeout: 8000 });
+	await expect(page.getByRole('status').filter({ hasText: 'Limit pobrań został wyczerpany.' })).toBeVisible();
+	await expect(page.getByRole('paragraph').filter({ hasText: 'Limit pobrań został wyczerpany.' })).toBeVisible();
+	await expect(page.getByRole('img', { name: 'Elewacja od ulicy.jpg' })).toBeVisible();
+});
+
+test('ostatnie pobranie z folderu usuwa przyciski przy plikach', async ({ page, link }) => {
+	await link.set({ root: photos, maxDownloads: 1 });
+	await openLink(page, link.address);
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Pobierz: Rzut parteru.dwg' }).click();
+	await download;
+	await expect(page.getByRole('paragraph').filter({ hasText: 'Limit pobrań został wyczerpany.' })).toBeVisible({ timeout: 8000 });
+	await expect(page.getByRole('button', { name: /Pobierz/ })).toHaveCount(0);
+});
+
+test('awaria po pobraniu nie zasłania strony', async ({ page, link }) => {
+	await link.set({ root: picture('ulica', 'Elewacja od ulicy.jpg'), maxDownloads: 5 });
+	await openLink(page, link.address);
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Pobierz' }).click();
+	await download;
+	const checked = page.waitForResponse((response) => response.url().includes('isUsedUp'));
+	await link.set({ status: 503 });
+	await checked;
+	await expect(title(page, 'Elewacja od ulicy.jpg')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Pobierz' })).toBeVisible();
+});
+
+test('nieudane pobieranie: każdy powód ma swoją stronę i drogę z powrotem', async ({ page, link }) => {
+	const failures = [
+		[404, 'Tego pliku nie można już pobrać'],
+		[409, 'To pobieranie wygasło'],
+		[410, 'Limit pobrań został wyczerpany'],
+		[503, 'Nie udało się pobrać pliku']
+	] as const;
+	for (const [status, name] of failures) {
+		await link.set({ root: picture('ulica', 'Elewacja od ulicy.jpg'), status });
+		const response = await page.goto(`/s/${link.address}/download`);
+		expect(response!.status()).toBe(status);
+		expect(response!.headers()).toMatchObject({
+			'cache-control': 'no-store, private',
+			'x-robots-tag': 'noindex, nofollow, noarchive',
+			'referrer-policy': 'no-referrer'
+		});
+		await expect(title(page, name)).toBeVisible();
+		expect(await fits(page)).toBe(true);
+	}
+	await link.set({ root: picture('ulica', 'Elewacja od ulicy.jpg') });
+	await page.getByRole('link', { name: 'Wróć do pliku' }).click();
+	await expect(title(page, 'Elewacja od ulicy.jpg')).toBeVisible();
+	await link.set({ root: photos, status: 503 });
+	await page.goto(`/s/${link.address}/download?file=ulica`);
+	await expect(page.getByRole('link', { name: 'Wróć do folderu' })).toBeVisible();
+});
+
 test('nieudany podgląd nie blokuje pobierania', async ({ page, link }) => {
 	await link.set({ root: { ...picture('ulica', 'Elewacja od ulicy.jpg'), content: base64('nie obraz') } });
 	await page.goto(`/s/${link.address}`);

@@ -70,6 +70,12 @@ export async function readFolder(visitor: Visitor, folder?: string, after = ''):
 	}
 }
 
+/** Asked after a download. A failure says nothing about the limit, so it counts as no. */
+export async function readLimitReached(visitor: Visitor): Promise<boolean> {
+	const info = await read<Info>(visitor, '', {});
+	return !('state' in info) && limitReached(info);
+}
+
 /** An access that comes without a grant means the link has lost its password in the meantime. */
 export async function unlockShare(
 	{ address, fetch }: Visitor,
