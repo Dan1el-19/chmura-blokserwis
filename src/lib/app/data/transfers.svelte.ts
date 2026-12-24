@@ -3,6 +3,7 @@ import { createContext } from 'svelte';
 import { multipartUploads } from '#lib/api.js';
 import { MultipartController, type MultipartControllerOptions } from '#lib/multipart/controller.js';
 import { IndexedDbMultipartSessionStore } from '#lib/multipart/session-store.js';
+import { UploadMode } from '#lib/gen/unisourcecfl/upload/v1/upload_pb.js';
 import { storageErrorMessage } from '#lib/storage-error.js';
 import { MAX_UPLOAD_BYTES } from '#lib/upload.js';
 import { UploadManager, type UploadTask } from '#lib/upload-manager.svelte.js';
@@ -65,11 +66,13 @@ export class Transfers {
 		if (!files.length) return;
 		if (!this.running.length) this.#sentBytes = this.#sentFiles = 0;
 		try {
-			const maxBytes = await this.#loadLimits();
+			const { maxUploadBytes, canManage } = await this.#loadLimits();
+			// Only an administrator sees the choice, so one saved earlier by someone else must not stay in force.
+			const mode = canManage ? readUploadMode(this.#account.userId) : UploadMode.AUTO;
 			await this.manager.addChecked(
 				files,
-				{ spaceId: target.spaceId, parentId: target.folderId || undefined, label: target.label, mode: readUploadMode(this.#account.userId) },
-				maxBytes
+				{ spaceId: target.spaceId, parentId: target.folderId || undefined, label: target.label, mode },
+				Number(maxUploadBytes)
 			);
 		} catch (error) {
 			this.#toasts.show(storageErrorMessage(error));
@@ -91,11 +94,11 @@ export class Transfers {
 		this.#multipart.setAccountId('signed-out');
 	}
 
-	async #loadLimits(): Promise<number> {
+	async #loadLimits() {
 		const limits = await this.#client.fetchQuery(limitsOptions(this.#account));
 		if (limits.maxUploadBytes > BigInt(MAX_UPLOAD_BYTES)) throw new Error('Nie udało się sprawdzić limitu przesyłania.');
 		this.manager.setMultipartCapabilities(limits.multipart);
-		return Number(limits.maxUploadBytes);
+		return limits;
 	}
 
 	#sent(task: UploadTask): void {

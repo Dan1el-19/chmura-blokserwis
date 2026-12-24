@@ -68,11 +68,8 @@ test('nazwa w górnym pasku stoi wszędzie na tej samej wysokości', async ({ pa
 	const files = await middle(header.getByRole('heading', { name: 'Pliki wspólne' }));
 	await header.getByRole('button', { name: 'Otwórz menu' }).click();
 	expect(await middle(header.getByText('Chmura Blokserwis'))).toBeCloseTo(files, 0);
-	for (const name of ['Kosz', 'Ustawienia']) {
-		await header.getByRole('link', { name }).click();
-		expect(await middle(header.getByRole('heading', { name }))).toBeCloseTo(files, 0);
-		await header.getByRole('button', { name: 'Otwórz menu' }).click();
-	}
+	await header.getByRole('link', { name: 'Kosz' }).click();
+	expect(await middle(header.getByRole('heading', { name: 'Kosz' }))).toBeCloseTo(files, 0);
 
 	const signIn = await context.newPage();
 	await openApp(signIn, { signedIn: false });

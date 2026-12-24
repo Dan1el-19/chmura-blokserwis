@@ -11,6 +11,11 @@ Panel daje karcie wejście w menu, kafelek, adres, tytuł, powrót, sprawdzenie 
 - Nie ma metody albo nie sprawdza roli? Zatrzymaj się i powiedz właścicielowi, czego dokładnie brakuje. Nie obchodź tego na stronie i nie zmieniaj serwera bez zgody.
 - Zapytaj właściciela także wtedy, gdy karta miałaby robić coś, czego nie da się cofnąć, albo pokazywać dane osobowe, o których nie było mowy.
 
+Połączenia są gotowe, oba w `src/lib/api.ts`:
+
+- pliki i magazyn: klienci ConnectRPC, np. `storageSettings`,
+- aplikacja na telefon i jej użytkownicy (UniSourceGO): `adminRequest(ścieżka, { method, body, revision })`. Klucz zapytania zaczynaj od `keys.admin(account)`, żeby po wyborze organizacji dane wczytały się ponownie. Błędy mają te same kody co w ConnectRPC.
+
 ## 2. Dodaj kartę
 
 1. Katalog `src/lib/app/admin/<nazwa>/` z komponentem `<Nazwa>Card.svelte`. Komponent nie ma propsów ani nagłówka `h1`.
@@ -38,11 +43,11 @@ Menu, tras, `AdminGate` i `CardPage` nie zmieniaj. Jeśli karta tego wymaga, bra
 </section>
 ```
 
-`CardQuery` pokazuje szkielet, błąd z `Spróbuj ponownie` i odmowę serwera. Dane już wczytane zostają na ekranie, gdy odświeżenie się nie uda.
+`CardQuery` pokazuje szkielet, błąd z `Spróbuj ponownie`, odmowę serwera i wybór organizacji, gdy serwer go potrzebuje. Dane już wczytane zostają na ekranie, gdy odświeżenie się nie uda.
 
 ## 3. Zapis
 
-Wzór: `admin/storage/LimitsForm.svelte`.
+Wzór formularza: `admin/storage/LimitsForm.svelte`. Wzór zmiany z pytaniem i historią: `admin/application/ApplicationSettings.svelte`. Wzór samej listy: `admin/users/UsersCard.svelte`.
 
 - Wysyłaj numer wersji, którą osoba widziała. Gdy ktoś zmienił dane w międzyczasie, wczytaj nowe, powiedz o tym i nie zapisuj ponownie samodzielnie.
 - Po zapisie pokaż komunikat z `getToasts()` i odśwież zapytania, na które zmiana wpływa.
@@ -53,6 +58,7 @@ Wzór: `admin/storage/LimitsForm.svelte`.
 - Wygląd i ruch: [zasady UI](ui-guidelines.md). Kolory tylko z `app.css`, teksty po polsku.
 - Test karty obok niej, wzór: `admin/storage/StorageCard.svelte.test.ts`. Obejmij odczyt, zapis, konflikt i odmowę serwera.
 - `admin.svelte.test.ts` sprawdza każdą kartę z listy sam. Nie dopisuj tam nic.
+- Szerokość 320 px sprawdza `e2e/admin.spec.ts`: dopisz tam adres karty.
 - Szerokości 320, 390 i 1440 px, jasny i ciemny motyw.
 - `pnpm check`, `pnpm lint`, `pnpm test`, `pnpm test:e2e`.
 

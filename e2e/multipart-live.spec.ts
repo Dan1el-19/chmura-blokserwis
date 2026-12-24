@@ -262,11 +262,10 @@ test.describe('isolated live multipart acceptance', () => {
 	}
 
 	async function selectManualProvider(page: Page, mode: UploadMode): Promise<void> {
-		await page.getByRole('link', { name: 'Ustawienia', exact: true }).click();
-		const selector = page.getByLabel('Domyślne miejsce przechowywania');
-		await expect(selector).toBeVisible();
-		await selector.selectOption(String(mode));
-		await expect(selector).toHaveValue(String(mode));
+		await page.goto(new URL('/admin/magazyn', config.baseUrl).href);
+		const place = page.getByRole('radio', { name: mode === UploadMode.R2 ? 'R2' : mode === UploadMode.RUSTFS ? 'RustFS' : 'Auto', exact: true });
+		await place.check({ force: true });
+		await expect(place).toBeChecked();
 		await page.getByRole('complementary').getByRole('link', { name: 'Pliki wspólne', exact: true }).click();
 		await expect(page.getByRole('heading', { name: 'Pliki wspólne' })).toBeAttached();
 	}

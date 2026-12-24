@@ -16,7 +16,7 @@ it('kosz ma osobny adres dla plików prywatnych', () => {
 	expect([trashHref('shared'), trashHref('personal')]).toEqual(['/trash', '/trash?pliki=prywatne']);
 	expect(trashView(new URL('http://localhost/trash?pliki=prywatne'))).toBe('personal');
 	expect(trashView(new URL('http://localhost/trash?pliki=cokolwiek'))).toBe('shared');
-	expect(['/', '/personal', '/trash', '/settings'].map(showsFiles)).toEqual([true, true, false, false]);
+	expect(['/', '/personal', '/trash'].map(showsFiles)).toEqual([true, true, false]);
 });
 
 it('wyceny nie są listą plików', () => {

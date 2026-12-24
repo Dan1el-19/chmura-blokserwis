@@ -4,6 +4,7 @@
 	import { storageSettingsOptions } from '../../data/settings.js';
 	import CardQuery from '../CardQuery.svelte';
 	import LimitsForm from './LimitsForm.svelte';
+	import StoragePlace from './StoragePlace.svelte';
 
 	const account = getAccount();
 	const settings = createQuery(() => storageSettingsOptions(account));
@@ -16,3 +17,5 @@
 		{#snippet children(data)}<LimitsForm settings={data} />{/snippet}
 	</CardQuery>
 </section>
+
+<StoragePlace />

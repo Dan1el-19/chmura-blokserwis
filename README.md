@@ -27,7 +27,7 @@ The interface was rebuilt from scratch in `src/lib/app`; the stages are in the
 Working: sign-in (password, new-device code, password reset, Google, passkey), shared and
 private files, folders, search, sorting, preview, download, upload (also of large files),
 renaming, moving, moving to trash with undo, actions on many files at once, links to files
-and folders, the client page at `/s/...`, the trash, settings, and quotes from a spreadsheet to
+and folders, the client page at `/s/...`, the trash, the admin panel, and quotes from a spreadsheet to
 an approved PDF.
 
 The last commit with the previous interface is `4a8cb99`. The

@@ -6,7 +6,7 @@ test('główny adres pokazuje nowy interfejs, a stare adresy do niego prowadzą'
 	await expect(page.getByRole('heading', { name: 'Pliki wspólne' })).toBeVisible();
 	const fonts = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--font-mono'));
 	expect(fonts).not.toContain('JetBrains Mono');
-	for (const [from, to] of [['/main?folder=abc', '/?folder=abc'], ['/shares', '/']]) {
+	for (const [from, to] of [['/main?folder=abc', '/?folder=abc'], ['/shares', '/'], ['/settings', '/admin/magazyn']]) {
 		const response = await page.request.get(from, { maxRedirects: 0 });
 		expect([response.status(), response.headers().location]).toEqual([308, to]);
 	}
@@ -39,7 +39,7 @@ test('menu na telefonie otwiera się, zamyka i nie zostaje po powrocie', async (
 	await expect(menu).toHaveCount(0);
 });
 
-test('kosz i ustawienia są w nawigacji, a lupa tylko przy plikach', async ({ page }) => {
+test('kosz jest w nawigacji, a lupa tylko przy plikach', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 800 });
 	await openApp(page);
 	const menu = page.getByRole('navigation', { name: 'Główna nawigacja' });
@@ -55,12 +55,6 @@ test('kosz i ustawienia są w nawigacji, a lupa tylko przy plikach', async ({ pa
 	await expect(page).toHaveURL('/trash?pliki=prywatne');
 	await page.reload();
 	await expect(page.getByRole('radio', { name: 'Pliki prywatne' })).toBeChecked();
-
-	await page.getByRole('button', { name: 'Otwórz menu' }).click();
-	await page.getByRole('link', { name: 'Ustawienia' }).click();
-	await expect(page).toHaveURL('/settings');
-	await expect(page.getByRole('heading', { level: 1, name: 'Ustawienia' })).toBeVisible();
-	await expect(search).toHaveCount(0);
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

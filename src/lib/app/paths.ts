@@ -26,7 +26,6 @@ export function currentView(pathname: string): View {
 }
 
 export const TRASH = '/trash';
-export const SETTINGS = '/settings';
 export const QUOTES = '/wyceny';
 export const ADMIN = '/admin';
 
@@ -65,7 +64,7 @@ export function showsAdmin(pathname: string): boolean {
 	return pathname === ADMIN || pathname.startsWith(`${ADMIN}/`);
 }
 
-/** Whether the address shows a list of files, not quotes, the trash, settings or the admin panel. */
+/** Whether the address shows a list of files, not quotes, the trash or the admin panel. */
 export function showsFiles(pathname: string): boolean {
-	return pathname !== TRASH && pathname !== SETTINGS && !showsQuotes(pathname) && !showsAdmin(pathname);
+	return pathname !== TRASH && !showsQuotes(pathname) && !showsAdmin(pathname);
 }

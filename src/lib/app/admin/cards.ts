@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import { HardDrives } from 'phosphor-svelte';
+import { DeviceMobile, HardDrives, Users } from 'phosphor-svelte';
 
 export type AdminCard = {
 	/** The last part of the address. Bookmarks use it, so it does not change. */
@@ -14,6 +14,20 @@ export type AdminCard = {
 
 /** Every card of the admin panel, in the order it shows them. `docs/admin-cards.md` says how to add one. */
 export const CARDS: AdminCard[] = [
+	{
+		id: 'aplikacja',
+		name: 'Aplikacja',
+		about: 'Tryb pracy i funkcje',
+		icon: DeviceMobile,
+		load: () => import('./application/ApplicationCard.svelte')
+	},
+	{
+		id: 'uzytkownicy',
+		name: 'Użytkownicy',
+		about: 'Role, wersje i aktywność',
+		icon: Users,
+		load: () => import('./users/UsersCard.svelte')
+	},
 	{
 		id: 'magazyn',
 		name: 'Magazyn',
