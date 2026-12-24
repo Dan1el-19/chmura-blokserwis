@@ -12,6 +12,63 @@ const settings = {
 	rustfsUsedBytes: '13000000000'
 };
 
+const ON = { conflicts: true, fakturowniaSearch: true, historyUndo: true };
+const anna = '00000000-0000-4000-8000-000000000001';
+const policy = (mode: string, maintenanceMessage: string | null = null) => ({ mode, maintenanceMessage });
+const change = (revision: number, fields: object) => ({
+	id: `zmiana-${revision}-${Object.keys(fields)[0]}`,
+	revision,
+	actorId: anna,
+	createdAt: `2026-12-2${revision}T09:30:00Z`,
+	...fields
+});
+
+/** The administrator functions of UniSourceGO; every person here is made up. */
+async function fakeAdminServer(page: Page): Promise<{ sent: { method: string; path: string; version: string | undefined }[] }> {
+	const sent: { method: string; path: string; version: string | undefined }[] = [];
+	let config = { revision: 3, payload: policy('normal') };
+	await page.route('http://localhost:8788/v2/chmura/admin/**', async (route) => {
+		const request = route.request();
+		const headers = {
+			'access-control-allow-origin': '*',
+			'access-control-allow-headers': 'authorization, content-type, if-match',
+			'access-control-allow-methods': 'GET, PUT, POST, OPTIONS'
+		};
+		const method = request.method();
+		if (method === 'OPTIONS') return route.fulfill({ status: 204, headers });
+		const path = new URL(request.url()).pathname.replace('/v2/chmura/admin/', '');
+		if (method !== 'GET') sent.push({ method, path, version: request.headers()['if-match'] });
+		if (method === 'PUT') config = { revision: 4, payload: request.postDataJSON() };
+		const answers: Record<string, object> = {
+			'runtime-config': config,
+			'feature-flags': { revision: 2, flags: ON },
+			'runtime-config/audit': {
+				entries: [
+					change(3, { payload: policy('normal') }),
+					change(2, { payload: policy('maintenance', 'Przerwa do 12:00. Zapisane zmiany nie zginą, wyślą się po powrocie serwera.') })
+				]
+			},
+			'feature-flags/audit': { entries: [change(1, { flags: { ...ON, conflicts: false } })] },
+			users: {
+				users: [
+					{
+						userId: anna,
+						fullName: 'Anna Przykładowa-Wielonazwiskowa',
+						email: 'anna.przykladowa-wielonazwiskowa@example.com',
+						role: 'admin',
+						status: 'active',
+						lastSeenAt: '2026-12-23T18:20:00Z',
+						appVersion: '2.4.0'
+					},
+					{ userId: 'u2', fullName: 'Jan Testowy', email: 'jan@example.com', role: 'member', status: 'disabled' }
+				]
+			}
+		};
+		return route.fulfill({ headers, json: answers[path] });
+	});
+	return { sent };
+}
+
 const openAs = (page: Page, canManage: boolean, path = '/') =>
 	openApp(page, {
 		path,
@@ -52,10 +109,29 @@ test('zwykłe konto nie widzi wejścia, a pod adresem karty dostaje odmowę', as
 	expect(asked.filter((url) => url.endsWith('/GetStorageSettings'))).toEqual([]);
 });
 
-for (const path of ['/admin', '/admin/magazyn'])
+test('administrator zmienia tryb aplikacji po potwierdzeniu', async ({ page }) => {
+	const { sent } = await fakeAdminServer(page);
+	await openAs(page, true, '/admin/aplikacja');
+	await page.getByRole('radio', { name: /^Tylko odczyt/ }).check();
+	await page.getByRole('button', { name: 'Zmień tryb' }).click();
+	await expect(page.getByRole('dialog')).toContainText('nie pozwala nic zmienić');
+	expect(sent).toEqual([]);
+	await page.getByRole('button', { name: 'Zmień u wszystkich' }).click();
+	await expect(page.getByText('Zmieniono u wszystkich')).toBeVisible();
+	expect(sent).toEqual([{ method: 'PUT', path: 'runtime-config', version: 'revision-3' }]);
+	await expect(page.getByRole('radio', { name: /^Tylko odczyt/ })).toBeChecked();
+});
+
+for (const [path, role] of [
+	['/admin', 'link'],
+	['/admin/magazyn', 'textbox'],
+	['/admin/aplikacja', 'radio'],
+	['/admin/uzytkownicy', 'listitem']
+] as const)
 	test(`${path} mieści się na wąskim telefonie`, async ({ page }) => {
 		await page.setViewportSize({ width: 320, height: 700 });
+		await fakeAdminServer(page);
 		await openAs(page, true, path);
-		await expect(page.getByRole('main').getByRole(path === '/admin' ? 'link' : 'textbox').first()).toBeVisible();
+		await expect(page.getByRole('main').getByRole(role).first()).toBeVisible();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 	});

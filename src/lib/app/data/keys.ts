@@ -10,6 +10,10 @@ export const keys = {
 	spaces: (account: Account) => [...all(account), 'spaces'] as const,
 	limits: (account: Account) => [...all(account), 'limits'] as const,
 	storageSettings: (account: Account) => [...all(account), 'storage-settings'] as const,
+	/** Everything the admin panel reads from UniSourceGO. */
+	admin: (account: Account) => [...all(account), 'admin'] as const,
+	application: (account: Account) => [...all(account), 'admin', 'application'] as const,
+	users: (account: Account) => [...all(account), 'admin', 'users'] as const,
 	allShares: (account: Account) => [...all(account), 'shares'] as const,
 	shares: (account: Account, spaceId: string) => [...all(account), 'shares', spaceId] as const,
 	allQuotes: (account: Account) => [...all(account), 'quotes'] as const,

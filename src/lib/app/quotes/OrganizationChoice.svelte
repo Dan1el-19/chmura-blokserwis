@@ -2,8 +2,20 @@
 	import { getAppSession } from '../auth/session.svelte.js';
 	import Button from '../ui/Button.svelte';
 
-	/** The server shows quotes to one organization only; `retry` asks it again after the choice. */
-	let { retry }: { retry: () => unknown } = $props();
+	type Props = {
+		/** Asks the server again after the choice. */
+		retry: () => unknown;
+		/** Why an organization is needed. */
+		reason?: string;
+		/** Said when the person belongs to none. */
+		none?: string;
+	};
+	/** The server answers one organization only. */
+	let {
+		retry,
+		reason = 'Wyceny widzi tylko organizacja, która je prowadzi. Wybierz swoją.',
+		none = 'To konto nie należy do organizacji, która prowadzi wyceny. Napisz do administratora.'
+	}: Props = $props();
 
 	const session = getAppSession();
 	let busy = $state(false);
@@ -25,11 +37,7 @@
 
 <div role="alert" class="flex flex-col items-start gap-4 py-8 desk:px-2.5">
 	<p class="max-w-[62ch] leading-normal text-muted">
-		{#if session.organizations.length}
-			Wyceny widzi tylko organizacja, która je prowadzi. Wybierz swoją.
-		{:else}
-			To konto nie należy do organizacji, która prowadzi wyceny. Napisz do administratora.
-		{/if}
+		{session.organizations.length ? reason : none}
 	</p>
 	{#if failed}<p class="text-danger">Nie udało się wybrać organizacji. Spróbuj ponownie.</p>{/if}
 	<div class="flex flex-wrap gap-2">
