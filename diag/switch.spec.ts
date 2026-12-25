@@ -1,49 +1,59 @@
 import { test, type Page } from 'playwright/test';
-import { file, openApp } from '../e2e/support/app.js';
+import { file, folder, openApp } from '../e2e/support/app.js';
+import { FakeQuotes, quote } from '../e2e/support/quotes.js';
 
 const settings = { revision: '1', maxUploadBytes: '100000000', r2LimitBytes: '1000000000', rustfsLimitBytes: '1000000000', r2MaxCapacityBytes: '1000000000', rustfsMaxCapacityBytes: '1000000000' };
-const names = ['Plan.pdf', 'Oferta.pdf'];
-const open: Record<string, (page: Page) => Promise<void>> = {
-	storageOn: (page) => openApp(page, { path: '/admin/magazyn', answer: (m) => m === 'GetUploadLimits' ? { maxUploadBytes: '100000000', canManage: true } : m === 'GetStorageSettings' ? { settings } : undefined }),
-	storageOff: (page) => openApp(page, { path: '/admin/magazyn', answer: (m) => m === 'GetUploadLimits' ? { maxUploadBytes: '100000000', canManage: true } : m === 'GetStorageSettings' ? { settings } : m === 'GetDirectUploadStatus' ? { available: false } : undefined }),
-	trash: (page) => openApp(page, { path: '/trash', entries: names.map((n) => file(n)), trash: Object.fromEntries(names.map((n) => [n, {}])) })
-};
+const storage = (page: Page, available: () => boolean) => openApp(page, { path: '/admin/magazyn', answer: (m) => m === 'GetUploadLimits' ? { maxUploadBytes: '100000000', canManage: true } : m === 'GetStorageSettings' ? { settings } : m === 'GetDirectUploadStatus' ? { available: available() } : undefined });
+const group = (page: Page) => page.getByRole('radiogroup').first();
 
-for (const [place, go] of Object.entries(open)) test(place, async ({ page }, info) => {
-	const tag = `DIAG ${info.project.name} ${place}`;
-	await go(page);
-	const group = page.getByRole('radiogroup').first();
-	await group.locator('[data-lift]').waitFor({ state: 'attached' });
-	await page.waitForTimeout(1200);
-	await group.scrollIntoViewIfNeeded();
-	const labels = group.locator('label');
-	const count = await labels.count();
-	for (let i = 0; i < count; i++) {
-		const box = (await labels.nth(i).boundingBox())!;
-		await page.evaluate(() => {
-			const w = window as any; w.log = []; w.run = true; const start = performance.now();
-			const look = () => { const m = document.querySelector<HTMLElement>('[role=radiogroup] [data-lift]'); w.log.push([Math.round(performance.now() - start), Number(m?.dataset.lift), Math.round(m?.getBoundingClientRect().x ?? -1), Math.round(m?.getBoundingClientRect().width ?? -1)]); if (w.run) requestAnimationFrame(look); };
-			look();
-		});
-		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-		await page.mouse.down();
-		await page.waitForTimeout(90);
-		await page.mouse.up();
-		await page.waitForTimeout(1300);
-		const r = await page.evaluate(() => { const w = window as any; w.run = false; const l = w.log as number[][]; return { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, frames: l.length, max: Math.max(...l.map((x) => x[1])), up: l.filter((x) => x[1] > 0.5).length, trace: l.filter((_, k) => k % 4 === 0).slice(0, 26).map((x) => x.slice(1).join('/')).join(' ') }; });
-		console.log(`${tag} click ${i} ${JSON.stringify(r)}`);
-	}
-	for (let i = 0; i < Math.min(count, 2); i++) {
-		const box = (await labels.nth(i).boundingBox())!;
-		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-		await page.mouse.down();
-		await page.waitForTimeout(700);
-		const area = (await group.boundingBox())!;
-		const clip = { x: Math.max(area.x - 14, 0), y: area.y - 14, width: area.width + 28, height: area.height + 28 };
-		const style = await group.locator('[data-lift] > div').last().evaluate((e) => { const s = getComputedStyle(e); return [s.opacity, s.backgroundColor, s.boxShadow, s.borderRadius].join(' | '); });
-		console.log(`${tag} hold ${i} ${style}`);
-		console.log(`${tag} PNG${i} ${(await page.screenshot({ clip })).toString('base64')}`);
-		await page.mouse.up();
-		await page.waitForTimeout(600);
-	}
+async function press(page: Page, tag: string, index: number) {
+	const box = (await group(page).locator('label').nth(index).boundingBox())!;
+	await page.evaluate(() => {
+		const w = window as any; w.log = []; w.run = true;
+		const look = () => { const m = document.querySelector<HTMLElement>('[role=radiogroup] [data-lift]'); w.log.push([Number(m?.dataset.lift ?? -1), Math.round(m?.getBoundingClientRect().x ?? -1)]); if (w.run) requestAnimationFrame(look); };
+		look();
+	});
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down(); await page.waitForTimeout(90); await page.mouse.up(); await page.waitForTimeout(1100);
+	const r = await page.evaluate(() => { const w = window as any; w.run = false; const l = w.log as number[][]; return { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, max: Math.max(...l.map((x) => x[0])), up: l.filter((x) => x[0] > 0.5).length, frames: l.length, places: new Set(l.map((x) => x[1])).size, from: l[0][1], to: l.at(-1)![1] }; });
+	console.log(`DIAG ${tag} press ${index} ${JSON.stringify(r)}`);
+}
+const ready = async (page: Page) => { await group(page).locator('[data-lift]').waitFor({ state: 'attached' }); await page.waitForTimeout(800); };
+const variants: Record<string, () => Promise<void> | void> = {};
+const run = (name: string, work: (page: Page, tag: string) => Promise<void>) => test(name, async ({ page }, info) => { await work(page, `${info.project.name} ${name}`); });
+
+run('quotes', async (page, tag) => {
+	await new FakeQuotes([quote('q1'), quote('q2', { archived: true }, { title: 'Dawna' })]).install(page);
+	await openApp(page, { path: '/wyceny', organizations: ['Blokserwis'] });
+	await ready(page); await press(page, tag, 1); await press(page, tag, 0);
+});
+run('move', async (page, tag) => {
+	await openApp(page, { entries: [folder('Umowy', { id: 'u' }), file('Dach.pdf', { id: 'd' })] });
+	await page.getByRole('button', { name: 'Działania: Dach.pdf' }).click();
+	await page.getByRole('menuitem', { name: 'Przenieś' }).click();
+	await ready(page); await press(page, tag, 1); await press(page, tag, 0);
+});
+run('reduced', async (page, tag) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await storage(page, () => true);
+	await ready(page); await press(page, tag, 1); await press(page, tag, 0);
+});
+run('dark', async (page, tag) => {
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await storage(page, () => false);
+	await ready(page); await press(page, tag, 1); await press(page, tag, 0);
+	const box = (await group(page).locator('label').nth(1).boundingBox())!;
+	await page.mouse.move(box.x + 20, box.y + 20); await page.mouse.down(); await page.waitForTimeout(600);
+	const area = (await group(page).boundingBox())!;
+	console.log(`DIAG ${tag} PNG0 ${(await page.screenshot({ clip: { x: Math.max(area.x - 14, 0), y: area.y - 14, width: area.width + 28, height: area.height + 28 } })).toString('base64')}`);
+});
+run('wentOff', async (page, tag) => {
+	let on = true;
+	await storage(page, () => on);
+	await ready(page); await press(page, tag, 2);
+	on = false;
+	await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('visibilitychange')); });
+	await page.getByText('Serwer jest nieosiągalny').waitFor({ timeout: 40_000 }).catch(() => console.log(`DIAG ${tag} no change`));
+	await press(page, tag, 2); await press(page, tag, 1); await press(page, tag, 0);
+	await page.reload(); await ready(page); await press(page, tag, 1);
 });

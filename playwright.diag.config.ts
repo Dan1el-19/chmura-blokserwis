@@ -1,6 +1,6 @@
 import base from './playwright.config.js';
 import { defineConfig, devices } from 'playwright/test';
-export default defineConfig({ ...base, testDir: './diag', workers: 1, reporter: 'line', projects: [
+export default defineConfig({ ...base, testDir: './diag', timeout: 90_000, workers: 4, reporter: 'line', projects: [
 	{ name: 'chromium', use: { ...devices['Desktop Chrome'] } },
 	{ name: 'firefox', use: { ...devices['Desktop Firefox'] } },
 	{ name: 'webkit', use: { ...devices['Desktop Safari'] } },
