@@ -23,6 +23,16 @@ message GetDirectUploadStatusResponse {
   // Whether RustFS answers at all, whatever the account may upload. While it is
   // false, reads of files stored there fail with SERVER_OFF.
   bool server_on = 2;
+  // Set when the server can also be reached inside the home network.
+  optional HomeNetworkRoute home_network = 3;
+}
+// A second way to the same server. An address of a file or a file part whose
+// origin is public_origin also works with that origin replaced by origin; its
+// path, query and headers stay as they are. GET {origin}/health answers 200
+// without touching the disk, but only from inside the home network.
+message HomeNetworkRoute {
+  string origin = 1;
+  string public_origin = 2;
 }
 message GetStorageSettingsRequest {}
 message GetStorageSettingsResponse {
