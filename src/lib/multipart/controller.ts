@@ -131,6 +131,7 @@ function isVerifiedPart(part: MultipartPart | undefined, expected: PersistedMult
 		part.partNumber === expected.partNumber &&
 		part.state === MultipartPartState.CONFIRMED &&
 		(part.sha256Origin === MultipartDigestOrigin.GATEWAY_RECEIPT ||
+			part.sha256Origin === MultipartDigestOrigin.STORAGE_CHECKSUM ||
 			part.sha256Origin === MultipartDigestOrigin.SERVER_VERIFIED) &&
 		part.sizeBytes === BigInt(expected.sizeBytes) &&
 		part.sha256Hex === expected.sha256Hex;
@@ -226,6 +227,8 @@ export class MultipartController {
 				sizeBytes: file.size,
 				partSizeBytes: MULTIPART_PART_BYTES,
 				fingerprintHex: manifest.fingerprintHex,
+				contentSha256Hex: manifest.contentSha256Hex,
+				contentMd5Base64: manifest.contentMd5Base64,
 				parts: manifest.parts.map(({ partNumber, sizeBytes, sha256Hex, md5Base64 }) => ({ partNumber, sizeBytes, sha256Hex, md5Base64 })),
 				uploadMode,
 				attemptNumber: 0,
@@ -332,6 +335,8 @@ export class MultipartController {
 			manifestFingerprintHex: session.fingerprintHex,
 			manifestParts: session.parts.map((part) => ({ partNumber: part.partNumber, sizeBytes: BigInt(part.sizeBytes), sha256Hex: part.sha256Hex })),
 			uploadMode: session.uploadMode,
+			contentSha256Hex: session.contentSha256Hex,
+			contentMd5Base64: session.contentMd5Base64,
 			supportsNameConflict: true,
 			requestId: session.requestId
 		});

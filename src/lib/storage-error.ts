@@ -12,6 +12,7 @@ export function storageErrorMessage(error: unknown): string {
 			return 'Brak dostępnego miejsca w wybranym magazynie. Zwiększ limit lub wybierz magazyn z wolną przestrzenią.';
 		if (error.rawMessage.includes('STORAGE_MEASUREMENT_UNAVAILABLE'))
 			return 'Nie można teraz potwierdzić dostępnej przestrzeni. Przesyłanie nie zostało rozpoczęte; spróbuj ponownie później.';
+		if (error.rawMessage.includes('SERVER_OFF')) return 'Serwer jest wyłączony. Ten plik otworzysz, gdy znów będzie działał.';
 		if (error.code === Code.Unauthenticated) {
 			return unauthenticatedMessage(error.rawMessage);
 		}

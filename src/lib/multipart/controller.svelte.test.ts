@@ -21,6 +21,8 @@ const manifest = {
 	sizeBytes: fileSize,
 	partSizeBytes: MULTIPART_PART_BYTES,
 	fingerprintHex: 'f'.repeat(64),
+	contentSha256Hex: 'e'.repeat(64),
+	contentMd5Base64: 'whole-md5',
 	parts: partSizes.map((sizeBytes, index) => ({
 		partNumber: index + 1,
 		sizeBytes,
@@ -242,6 +244,37 @@ it('rehashes the selected file on resume and rejects same-name/same-size content
 	expect(methods.getMultipartUpload).toHaveBeenCalledTimes(calls);
 });
 
+it('declares the whole-file digests, so R2 parts can skip the server', async () => {
+	const { rpc, methods } = createRpc();
+	await controller(new MemoryStore(), rpc).start(fakeFile(), { spaceId: 'space-1' });
+	expect(methods.beginMultipartUpload).toHaveBeenCalledWith(expect.objectContaining({
+		contentSha256Hex: manifest.contentSha256Hex, contentMd5Base64: manifest.contentMd5Base64
+	}));
+});
+
+it('asks again for a part that R2 does not confirm and skips resending what it holds', async () => {
+	const { rpc, methods, state } = createRpc();
+	const put = vi.fn(async () => {});
+	const stored = (partNumber: number) => ({ ...verifiedPart(partNumber), sha256Origin: MultipartDigestOrigin.STORAGE_CHECKSUM });
+	methods.confirmMultipartPart.mockImplementation(async (request) => {
+		state.confirmed().add(request.partNumber);
+		return { session: currentRemoteSession() as never, part: stored(request.partNumber) };
+	});
+	methods.confirmMultipartPart.mockRejectedValueOnce(new ConnectError('STORAGE_UNAVAILABLE', Code.Unavailable));
+	const issue = methods.getMultipartPartTarget.getMockImplementation()!;
+	let targetsForFirst = 0;
+	methods.getMultipartPartTarget.mockImplementation(async (request) => {
+		const response = await issue(request);
+		if (request.partNumber !== 1 || ++targetsForFirst === 1) return response;
+		state.confirmed().add(1);
+		return { ...response, part: stored(1), target: undefined } as never;
+	});
+	const session = await controller(new MemoryStore(), rpc, { put }).start(fakeFile(), { spaceId: 'space-1' });
+	expect(session.phase).toBe('completed');
+	expect(targetsForFirst).toBe(2);
+	expect(put).toHaveBeenCalledTimes(partSizes.length);
+});
+
 it('resumes only missing parts and completes after gateway receipt confirmation', async () => {
 	const store = new MemoryStore();
 	const { rpc, methods, state } = createRpc();
@@ -279,6 +312,8 @@ it('paginates confirmed receipts with bounded backend page sizes', async () => {
 		sizeBytes: parts.reduce((sum, part) => sum + part.sizeBytes, 0),
 		partSizeBytes: MULTIPART_PART_BYTES,
 		fingerprintHex: 'a'.repeat(64),
+		contentSha256Hex: 'b'.repeat(64),
+		contentMd5Base64: 'whole-md5',
 		parts
 	};
 	const store = new MemoryStore();

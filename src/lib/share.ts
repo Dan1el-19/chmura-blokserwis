@@ -12,7 +12,10 @@ export type SharedFolder = {
 	next: string;
 	limitReached: boolean;
 };
-/** `gone` covers links that never existed, so nobody learns which addresses were used. */
-export type Closed = { state: 'gone' } | { state: 'locked' } | { state: 'unavailable' };
+/**
+ * `gone` covers links that never existed, so nobody learns which addresses were used.
+ * `off` is a file on the home server while that server is off.
+ */
+export type Closed = { state: 'gone' } | { state: 'locked' } | { state: 'off' } | { state: 'unavailable' };
 export type Share = Closed | ({ state: 'file' } & SharedFile) | { state: 'folder' };
 export type OpenFolder = Closed | ({ state: 'folder' } & SharedFolder);

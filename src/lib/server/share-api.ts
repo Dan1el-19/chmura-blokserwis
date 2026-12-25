@@ -23,6 +23,13 @@ const limitReached = ({ maxDownloads, downloadCount }: Limits) => maxDownloads !
 /** Anything else would leave the path of the link in the API. */
 const isAddress = (address: string) => /^[\w-]{1,128}$/.test(address);
 
+/** The home server that holds the file does not answer, which is not a failure. */
+export async function isServerOff(response: Response): Promise<boolean> {
+	if (response.status !== 503) return false;
+	const body = (await response.json().catch(() => null)) as { code?: string } | null;
+	return body?.code === 'SERVER_OFF';
+}
+
 async function read<T>({ address, grant, fetch }: Visitor, suffix: string, query: Record<string, string | undefined>): Promise<T | Closed> {
 	if (!isAddress(address)) return { state: 'gone' };
 	const url = shareApiUrl(address, suffix);
@@ -31,6 +38,7 @@ async function read<T>({ address, grant, fetch }: Visitor, suffix: string, query
 		const response = await fetch(url, { cache: 'no-store', headers: shareApiHeaders(grant) });
 		if (response.ok) return (await response.json()) as T;
 		if (response.status === 401) return { state: 'locked' };
+		if (await isServerOff(response)) return { state: 'off' };
 		return { state: response.status === 404 || response.status === 400 ? 'gone' : 'unavailable' };
 	} catch {
 		return { state: 'unavailable' };

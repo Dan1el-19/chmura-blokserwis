@@ -11,6 +11,7 @@ export type FakeLink = {
 	maxDownloads?: number;
 	/** Answers with this status instead, like a broken or closed link. */
 	status?: number;
+	code?: string;
 	/** Milliseconds before the answer about a file, by its number. */
 	delay?: Record<string, number>;
 };
@@ -48,7 +49,7 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
 	if (area === 'test') {
 		if (request.method === 'PUT') {
 			const kept = links.get(address) ?? { grants: new Set(), downloads: new Set(), visits: 0, unlocks: 0 };
-			links.set(address, { ...kept, status: undefined, ...(await body(request)) });
+			links.set(address, { ...kept, status: undefined, code: undefined, ...(await body(request)) });
 		} else if (request.method === 'DELETE') links.get(address)!.grants.clear();
 		const { visits, unlocks, downloads } = links.get(address)!;
 		return json(response, { visits, unlocks, downloads: [...downloads] });
@@ -67,7 +68,7 @@ async function answer(request: IncomingMessage, response: ServerResponse) {
 			.end(request.method === 'OPTIONS' ? undefined : Buffer.from(node.content ?? '', 'base64'));
 	}
 	if (area !== 'share') return json(response, {}, 404);
-	if (!link || link.status) return json(response, {}, link?.status ?? 404);
+	if (!link || link.status) return json(response, { code: link?.code }, link?.status ?? 404);
 
 	const locked = link.password !== undefined && !link.grants.has(String(request.headers['x-share-grant']));
 	const limits = { maxDownloads: link.maxDownloads ?? null, downloadCount: link.downloads.size, viewCount: link.visits };

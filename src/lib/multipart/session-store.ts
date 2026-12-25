@@ -39,6 +39,8 @@ export type PersistedMultipartSession = {
 	partSizeBytes: number;
 	maxParallelParts?: number;
 	fingerprintHex: string;
+	contentSha256Hex?: string;
+	contentMd5Base64?: string;
 	parts: PersistedMultipartPart[];
 	uploadMode: UploadMode;
 	attemptId?: string;
@@ -88,6 +90,8 @@ function copySafeFields(session: PersistedMultipartSession): PersistedMultipartS
 		partSizeBytes: session.partSizeBytes,
 		...(session.maxParallelParts === undefined ? {} : { maxParallelParts: session.maxParallelParts }),
 		fingerprintHex: session.fingerprintHex,
+		...(session.contentSha256Hex ? { contentSha256Hex: session.contentSha256Hex } : {}),
+		...(session.contentMd5Base64 ? { contentMd5Base64: session.contentMd5Base64 } : {}),
 		parts: session.parts.map(({ partNumber, sizeBytes, sha256Hex, md5Base64, targetOperation }) => ({
 			partNumber,
 			sizeBytes,

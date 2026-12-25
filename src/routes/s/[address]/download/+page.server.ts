@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
+import { isServerOff } from '#lib/server/share-api.js';
 import { privateResponseHeaders, shareApiHeaders, shareApiUrl, shareGrantCookieName } from '#lib/server/share-proxy.js';
 import type { PageServerLoad } from './$types';
 
@@ -27,6 +28,7 @@ export const load: PageServerLoad = async ({ params: { address }, url, cookies, 
 
 	const location = response.headers.get('location');
 	if (response.status === 302 && location) redirect(302, location, { external: true });
+	if (await isServerOff(response)) error(503, 'SERVER_OFF');
 	// The page of the link asks for the password.
 	if (response.status === 401) redirect(303, resolve('/s/[address]', { address }));
 	if (response.status === 409 || response.status === 410 || response.status >= 500) error(response.status);

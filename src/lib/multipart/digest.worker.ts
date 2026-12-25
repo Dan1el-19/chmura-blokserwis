@@ -1,22 +1,13 @@
-import SparkMD5 from 'spark-md5';
+import { createFileDigester } from './file-digester.js';
 
-function bytesToHex(bytes: Uint8Array): string {
-	return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
+const digester = createFileDigester();
 
-self.onmessage = async (event: MessageEvent<Blob>) => {
-	const md5 = new SparkMD5.ArrayBuffer();
+/** A Blob is the next part of the file; null asks for the digests of the whole file. */
+self.onmessage = async (event: MessageEvent<Blob | null>) => {
 	try {
-		const bytes = await event.data.arrayBuffer();
-		md5.append(bytes);
-		const sha256 = await crypto.subtle.digest('SHA-256', bytes);
-		self.postMessage({
-			sha256Hex: bytesToHex(new Uint8Array(sha256)),
-			md5Base64: btoa(md5.end(true))
-		});
+		const digest = await digester;
+		self.postMessage(event.data ? await digest.part(event.data) : digest.finish());
 	} catch {
 		self.postMessage({ error: 'Nie udało się odczytać części pliku.' });
-	} finally {
-		md5.destroy();
 	}
 };

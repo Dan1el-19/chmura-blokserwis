@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { buildMultipartFingerprintJson, MULTIPART_PART_BYTES } from './protocol.js';
 import { calculateMultipartManifest } from './digest.js';
+import { calculateMd5InChunks } from '../checksum.js';
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
 	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice().buffer));
@@ -30,6 +31,15 @@ it('hashes each part in the worker and returns the protocol fingerprint and tran
 		await sha256Hex(new TextEncoder().encode(expectedFingerprintJson))
 	);
 	expect(progress.at(-1)).toBe(100);
+});
+
+it('hashes the whole file across its parts', async () => {
+	const bytes = new Uint8Array(MULTIPART_PART_BYTES + 5).fill(7);
+	const manifest = await calculateMultipartManifest(new File([bytes], 'large.bin'));
+
+	expect(manifest.parts).toHaveLength(2);
+	expect(manifest.contentSha256Hex).toBe(await sha256Hex(bytes));
+	expect(manifest.contentMd5Base64).toBe(await calculateMd5InChunks(new Blob([bytes])));
 });
 
 it('aborts worker hashing before starting another part', async () => {

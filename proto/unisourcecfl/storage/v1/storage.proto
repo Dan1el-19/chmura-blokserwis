@@ -20,6 +20,9 @@ message GetDirectUploadStatusResponse {
   // Whether this account can now send a file straight to RustFS. The server
   // that keeps it is not always on.
   bool available = 1;
+  // Whether RustFS answers at all, whatever the account may upload. While it is
+  // false, reads of files stored there fail with SERVER_OFF.
+  bool server_on = 2;
 }
 message GetStorageSettingsRequest {}
 message GetStorageSettingsResponse {

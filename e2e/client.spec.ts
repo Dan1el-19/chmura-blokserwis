@@ -78,6 +78,21 @@ test('awaria nie udaje nieaktywnego linku i da się ponowić', async ({ page, li
 	await expect(title(page, 'Zdjęcia przed montażem')).toBeVisible();
 });
 
+test('plik na wyłączonym serwerze', async ({ page, link }) => {
+	await link.set({ root: pdf('Oferta.pdf', 1) });
+	await openLink(page, link.address);
+	await link.set({ root: pdf('Oferta.pdf', 1), status: 503, code: 'SERVER_OFF' });
+	await page.getByRole('button', { name: 'Pobierz' }).click();
+	await expect(title(page, 'Serwer jest teraz wyłączony')).toBeVisible();
+	await page.getByRole('link', { name: 'Wróć do pliku' }).click();
+	const again = page.getByRole('button', { name: 'Spróbuj ponownie' });
+	await expect(again).toBeVisible();
+	await expect(title(page, 'Serwer jest teraz wyłączony')).toBeVisible();
+	await link.set({ root: pdf('Oferta.pdf', 1) });
+	await again.click();
+	await expect(title(page, 'Oferta.pdf')).toBeVisible();
+});
+
 test('hasło: nazwa jest ukryta, złe czyści pole, dobre otwiera plik', async ({ page, link }) => {
 	await link.set({ root: picture('ulica', 'Elewacja od ulicy.jpg'), password: 'dobre-haslo' });
 	const response = await page.goto(`/s/${link.address}`);
