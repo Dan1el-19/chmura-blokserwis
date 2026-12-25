@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { homeNetwork } from './home-network';
 import {
 	MAX_UPLOAD_BYTES,
 	UploadTargetError,
@@ -90,6 +91,24 @@ describe('single PUT upload constraints', () => {
 		request.status = 200;
 		request.onload?.();
 		await expect(result).resolves.toBeUndefined();
+	});
+
+	it('returns to the tunnel after a network error on the home network', async () => {
+		vi.stubGlobal('XMLHttpRequest', FakeXMLHttpRequest);
+		const url = 'https://s3.example/_cfl/multipart/ticket';
+		const address = vi.spyOn(homeNetwork, 'address').mockReturnValue('https://s3-lan.example/_cfl/multipart/ticket');
+		const failed = vi.spyOn(homeNetwork, 'failed');
+		const send = () => uploadToTarget(new Blob(['part']), url, {}, { signal: new AbortController().signal, onProgress: () => {} });
+		const atHome = send();
+		expect(FakeXMLHttpRequest.latest!.url).toBe('https://s3-lan.example/_cfl/multipart/ticket');
+		FakeXMLHttpRequest.latest!.onerror?.();
+		await expect(atHome).rejects.toThrow('Błąd sieci');
+		expect(failed).toHaveBeenCalledOnce();
+		address.mockReturnValue(url);
+		const outside = send();
+		FakeXMLHttpRequest.latest!.onerror?.();
+		await expect(outside).rejects.toThrow('Błąd sieci');
+		expect(failed).toHaveBeenCalledOnce();
 	});
 
 	it('aborts the PUT when the user cancels and reports R2 failures', async () => {
