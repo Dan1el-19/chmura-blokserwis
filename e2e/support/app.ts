@@ -282,6 +282,8 @@ async function fakeApi(
 			}
 			case 'GetUploadLimits':
 				return reply({ maxUploadBytes: '100000000' });
+			case 'GetDirectUploadStatus':
+				return reply({ available: true });
 			case 'CreateUpload': {
 				if (!body.replaceEntryId && taken(body as { spaceId: string }, body.name!))
 					return reply({ code: 'already_exists', message: 'ALREADY_EXISTS' }, 409);

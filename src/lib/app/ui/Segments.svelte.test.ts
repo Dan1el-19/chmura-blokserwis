@@ -3,9 +3,9 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import SegmentsTestShell from './SegmentsTestShell.svelte';
 
-async function open() {
+async function open(off?: string) {
 	const onchange = vi.fn();
-	const screen = await render(SegmentsTestShell, { onchange });
+	const screen = await render(SegmentsTestShell, { onchange, off });
 	const group = screen.getByRole('radiogroup').element();
 	await expect.poll(() => group.querySelector('[data-lift]')).not.toBeNull();
 	const point = (name: string) => {
@@ -47,4 +47,20 @@ it('przerwany gest wraca do poprzedniej opcji', async () => {
 	await expect.poll(() => getComputedStyle(auto.label).fontWeight).toBe('600');
 	expect(onchange).not.toHaveBeenCalled();
 	await expect.element(screen.getByRole('radio', { name: 'Auto' })).toBeChecked();
+});
+
+it('niedostępnej opcji nie wybiera kliknięcie, strzałka ani przeciągnięcie', async () => {
+	const { screen, onchange, point } = await open('rustfs');
+	await expect.element(screen.getByRole('radio', { name: 'RustFS' })).toBeDisabled();
+	const [auto, last] = [point('Auto'), point('RustFS')];
+	await userEvent.click(last.label, { force: true });
+	expect(onchange).not.toHaveBeenCalled();
+	auto.label.setPointerCapture = () => {};
+	for (const [type, x] of [['pointerdown', auto.x], ['pointermove', last.x], ['pointerup', last.x]] as const)
+		auto.label.dispatchEvent(
+			new PointerEvent(type, { bubbles: true, pointerId: 7, isPrimary: true, button: 0, clientX: x, clientY: auto.y })
+		);
+	expect(onchange.mock.calls).toEqual([['r2']]);
+	await userEvent.keyboard('{ArrowRight}');
+	expect(onchange.mock.calls).toEqual([['r2'], ['auto']]);
 });

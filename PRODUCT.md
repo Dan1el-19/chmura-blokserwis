@@ -48,7 +48,7 @@ Własne narzędzie jednej firmy, a nie usługa oferowana na rynku. Łączy pliki
 **Fakty techniczne:**
 
 - SvelteKit, Svelte 5, Tailwind 4 i bits-ui, wdrożenie na Cloudflare Workers.
-- Pliki trafiają do R2 lub RustFS. Tryb Auto wybiera miejsce sam, a administrator może dla swoich plików wybrać inne w karcie Magazyn.
+- Pliki trafiają do R2 lub RustFS. Tryb Auto wybiera miejsce sam, a administrator może dla swoich plików wybrać w karcie Magazyn R2 albo Direct, czyli prosto na RustFS. Serwer z RustFS nie działa całą dobę, więc Direct jest wyszarzony, gdy serwer jest nieosiągalny.
 - Limity przesyłania i magazynu pochodzą z backendu. Ustawienia administracyjne widzą tylko osoby z uprawnieniami.
 - Linki publiczne mogą mieć hasło, datę wygaśnięcia, limit pobrań i własny adres.
 - AI w wycenach nie zmienia ilości, cen, VAT ani sum, a jej propozycje wymagają akceptacji.

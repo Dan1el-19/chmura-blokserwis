@@ -263,7 +263,7 @@ test.describe('isolated live multipart acceptance', () => {
 
 	async function selectManualProvider(page: Page, mode: UploadMode): Promise<void> {
 		await page.goto(new URL('/admin/magazyn', config.baseUrl).href);
-		const place = page.getByRole('radio', { name: mode === UploadMode.R2 ? 'R2' : mode === UploadMode.RUSTFS ? 'RustFS' : 'Auto', exact: true });
+		const place = page.getByRole('radio', { name: mode === UploadMode.R2 ? 'R2' : mode === UploadMode.RUSTFS ? 'Direct' : 'Auto', exact: true });
 		await place.check({ force: true });
 		await expect(place).toBeChecked();
 		await page.getByRole('complementary').getByRole('link', { name: 'Pliki wspólne', exact: true }).click();

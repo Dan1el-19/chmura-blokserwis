@@ -9,6 +9,7 @@ export const keys = {
 	all,
 	spaces: (account: Account) => [...all(account), 'spaces'] as const,
 	limits: (account: Account) => [...all(account), 'limits'] as const,
+	directUpload: (account: Account) => [...all(account), 'direct-upload'] as const,
 	storageSettings: (account: Account) => [...all(account), 'storage-settings'] as const,
 	/** Everything the admin panel reads from UniSourceGO. */
 	admin: (account: Account) => [...all(account), 'admin'] as const,

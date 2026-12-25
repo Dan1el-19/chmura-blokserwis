@@ -4,7 +4,7 @@
 
 	type Props = {
 		label: string;
-		options: { value: Value; label: string }[];
+		options: { value: Value; label: string; disabled?: boolean }[];
 		value: Value;
 		onchange: (value: Value) => void;
 		/** Takes the whole width also on the desktop. */
@@ -55,6 +55,7 @@
 		const item = (event.target as Element).closest('label');
 		if (!item || !event.isPrimary || event.button !== 0 || !boxes.length) return;
 		const index = [...event.currentTarget.querySelectorAll('label')].indexOf(item);
+		if (options[index].disabled) return;
 		byPointer = true;
 		item.setPointerCapture(event.pointerId);
 		press = {
@@ -73,7 +74,7 @@
 		if (!press.dragged) return;
 		const wanted = event.clientX - event.currentTarget.getBoundingClientRect().left - press.grip;
 		const center = Math.min(Math.max(wanted, boxes[0].center), boxes[boxes.length - 1].center);
-		const distances = boxes.map((item) => Math.abs(item.center - center));
+		const distances = boxes.map((item, index) => (options[index]?.disabled ? Infinity : Math.abs(item.center - center)));
 		held = options[distances.indexOf(Math.min(...distances))]?.value;
 		droplet.follow(center);
 	}
@@ -142,7 +143,8 @@
 		<label
 			data-label={option.label}
 			class={[
-				'relative grid min-h-11 grow basis-0 cursor-pointer content-center justify-items-center rounded-[10px] px-1 text-center font-medium after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)] has-focus-visible:outline-2 has-focus-visible:outline-focus motion-safe:transition-colors desk:min-h-[34px] desk:basis-auto desk:px-4',
+				'relative grid min-h-11 grow basis-0 content-center justify-items-center rounded-[10px] px-1 text-center font-medium after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)] has-focus-visible:outline-2 has-focus-visible:outline-focus motion-safe:transition-colors desk:min-h-[34px] desk:basis-auto desk:px-4',
+				option.disabled ? 'cursor-default opacity-50' : 'cursor-pointer',
 				option.value === active ? 'font-semibold text-ink' : 'text-muted',
 				!boxes.length && 'has-checked:bg-fill'
 			]}
@@ -152,6 +154,7 @@
 				{name}
 				class="sr-only top-1/2 left-1/2"
 				checked={option.value === value}
+				disabled={option.disabled}
 				onchange={() => {
 					chosen = option.value;
 					onchange(option.value);
