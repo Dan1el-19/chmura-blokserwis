@@ -41,7 +41,7 @@ const saved = (page: Page) => page.getByText('Zapisano', { exact: true });
 test('zaznaczenie podnosi się, idzie za wskaźnikiem i zapisuje dopiero po puszczeniu', async ({ page }) => {
 	await openStorage(page);
 	await expect(marker(page)).toHaveAttribute('data-lift', '0.00');
-	const [auto, last] = [await center(page, 'Auto'), await center(page, 'RustFS')];
+	const [auto, last] = [await center(page, 'Auto'), await center(page, 'Direct')];
 
 	await page.mouse.move(auto.x, auto.y);
 	await page.mouse.down();
@@ -52,7 +52,7 @@ test('zaznaczenie podnosi się, idzie za wskaźnikiem i zapisuje dopiero po pusz
 	await expect(saved(page)).toHaveCount(0);
 
 	await page.mouse.up();
-	await expect(radio(page, 'RustFS')).toBeChecked();
+	await expect(radio(page, 'Direct')).toBeChecked();
 	await expect(saved(page)).toHaveCount(1);
 	await expect(marker(page)).toHaveAttribute('data-lift', '0.00');
 	expect(Math.abs((await markerCenter(page)) - last.x)).toBeLessThan(1);
@@ -64,27 +64,27 @@ test('zaznaczenie podnosi się, idzie za wskaźnikiem i zapisuje dopiero po pusz
 test('przy ograniczonym ruchu zaznaczenie tylko przeskakuje', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await openStorage(page);
-	const [auto, last] = [await center(page, 'Auto'), await center(page, 'RustFS')];
+	const [auto, last] = [await center(page, 'Auto'), await center(page, 'Direct')];
 	await page.mouse.move(auto.x, auto.y);
 	await page.mouse.down();
 	await page.mouse.move(last.x, last.y, { steps: 4 });
 	await expect(marker(page)).toHaveAttribute('data-lift', '0.00');
 	expect(Math.abs((await markerCenter(page)) - last.x)).toBeLessThan(1);
 	await page.mouse.up();
-	await expect(radio(page, 'RustFS')).toBeChecked();
+	await expect(radio(page, 'Direct')).toBeChecked();
 });
 
 test('telefon: palec w bok przeciąga zaznaczenie', async ({ page, isMobile, context }) => {
 	test.skip(!isMobile, 'gesty telefonu');
 	await openStorage(page);
-	const [auto, last] = [await center(page, 'Auto'), await center(page, 'RustFS')];
+	const [auto, last] = [await center(page, 'Auto'), await center(page, 'Direct')];
 	const touch = await finger(page, context);
 
 	await touch('touchStart', auto.x, auto.y);
 	for (let step = 1; step <= 8; step++) await touch('touchMove', auto.x + ((last.x - auto.x) * step) / 8, auto.y);
 	await expect(radio(page, 'Auto')).toBeChecked();
 	await touch('touchEnd');
-	await expect(radio(page, 'RustFS')).toBeChecked();
+	await expect(radio(page, 'Direct')).toBeChecked();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
 	await page.getByText('R2', { exact: true }).tap();

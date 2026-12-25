@@ -43,7 +43,7 @@
 	/** The first thing that stands in the way. */
 	const closed = $derived(
 		[share, folder, file].flatMap((part) =>
-			part?.state === 'gone' || part?.state === 'locked' || part?.state === 'unavailable' ? part.state : []
+			!part || part.state === 'file' || part.state === 'folder' ? [] : part.state
 		)[0]
 	);
 

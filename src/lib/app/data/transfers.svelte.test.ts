@@ -1,3 +1,4 @@
+import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { UploadMode, UploadState } from '#lib/gen/unisourcecfl/upload/v1/upload_pb.js';
 import { Toasts } from '../ui/toast.svelte.js';
@@ -6,6 +7,7 @@ import { Transfers } from './transfers.svelte.js';
 
 const api = vi.hoisted(() => ({
 	getUploadLimits: vi.fn(),
+	getDirectUploadStatus: vi.fn(),
 	listEntries: vi.fn(),
 	createUpload: vi.fn(),
 	completeUpload: vi.fn(),
@@ -29,6 +31,7 @@ beforeEach(() => {
 	vi.resetAllMocks();
 	localStorage.clear();
 	api.getUploadLimits.mockResolvedValue({ maxUploadBytes: 100n });
+	api.getDirectUploadStatus.mockResolvedValue({ available: true });
 	api.listEntries.mockResolvedValue({ entries: [], nextPageToken: '' });
 	api.createUpload.mockResolvedValue({
 		session: { id: 'u1', state: UploadState.OPEN, attemptId: 'a1' },
@@ -71,6 +74,33 @@ it('pliki zwykłego konta idą tam, gdzie wskaże serwer, mimo dawnego wyboru', 
 	await transfers.add([file('a')], target);
 	await vi.waitFor(() => expect(api.createUpload).toHaveBeenCalled());
 	expect(api.createUpload.mock.calls[0][0].uploadMode).toBe(UploadMode.AUTO);
+	transfers.dispose();
+});
+
+it('Direct przy wyłączonym serwerze niczego nie zaczyna i nie zmienia trybu sam', async () => {
+	api.getUploadLimits.mockResolvedValue({ maxUploadBytes: 100n, canManage: true });
+	api.getDirectUploadStatus.mockResolvedValue({ available: false });
+	localStorage.setItem('unisource-cloud:alice:upload-mode', String(UploadMode.RUSTFS));
+	await transfers.add([file('a')], target);
+	expect(toasts.current?.text).toMatch('Serwer jest nieosiągalny');
+	expect(transfers.manager.tasks).toEqual([]);
+	// The state is asked again, not remembered.
+	api.getDirectUploadStatus.mockResolvedValue({ available: true });
+	await transfers.add([file('a')], target);
+	await vi.waitFor(() => expect(api.createUpload).toHaveBeenCalled());
+	expect(api.createUpload.mock.calls[0][0].uploadMode).toBe(UploadMode.RUSTFS);
+	transfers.dispose();
+});
+
+it('nieudane sprawdzenie serwera nie blokuje Direct, a Auto o serwer nie pyta', async () => {
+	api.getUploadLimits.mockResolvedValue({ maxUploadBytes: 100n, canManage: true });
+	api.getDirectUploadStatus.mockRejectedValue(new ConnectError('', Code.Unimplemented));
+	await transfers.add([file('a')], target);
+	expect(api.getDirectUploadStatus).not.toHaveBeenCalled();
+	localStorage.setItem('unisource-cloud:alice:upload-mode', String(UploadMode.RUSTFS));
+	await transfers.add([file('b')], target);
+	await vi.waitFor(() => expect(api.createUpload).toHaveBeenCalledTimes(2));
+	expect(api.createUpload.mock.calls[1][0].uploadMode).toBe(UploadMode.RUSTFS);
 	transfers.dispose();
 });
 

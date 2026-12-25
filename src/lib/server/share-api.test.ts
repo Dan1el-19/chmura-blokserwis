@@ -21,6 +21,11 @@ it.each([
 	expect(await readFolder(visitor)).toEqual({ state });
 });
 
+it('wyłączony serwer to nie to samo co awaria', async () => {
+	const { visitor } = answering(Response.json({ code: 'SERVER_OFF' }, { status: 503 }));
+	expect(await readShare(visitor)).toEqual({ state: 'off' });
+});
+
 it('brak sieci nie udaje nieaktywnego linku', async () => {
 	const fetch = vi.fn().mockRejectedValue(new TypeError('fetch failed'));
 	expect(await readShare({ address: 'oferta', fetch })).toEqual({ state: 'unavailable' });

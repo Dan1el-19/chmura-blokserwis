@@ -36,6 +36,10 @@ message BeginMultipartUploadRequest {
   optional string replace_entry_id = 9;
   optional uint32 replace_expected_revision = 10;
   bool supports_name_conflict = 11;
+  // Digests of the whole file. A client that sends both can receive R2 part
+  // targets that skip the upload gateway; without them parts use the gateway.
+  optional string content_sha256_hex = 12;
+  optional string content_md5_base64 = 13;
 }
 
 message BeginMultipartUploadResponse {
@@ -202,6 +206,8 @@ enum MultipartDigestOrigin {
   MULTIPART_DIGEST_ORIGIN_CLIENT_DECLARED = 1;
   MULTIPART_DIGEST_ORIGIN_GATEWAY_RECEIPT = 2;
   MULTIPART_DIGEST_ORIGIN_SERVER_VERIFIED = 3;
+  // The store accepted the bytes against the MD5 signed with this SHA-256.
+  MULTIPART_DIGEST_ORIGIN_STORAGE_CHECKSUM = 4;
 }
 
 enum MultipartVerificationState {

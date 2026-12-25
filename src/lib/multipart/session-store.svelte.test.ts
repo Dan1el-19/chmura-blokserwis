@@ -16,6 +16,8 @@ function session(ownerId: string, localId: string): PersistedMultipartSession {
 		sizeBytes: 100_000_001,
 		partSizeBytes: 33_554_432,
 		fingerprintHex: 'a'.repeat(64),
+		contentSha256Hex: 'c'.repeat(64),
+		contentMd5Base64: 'whole-md5',
 		parts: [{
 			partNumber: 1, sizeBytes: 100_000_001, sha256Hex: 'b'.repeat(64), md5Base64: 'md5',
 			targetOperation: { attemptId: 'attempt-1', requestId: 'target-request-1', expectedRevision: 1n, operationId: 'target-request-1', generation: 1n }
@@ -51,6 +53,8 @@ it('persists recoverable metadata by owner and omits secrets and file contents',
 			replaceEntryId: 'entry-1',
 			replaceExpectedRevision: 4,
 			fingerprintHex: 'a'.repeat(64),
+			contentSha256Hex: 'c'.repeat(64),
+			contentMd5Base64: 'whole-md5',
 			parts: [{ partNumber: 1, sizeBytes: 100_000_001, sha256Hex: 'b'.repeat(64), md5Base64: 'md5', targetOperation: { attemptId: 'attempt-1', requestId: 'target-request-1', expectedRevision: 1n, operationId: 'target-request-1', generation: 1n } }]
 		});
 		expect(Object.keys(saved ?? {})).not.toContain('accessToken');

@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import AdminTestShell from '../AdminTestShell.svelte';
 
 const fixture = vi.hoisted(() => ({
-	api: { getUploadLimits: vi.fn(), getStorageSettings: vi.fn(), updateStorageSettings: vi.fn() },
+	api: { getUploadLimits: vi.fn(), getDirectUploadStatus: vi.fn(), getStorageSettings: vi.fn(), updateStorageSettings: vi.fn() },
 	clerk: {
 		user: { id: 'alice' },
 		session: { id: 's1', status: 'active', getToken: async () => 'token' },
@@ -40,6 +40,7 @@ beforeEach(() => {
 	vi.resetAllMocks();
 	localStorage.clear();
 	api.getUploadLimits.mockResolvedValue({ maxUploadBytes: 25_000_000n, canManage: true });
+	api.getDirectUploadStatus.mockResolvedValue({ available: true });
 	api.getStorageSettings.mockResolvedValue({ settings });
 	api.updateStorageSettings.mockImplementation(async (request) => ({ settings: { ...settings, ...request, revision: 4n } }));
 });
@@ -129,10 +130,36 @@ it('po błędzie można wczytać limity jeszcze raz', async () => {
 it('zapamiętuje, gdzie zapisywać nowe pliki tego konta', async () => {
 	const { screen } = await open();
 	await expect.element(screen.getByRole('radio', { name: 'Auto' })).toBeChecked();
-	await screen.getByText('RustFS', { exact: true }).click();
-	await expect.element(screen.getByRole('radio', { name: 'RustFS' })).toBeChecked();
+	await screen.getByText('Direct', { exact: true }).click();
+	await expect.element(screen.getByRole('radio', { name: 'Direct' })).toBeChecked();
 	expect(localStorage.getItem('unisource-cloud:alice:upload-mode')).toBe('2');
 	expect(api.updateStorageSettings).not.toHaveBeenCalled();
+});
+
+it('gdy serwer nie odpowiada, wyszarza Direct i mówi dlaczego', async () => {
+	api.getDirectUploadStatus.mockResolvedValue({ available: false });
+	const { screen } = await open();
+	await expect.element(screen.getByRole('radio', { name: 'Direct' })).toBeDisabled();
+	await expect.element(screen.getByRole('radio', { name: 'R2' })).toBeEnabled();
+	await expect.element(screen.getByText('Serwer jest nieosiągalny, więc Direct jest teraz niedostępny.')).toBeVisible();
+});
+
+it('zapisany wybór Direct zostaje, a przy wyłączonym serwerze jest ostrzeżenie', async () => {
+	localStorage.setItem('unisource-cloud:alice:upload-mode', '2');
+	api.getDirectUploadStatus.mockResolvedValue({ available: false });
+	const { screen } = await open();
+	await expect.element(screen.getByText(/Nowe pliki nie zostaną wysłane/)).toBeVisible();
+	await expect.element(screen.getByRole('radio', { name: 'Direct' })).toBeChecked();
+	await screen.getByText('Auto', { exact: true }).click();
+	await expect.element(screen.getByText(/Nowe pliki nie zostaną wysłane/)).not.toBeInTheDocument();
+	expect(localStorage.getItem('unisource-cloud:alice:upload-mode')).toBe('3');
+});
+
+it('gdy stanu serwera nie da się sprawdzić, Direct można wybrać', async () => {
+	api.getDirectUploadStatus.mockRejectedValue(new ConnectError('', Code.Unimplemented));
+	const { screen } = await open();
+	await expect.poll(() => api.getDirectUploadStatus.mock.calls.length).toBeGreaterThan(0);
+	await expect.element(screen.getByRole('radio', { name: 'Direct' })).toBeEnabled();
 });
 
 it('mówi, że serwer odmówił', async () => {

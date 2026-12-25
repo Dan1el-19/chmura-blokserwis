@@ -1,4 +1,4 @@
-import SparkMD5 from 'spark-md5';
+import { createFileDigester, type FileDigest, type PartDigest } from './file-digester.js';
 import {
 	buildMultipartFingerprintJson,
 	buildMultipartPartLayout,
@@ -7,7 +7,7 @@ import {
 } from './protocol.js';
 
 export type MultipartDigest = MultipartManifestPart & { md5Base64: string };
-export type MultipartManifest = {
+export type MultipartManifest = FileDigest & {
 	sizeBytes: number;
 	partSizeBytes: number;
 	fingerprintHex: string;
@@ -18,32 +18,18 @@ export type MultipartDigestOptions = {
 	onProgress?: (percent: number) => void;
 };
 
-type DigestWorkerResponse = { sha256Hex: string; md5Base64: string; error?: string };
-
 function bytesToHex(bytes: Uint8Array): string {
 	return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function digestPart(blob: Blob): Promise<Omit<MultipartDigest, 'partNumber' | 'sizeBytes'>> {
-	const bytes = await blob.arrayBuffer();
-	const md5 = new SparkMD5.ArrayBuffer();
-	try {
-		md5.append(bytes);
-		const sha256 = await crypto.subtle.digest('SHA-256', bytes);
-		return { sha256Hex: bytesToHex(new Uint8Array(sha256)), md5Base64: btoa(md5.end(true)) };
-	} finally {
-		md5.destroy();
-	}
-}
-
-function digestInWorker(worker: Worker, blob: Blob, signal?: AbortSignal): Promise<DigestWorkerResponse> {
+function digestInWorker<Digest>(worker: Worker, request: Blob | null, signal?: AbortSignal): Promise<Digest> {
 	return new Promise((resolve, reject) => {
 		const cleanup = () => {
 			worker.removeEventListener('message', onMessage);
 			worker.removeEventListener('error', onError);
 			signal?.removeEventListener('abort', onAbort);
 		};
-		const onMessage = (event: MessageEvent<DigestWorkerResponse>) => {
+		const onMessage = (event: MessageEvent<Digest & { error?: string }>) => {
 			cleanup();
 			if (event.data.error) reject(new Error(event.data.error));
 			else resolve(event.data);
@@ -63,7 +49,7 @@ function digestInWorker(worker: Worker, blob: Blob, signal?: AbortSignal): Promi
 		worker.addEventListener('message', onMessage, { once: true });
 		worker.addEventListener('error', onError, { once: true });
 		signal?.addEventListener('abort', onAbort, { once: true });
-		worker.postMessage(blob);
+		worker.postMessage(request);
 	});
 }
 
@@ -76,6 +62,7 @@ export async function calculateMultipartManifest(
 	const worker = typeof Worker === 'undefined'
 		? undefined
 		: new Worker(new URL('./digest.worker.ts', import.meta.url), { type: 'module' });
+	const local = worker ? undefined : await createFileDigester();
 	const parts: MultipartDigest[] = [];
 	let completedBytes = 0;
 	try {
@@ -85,13 +72,16 @@ export async function calculateMultipartManifest(
 			const blob = file.slice(start, start + part.sizeBytes);
 			if (blob.size !== part.sizeBytes) throw new Error('Nie udało się odczytać pełnej części pliku.');
 			const digest = worker
-				? await digestInWorker(worker, blob, options.signal)
-				: await digestPart(blob);
+				? await digestInWorker<PartDigest>(worker, blob, options.signal)
+				: await local!.part(blob);
 			options.signal?.throwIfAborted();
 			parts.push({ ...part, ...digest });
 			completedBytes += part.sizeBytes;
 			options.onProgress?.(Math.floor((completedBytes / file.size) * 100));
 		}
+		const content = worker
+			? await digestInWorker<FileDigest>(worker, null, options.signal)
+			: local!.finish();
 		const fingerprintJson = buildMultipartFingerprintJson(file.size, MULTIPART_PART_BYTES, parts);
 		const fingerprint = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprintJson));
 		options.signal?.throwIfAborted();
@@ -100,6 +90,7 @@ export async function calculateMultipartManifest(
 			sizeBytes: file.size,
 			partSizeBytes: MULTIPART_PART_BYTES,
 			fingerprintHex: bytesToHex(new Uint8Array(fingerprint)),
+			...content,
 			parts
 		};
 	} finally {

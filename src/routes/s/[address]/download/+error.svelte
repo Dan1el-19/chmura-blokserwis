@@ -10,9 +10,10 @@
 		409: { title: 'To pobieranie wygasło', text: 'Wróć i pobierz plik jeszcze raz.' },
 		410: { title: 'Limit pobrań został wyczerpany', text: 'Poproś o nowy link osobę, która Ci go wysłała.' }
 	};
+	const SERVER_OFF = { title: 'Serwer jest teraz wyłączony', text: 'Plik pobierzesz, gdy serwer znów będzie działał. Spróbuj później.' };
 	const FAILURE = { title: 'Nie udało się pobrać pliku', text: 'Wróć i spróbuj jeszcze raz za chwilę.' };
 
-	const reason = $derived(REASONS[page.status] ?? FAILURE);
+	const reason = $derived(page.error?.message === 'SERVER_OFF' ? SERVER_OFF : (REASONS[page.status] ?? FAILURE));
 	/** Only files of a shared folder have a number here. */
 	const back = $derived({
 		name: page.url.searchParams.has('file') ? 'Wróć do folderu' : 'Wróć do pliku',
