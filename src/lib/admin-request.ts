@@ -14,6 +14,9 @@ const hasMessage = (error: unknown, message: string) => error instanceof Connect
 /** The server shows this only when the organization that grants roles is chosen. */
 export const needsOrganization = (error: unknown) => hasMessage(error, 'ORGANIZATION_REQUIRED');
 
+/** The server wants the person to prove again who they are; a long-open session is not enough. */
+export const needsReverification = (error: unknown) => hasMessage(error, 'REVERIFICATION_REQUIRED');
+
 /** The change is live, but the server did not write it to the history. Repeating it would be wrong. */
 export const isMissingFromHistory = (error: unknown) => hasMessage(error, 'PUBLISHED_AUDIT_FAILED');
 
@@ -23,14 +26,15 @@ const CODES: Record<number, Code> = {
 	403: Code.PermissionDenied,
 	404: Code.NotFound,
 	409: Code.Aborted,
+	429: Code.ResourceExhausted,
 	502: Code.Unavailable,
 	503: Code.Unavailable,
 	504: Code.Unavailable
 };
 
 /** Calls the administrator functions of UniSourceGO. Its errors look like those of the other server, so the panel shows them the same way. */
-export function createAdminRequest(baseUrl: string, getSessionToken: SessionTokenProvider) {
-	return async function request<T>(path: string, { method = 'GET', body, revision, signal }: Options = {}): Promise<T> {
+export function createAdminFetch(baseUrl: string, getSessionToken: SessionTokenProvider) {
+	return async function call(path: string, { method = 'GET', body, revision, signal }: Options = {}): Promise<Response> {
 		if (!baseUrl) throw new Error('Ta część panelu nie ma skonfigurowanego serwera.');
 		const send = async (token: string) => {
 			const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
@@ -56,10 +60,16 @@ export function createAdminRequest(baseUrl: string, getSessionToken: SessionToke
 			const fresh = await getSessionToken({ skipCache: true });
 			if (fresh && fresh !== token) response = await send(fresh);
 		}
-		if (response.ok) return response.json();
+		if (response.ok) return response;
 
 		// A proxy on the way can answer with something that is not JSON.
 		const answer = (await response.json().catch(() => undefined)) as { error?: { code?: string } } | undefined;
 		throw new ConnectError(answer?.error?.code ?? '', CODES[response.status] ?? Code.Internal);
 	};
+}
+
+/** `createAdminFetch` for functions that answer with JSON. */
+export function createAdminRequest(baseUrl: string, getSessionToken: SessionTokenProvider) {
+	const call = createAdminFetch(baseUrl, getSessionToken);
+	return async <T>(path: string, options?: Options): Promise<T> => (await call(path, options)).json();
 }

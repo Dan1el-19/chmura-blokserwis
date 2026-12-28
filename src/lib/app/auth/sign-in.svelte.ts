@@ -5,13 +5,19 @@ export type SignInStep = 'password' | 'code' | 'reset';
 type SignInResource = NonNullable<Clerk['client']>['signIn'];
 type SignInResult = Pick<SignInResource, 'status' | 'createdSessionId'>;
 type CodeRequest = { strategy: 'email_code' | 'reset_password_email_code'; emailAddressId: string };
-type ClerkFailure = { code?: string; errors?: { code?: string; meta?: { paramName?: string } }[] };
+export type ClerkFailure = { code?: string; errors?: { code?: string; meta?: { paramName?: string } }[] };
 
 const RESET_STRATEGY = 'reset_password_email_code';
 const RESET_NOT_SENT = 'Nie udało się wysłać kodu na ten adres.';
 const UNSUPPORTED_STEP = 'To konto wymaga kroku, którego Chmura nie obsługuje. Napisz do administratora.';
 export const GOOGLE_FAILED =
 	'Nie udało się zalogować przez Google. To konto może nie mieć dostępu do Chmury.';
+
+/** What Clerk says about too many attempts, the same at signing in and at confirming it later. */
+export const TOO_MANY: Record<string, string> = {
+	user_locked: 'Konto jest zablokowane po wielu nieudanych próbach. Spróbuj ponownie za godzinę.',
+	too_many_requests: 'Za dużo prób. Odczekaj chwilę i spróbuj ponownie.'
+};
 
 /** The path to open after signing in; anything outside this app becomes the home page. */
 export function safeReturnPath(value: string | null): string {
@@ -173,17 +179,14 @@ export class SignInFlow {
 	#describe(failure: ClerkFailure | null, texts: Record<string, string>): string {
 		const first = failure?.errors?.[0];
 		const code = first?.code ?? failure?.code ?? '';
-		if (texts[code]) return texts[code];
+		const text = texts[code] ?? TOO_MANY[code];
+		if (text) return text;
 		switch (code) {
 			case 'passkey_retrieval_cancelled':
 				return '';
 			case 'form_identifier_not_found':
 			case 'form_password_incorrect':
 				return 'E-mail lub hasło jest nieprawidłowe.';
-			case 'user_locked':
-				return 'Konto jest zablokowane po wielu nieudanych próbach. Spróbuj ponownie za godzinę.';
-			case 'too_many_requests':
-				return 'Za dużo prób. Odczekaj chwilę i spróbuj ponownie.';
 		}
 		const field = first?.meta?.paramName;
 		if (field === 'code') return 'Kod jest nieprawidłowy lub wygasł.';

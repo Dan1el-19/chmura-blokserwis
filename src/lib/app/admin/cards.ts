@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import { DeviceMobile, HardDrives, Users } from 'phosphor-svelte';
+import { DeviceMobile, FileArrowDown, HardDrives, Users } from 'phosphor-svelte';
 
 export type AdminCard = {
 	/** The last part of the address. Bookmarks use it, so it does not change. */
@@ -34,5 +34,12 @@ export const CARDS: AdminCard[] = [
 		about: 'Zajęte miejsce i limity',
 		icon: HardDrives,
 		load: () => import('./storage/StorageCard.svelte')
+	},
+	{
+		id: 'eksport',
+		name: 'Eksport',
+		about: 'Budynki i kody w jednym pliku',
+		icon: FileArrowDown,
+		load: () => import('./export/ExportCard.svelte')
 	}
 ];

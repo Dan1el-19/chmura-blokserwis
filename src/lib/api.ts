@@ -1,7 +1,7 @@
 import { createClient } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
 import { PUBLIC_CLOUD_API_URL, PUBLIC_QUOTES_API_URL } from '$app/env/public';
-import { createAdminRequest } from './admin-request.js';
+import { createAdminFetch, createAdminRequest } from './admin-request.js';
 import {
 	createSessionInterceptor,
 	type SessionTokenProvider
@@ -35,6 +35,8 @@ export const storageSettings = createClient(StorageSettingsService, transport);
 
 /** Administrator functions of UniSourceGO, the server of quotes and of the phone application. */
 export const adminRequest = createAdminRequest(PUBLIC_QUOTES_API_URL, (options) => getSessionToken(options));
+/** The same, for an answer that is a file. */
+export const adminFetch = createAdminFetch(PUBLIC_QUOTES_API_URL, (options) => getSessionToken(options));
 
 export function getQuoteClient() {
 	if (!PUBLIC_QUOTES_API_URL) throw new Error('Moduł wycen jest niedostępny.');
