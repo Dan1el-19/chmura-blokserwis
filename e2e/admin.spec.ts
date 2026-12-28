@@ -122,11 +122,51 @@ test('administrator zmienia tryb aplikacji po potwierdzeniu', async ({ page }) =
 	await expect(page.getByRole('radio', { name: /^Tylko odczyt/ })).toBeChecked();
 });
 
+test('administrator pobiera budynki dopiero po potwierdzeniu hasłem', async ({ page }) => {
+	await openAs(page, true, '/admin/eksport');
+	await page.evaluate(() => {
+		let confirmed = false;
+		Object.assign(window.Clerk!.session!, {
+			getToken: async () => (confirmed ? 'potwierdzony' : 'e2e-token'),
+			startVerification: async () => ({ status: 'needs_first_factor', supportedFirstFactors: [{ strategy: 'password' }] }),
+			attemptFirstFactorVerification: async ({ password }: { password: string }) => {
+				if (password !== 'dobre-haslo') throw { errors: [{ code: 'form_password_incorrect' }] };
+				confirmed = true;
+				return { status: 'complete' };
+			}
+		});
+	});
+	await page.route('http://localhost:8788/v2/chmura/admin/buildings/export', (route) => {
+		const headers = {
+			'access-control-allow-origin': '*',
+			'access-control-allow-headers': 'authorization, content-type',
+			'access-control-allow-methods': 'POST, OPTIONS',
+			'access-control-expose-headers': 'X-Unreadable-Buildings'
+		};
+		if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+		if (route.request().headers()['authorization'] !== 'Bearer potwierdzony')
+			return route.fulfill({ status: 403, headers, json: { error: { code: 'REVERIFICATION_REQUIRED' } } });
+		return route.fulfill({ headers: { ...headers, 'x-unreadable-buildings': '0' }, body: 'Budynek;Kody dostępu' });
+	});
+	await page.getByRole('button', { name: 'Pobierz CSV' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Potwierdź, że to Ty' });
+	await dialog.getByLabel('Hasło').fill('zle');
+	await dialog.getByRole('button', { name: 'Potwierdź i pobierz' }).click();
+	await expect(dialog.getByRole('alert')).toHaveText('Hasło jest nieprawidłowe.');
+	await dialog.getByLabel('Hasło').fill('dobre-haslo');
+	const download = page.waitForEvent('download');
+	await dialog.getByRole('button', { name: 'Potwierdź i pobierz' }).click();
+	expect((await download).suggestedFilename()).toMatch(/^budynki-\d{4}-\d\d-\d\d\.csv$/);
+	await expect(dialog).toHaveCount(0);
+	await expect(page.getByText('Pobrano plik z kodami')).toBeVisible();
+});
+
 for (const [path, role] of [
 	['/admin', 'link'],
 	['/admin/magazyn', 'textbox'],
 	['/admin/aplikacja', 'radio'],
-	['/admin/uzytkownicy', 'listitem']
+	['/admin/uzytkownicy', 'listitem'],
+	['/admin/eksport', 'button']
 ] as const)
 	test(`${path} mieści się na wąskim telefonie`, async ({ page }) => {
 		await page.setViewportSize({ width: 320, height: 700 });

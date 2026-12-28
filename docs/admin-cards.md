@@ -14,7 +14,9 @@ Panel daje karcie wejście w menu, kafelek, adres, tytuł, powrót, sprawdzenie 
 Połączenia są gotowe, oba w `src/lib/api.ts`:
 
 - pliki i magazyn: klienci ConnectRPC, np. `storageSettings`,
-- aplikacja na telefon i jej użytkownicy (UniSourceGO): `adminRequest(ścieżka, { method, body, revision })`. Klucz zapytania zaczynaj od `keys.admin(account)`, żeby po wyborze organizacji dane wczytały się ponownie. Błędy mają te same kody co w ConnectRPC.
+- aplikacja na telefon i jej użytkownicy (UniSourceGO): `adminRequest(ścieżka, { method, body, revision })`. Klucz zapytania zaczynaj od `keys.admin(account)`, żeby po wyborze organizacji dane wczytały się ponownie. Błędy mają te same kody co w ConnectRPC. Gdy odpowiedzią jest plik, a nie JSON, użyj `adminFetch` z tymi samymi argumentami.
+
+Dane, które nie mogą wyjść z długo otwartej sesji, np. kody dostępu, serwer oddaje dopiero po świeżym potwierdzeniu i odpowiada `REVERIFICATION_REQUIRED`. Karta pokazuje wtedy `auth/ReverificationDialog.svelte` i ponawia prośbę. Wzór: `admin/export/ExportCard.svelte`.
 
 ## 2. Dodaj kartę
 

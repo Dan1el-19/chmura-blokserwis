@@ -1,6 +1,6 @@
 import { Code } from '@connectrpc/connect';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createAdminRequest, isMissingFromHistory, needsOrganization } from './admin-request.js';
+import { createAdminFetch, createAdminRequest, isMissingFromHistory, needsOrganization, needsReverification } from './admin-request.js';
 
 const reply = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status });
 const answer = (...responses: Response[]) => {
@@ -39,6 +39,7 @@ it.each([
 	[403, Code.PermissionDenied],
 	[404, Code.NotFound],
 	[409, Code.Aborted],
+	[429, Code.ResourceExhausted],
 	[500, Code.Internal],
 	[503, Code.Unavailable]
 ])('odpowiedź %i zamienia na błąd', async (status, code) => {
@@ -65,4 +66,15 @@ it('bez sesji i bez adresu serwera nic nie wysyła', async () => {
 	await expect(createAdminRequest('https://serwer.example', async () => null)('users')).rejects.toMatchObject({ code: Code.Unauthenticated });
 	await expect(createAdminRequest('', async () => 'token')('users')).rejects.toThrow('nie ma skonfigurowanego serwera');
 	expect(fetch).not.toHaveBeenCalled();
+});
+
+it('plik oddaje bez zmian, a odmowę zamienia na błąd', async () => {
+	const call = createAdminFetch('https://serwer.example', async () => 'token');
+	answer(new Response('Budynek;Kody', { headers: { 'X-Unreadable-Buildings': '2' } }));
+	const response = await call('buildings/export', { method: 'POST', body: { format: 'csv' } });
+	expect(response.headers.get('X-Unreadable-Buildings')).toBe('2');
+	await expect(response.text()).resolves.toBe('Budynek;Kody');
+
+	answer(reply(403, { error: { code: 'REVERIFICATION_REQUIRED' } }));
+	await expect(call('buildings/export', { method: 'POST' })).rejects.toSatisfy(needsReverification);
 });
