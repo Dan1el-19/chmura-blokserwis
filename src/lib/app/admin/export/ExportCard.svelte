@@ -54,7 +54,7 @@
 	<section class="pt-5 desk:px-2.5 desk:pt-2" aria-labelledby="budynki">
 		<h2 id="budynki" class="text-[1.0625rem] font-semibold">Budynki i kody</h2>
 		<p class="mt-1 max-w-[62ch] leading-normal text-muted">
-			Jeden plik ze wszystkimi budynkami: nazwa, adres, kody dostępu, notatki i data ostatniej zmiany.
+			Jeden plik ze wszystkimi budynkami: nazwa, kody dostępu, notatki i data ostatniej zmiany.
 		</p>
 		<p class="mt-3 max-w-[62ch] leading-normal">
 			Kody w pliku nie są zaszyfrowane i zobaczy je każdy, kto go otworzy. Usuń plik, gdy nie będzie już potrzebny.
