@@ -2,6 +2,7 @@ import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { EntryKind, StorageLocation } from './gen/unisourcecfl/catalog/v1/catalog_pb.js';
 import { UploadMode, UploadState } from './gen/unisourcecfl/upload/v1/upload_pb.js';
+import type { MultipartController, MultipartProgressEvent } from './multipart/controller.js';
 import { UploadManager } from './upload-manager.svelte.js';
 
 const api = vi.hoisted(() => ({
@@ -196,4 +197,21 @@ it('asks about a name taken while the file was being sent and keeps the original
 	expect(second).toMatchObject({ spaceId: first.spaceId, parentId: first.parentId });
 	expect(second.name).not.toBe('plan.pdf');
 	manager.reset();
+});
+
+it('counts only sent bytes of a large file towards the speed, also when a part starts again', () => {
+	let report!: (event: MultipartProgressEvent) => void;
+	const manager = new UploadManager(() => {}, {
+		subscribeProgress: (listener: typeof report) => ((report = listener), () => {})
+	} as unknown as MultipartController);
+	manager.tasks.push({ id: 'a', multipartLocalId: 'a', name: 'film', sizeBytes: 300, target: { spaceId: 's', mode: UploadMode.RUSTFS, label: 'S' }, phase: 'uploading', progress: 0 });
+	const add = vi.spyOn(manager.speed, 'add').mockImplementation(() => {});
+	// The server already has the first part.
+	report({ localId: 'a', partNumber: 1, loaded: 100, total: 100 });
+	report({ localId: 'a', partNumber: 2, loaded: 40, total: 100, atHome: true });
+	report({ localId: 'a', partNumber: 2, loaded: 90, total: 100, atHome: true });
+	report({ localId: 'a', partNumber: 2, loaded: 30, total: 100, atHome: false });
+	report({ localId: 'a', partNumber: 2, loaded: 100, total: 100 });
+	expect(add.mock.calls).toEqual([[40, true], [50, true], [30, false]]);
+	expect(manager.tasks[0].progress).toBe(66);
 });

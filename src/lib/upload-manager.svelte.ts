@@ -24,6 +24,7 @@ import {
 	uploadToTarget,
 	validateUploadSize
 } from './upload.js';
+import { UploadSpeed } from './upload-speed.svelte.js';
 import { storageErrorMessage } from './storage-error.js';
 import {
 	MultipartAccountChangedError,
@@ -82,6 +83,11 @@ function isSameFolder(a: UploadDestination, b: UploadDestination): boolean {
 	return a.spaceId === b.spaceId && (a.parentId ?? '') === (b.parentId ?? '');
 }
 
+/** New bytes since the last report; a smaller number means that sending has started again. */
+function sentSince(before = 0, now: number): number {
+	return now < before ? now : now - before;
+}
+
 function uploadErrorMessage(error: unknown): string {
 	if (error instanceof ConnectError) return storageErrorMessage(error);
 	if (!navigator.onLine || error instanceof UploadTransportError || error instanceof MultipartOfflineError)
@@ -95,6 +101,8 @@ function uploadErrorMessage(error: unknown): string {
 export class UploadManager {
 	tasks = $state<UploadTask[]>([]);
 	collapsed = $state(true);
+	/** Of the one file that is being sent; the others wait for their turn. */
+	readonly speed = new UploadSpeed();
 	private processing = false;
 	private generation = 0;
 	private restoreVersion = 0;
@@ -318,6 +326,7 @@ export class UploadManager {
 		this.generation++;
 		this.restoreVersion++;
 		this.processing = false;
+		this.speed.reset();
 		this.tasks = [];
 	}
 	private async process(): Promise<void> {
@@ -370,6 +379,8 @@ export class UploadManager {
 		if (task.phase === 'preparing' || task.phase === 'queued') task.phase = 'uploading';
 		if (!task.multipartPartProgress) task.multipartPartProgress = {};
 		const parts = task.multipartPartProgress;
+		// A part sent again starts from zero.
+		if (event.atHome !== undefined) this.speed.add(sentSince(parts[event.partNumber], event.loaded), event.atHome);
 		parts[event.partNumber] = Math.min(event.total, Math.max(0, event.loaded));
 		const sentBytes = Object.values(parts).reduce((sum, loaded) => sum + loaded, 0);
 		task.progress = Math.min(99, Math.floor((sentBytes / task.sizeBytes) * 100));
@@ -395,7 +406,9 @@ export class UploadManager {
 		task.phase = 'preparing';
 		task.error = undefined;
 		try {
-			const session = await this.multipart.start(file, task.target, task.target.mode, task.multipartLocalId);
+			const session = await this.multipart
+				.start(file, task.target, task.target.mode, task.multipartLocalId)
+				.finally(() => generation === this.generation && this.speed.pause());
 			if (generation !== this.generation) return;
 			const currentPhase = task.phase as UploadTask['phase'];
 			if (currentPhase === 'paused' || currentPhase === 'cancelled') return;
@@ -546,12 +559,15 @@ export class UploadManager {
 					throw new Error('Backend nie zwrócił podpisanego adresu do przesłania pliku.');
 				Object.assign(task, { name: task.target.name ?? file.name, phase, progress: 0, storageLocation });
 				let acceptingProgress = true;
+				let sent = 0;
 				try {
 					await uploadToTarget(file, response.target.url, response.target.headers, {
 						signal: controller.signal,
-						onProgress: (loaded, total) => {
+						onProgress: (loaded, total, atHome) => {
 							if (!acceptingProgress || controller.signal.aborted || activeAttemptId !== attemptId)
 								return;
+							this.speed.add(loaded - sent, atHome);
+							sent = loaded;
 							Object.assign(task, {
 								name: task.target.name ?? file.name,
 								phase,
@@ -605,6 +621,7 @@ export class UploadManager {
 					continue;
 				} finally {
 					acceptingProgress = false;
+					if (generation === this.generation) this.speed.pause();
 				}
 				checkCancelled();
 				Object.assign(task, {

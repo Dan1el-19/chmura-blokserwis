@@ -77,7 +77,8 @@ export function uploadToTarget(
 	blob: Blob,
 	url: string,
 	headers: Record<string, string>,
-	options: { signal: AbortSignal; onProgress: (loaded: number, total: number) => void }
+	/** `atHome` tells that the bytes go straight to the server in the home network. */
+	options: { signal: AbortSignal; onProgress: (loaded: number, total: number, atHome: boolean) => void }
 ): Promise<void> {
 	return new Promise((resolve, reject) => {
 		const request = new XMLHttpRequest();
@@ -98,7 +99,7 @@ export function uploadToTarget(
 		for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
 		request.upload.onprogress = (event) => {
 			if (!settled && !options.signal.aborted && event.lengthComputable)
-				options.onProgress(event.loaded, event.total);
+				options.onProgress(event.loaded, event.total, address !== url);
 		};
 		request.onload = () => {
 			finish();

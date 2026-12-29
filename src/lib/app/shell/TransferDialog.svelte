@@ -6,7 +6,8 @@
 	import Leaving from '../ui/Leaving.svelte';
 	import FileIcon from '../ui/FileIcon.svelte';
 	import ConflictDialog from './ConflictDialog.svelte';
-	import { phaseText } from './transfer-text.js';
+	import DirectBadge from '../ui/DirectBadge.svelte';
+	import { phaseText, sendingOf } from './transfer-text.js';
 
 	const transfers = getTransfers();
 	const { manager } = transfers;
@@ -34,11 +35,15 @@
 	{#if manager.tasks.length}
 		<ul class="-mx-1 max-h-[55dvh] overflow-y-auto px-1">
 			{#each manager.tasks as task (task.id)}
+				{const sending = $derived(sendingOf(transfers, task))}
 				<li class="flex items-start gap-3 border-b border-line py-2.5">
 					<FileIcon name={task.name} folder={false} />
 					<div class="min-w-0 grow">
 						<div class="truncate font-medium" title={task.name}>{task.name}</div>
-						<div class="text-sm text-muted">{task.target.label}: {phaseText(task)}</div>
+						<div class="flex flex-wrap items-center gap-x-2 text-sm text-muted tabular-nums">
+							<span>{task.target.label}: {phaseText(task)}{sending?.speed && `, ${sending.speed}`}</span>
+							{#if sending?.direct}<DirectBadge />{/if}
+						</div>
 						{#if task.error}<p class="text-sm text-danger">{task.error}</p>{/if}
 						<div class="-ml-2.5 flex flex-wrap">
 							{#if task.phase === 'conflict'}

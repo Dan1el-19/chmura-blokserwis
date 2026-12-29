@@ -229,7 +229,7 @@
 
 <div class="sticky top-0 z-20 -mx-[18px] hidden h-[72px] items-center gap-4 bg-canvas px-7 desk:flex">
 	<SearchField />
-	{#if desk.current && here}<div class="ml-auto"><AddMenu target={here.target} /></div>{/if}
+	{#if desk.current && here}<div class="ml-auto flex items-center gap-3"><AddMenu target={here.target} /></div>{/if}
 </div>
 
 {#if missing}

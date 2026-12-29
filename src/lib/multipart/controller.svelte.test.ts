@@ -11,7 +11,7 @@ import {
 } from '../gen/unisourcecfl/upload/v1/multipart_pb.js';
 import { UploadErrorDetailSchema, UploadMode } from '../gen/unisourcecfl/upload/v1/upload_pb.js';
 import { UploadTargetError, UploadTransportError } from '../upload.js';
-import { MultipartController, MultipartNameConflictError, MultipartFileMismatchError, MultipartOfflineError, MultipartUnavailableError, type MultipartRpc } from './controller.js';
+import { MultipartController, MultipartNameConflictError, MultipartFileMismatchError, MultipartOfflineError, MultipartUnavailableError, type MultipartProgressEvent, type MultipartRpc } from './controller.js';
 import { MULTIPART_PART_BYTES } from './protocol.js';
 import type { MultipartSessionStore, PersistedMultipartSession } from './session-store.js';
 
@@ -717,4 +717,19 @@ it('forgets a failed name-conflict session only after a fresh terminal server re
 	await subject.forgetNameConflict(local.localId);
 	expect(await store.get('user-1',local.localId)).toBeUndefined();
 	expect(methods.cancelMultipartUpload).not.toHaveBeenCalled();
+});
+
+it('says which way the bytes go only for parts that are really sent', async () => {
+	const { rpc } = createRpc();
+	const subject = controller(new MemoryStore(), rpc, {
+		put: async (_blob, _url, _headers, _signal, onProgress) => onProgress(1, 2, true)
+	});
+	const events: MultipartProgressEvent[] = [];
+	subject.subscribeProgress((event) => events.push(event));
+	await subject.start(fakeFile(), { spaceId: 'space-1' });
+
+	const sent = events.filter((event) => event.atHome !== undefined);
+	expect(sent.map(({ partNumber, loaded, atHome }) => [partNumber, loaded, atHome]).sort()).toEqual([1, 2, 3, 4].map((part) => [part, 1, true]));
+	// Each part also reports its confirmation, which sends nothing.
+	expect(events.length).toBeGreaterThan(sent.length);
 });

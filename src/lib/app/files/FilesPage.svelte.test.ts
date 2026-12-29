@@ -3,6 +3,7 @@ import { Code, ConnectError } from '@connectrpc/connect';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { page as browser } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { homeNetwork } from '#lib/home-network.js';
 import FilesTestShell from './FilesTestShell.svelte';
 
 const fixture = vi.hoisted(() => ({
@@ -11,6 +12,7 @@ const fixture = vi.hoisted(() => ({
 	searchEntries: vi.fn(),
 	getEntry: vi.fn(),
 	getSpaces: vi.fn(),
+	getUploadLimits: vi.fn(),
 	clerk: {
 		user: { id: 'alice' },
 		session: { id: 's1', status: 'active', getToken: async () => 'token' },
@@ -26,7 +28,7 @@ vi.mock('#lib/api.js', () => ({
 	trash: {},
 	shareLinks: { listSpaceShares: async () => ({ shares: [], nextPageToken: '' }) },
 	multipartUploads: {},
-	storageSettings: {},
+	storageSettings: { getUploadLimits: fixture.getUploadLimits },
 	uploads: {},
 	identity: { getMe: async () => ({}) },
 	catalog: { getSpaces: fixture.getSpaces, listEntries: fixture.listEntries, searchEntries: fixture.searchEntries, getEntry: fixture.getEntry }
@@ -46,6 +48,39 @@ beforeEach(async () => {
 	fixture.page.url = new URL('http://localhost/');
 	fixture.getSpaces.mockResolvedValue({ spaces: [{ id: 'main', kind: 1 }, { id: 'private', kind: 2 }] });
 	fixture.listEntries.mockResolvedValue(list([folder, file]));
+	fixture.getUploadLimits.mockResolvedValue({ canManage: false });
+});
+
+it('mówi, że Direct czeka w sieci domowej, tylko gdy nowe pliki naprawdę nią pójdą', async () => {
+	const server = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response());
+	vi.spyOn(navigator.permissions, 'query').mockResolvedValue({ state: 'granted' } as PermissionStatus);
+	const badge = (screen: { getByText: typeof browser.getByText }) => screen.getByText('Direct-Ready');
+	const mode = (value: number) => localStorage.setItem('unisource-cloud:alice:upload-mode', String(value));
+	fixture.getUploadLimits.mockResolvedValue({ canManage: true });
+
+	// Direct chosen, but the home network never confirmed: nothing reaches for it, so the browser does not ask.
+	mode(2);
+	const unknown = await render(FilesTestShell, { view: 'shared' });
+	await expect.element(unknown.getByText('Umowy')).toBeVisible();
+	await expect.element(badge(unknown)).not.toBeInTheDocument();
+	expect(server).not.toHaveBeenCalled();
+	await unknown.unmount();
+
+	await homeNetwork.connect({ origin: 'https://s3-lan.example', publicOrigin: 'https://s3.example' });
+	const ready = await render(FilesTestShell, { view: 'shared' });
+	await expect.element(badge(ready)).toBeVisible();
+	homeNetwork.failed();
+	await expect.element(badge(ready)).not.toBeInTheDocument();
+	document.dispatchEvent(new Event('visibilitychange'));
+	await expect.element(badge(ready)).toBeVisible();
+	await ready.unmount();
+
+	mode(0);
+	const auto = await render(FilesTestShell, { view: 'shared' });
+	await expect.element(auto.getByText('Umowy')).toBeVisible();
+	await expect.element(badge(auto)).not.toBeInTheDocument();
+	homeNetwork.failed();
+	vi.restoreAllMocks();
 });
 
 it('pokazuje foldery i pliki, od ostatnio zmienionych', async () => {

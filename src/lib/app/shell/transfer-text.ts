@@ -1,4 +1,5 @@
 import type { UploadTask } from '#lib/upload-manager.svelte.js';
+import { formatSize } from '../files/format.js';
 import type { Transfers } from '../data/transfers.svelte.js';
 
 const PHASES: Record<UploadTask['phase'], string> = {
@@ -19,7 +20,25 @@ const PHASES: Record<UploadTask['phase'], string> = {
 
 export function phaseText(task: UploadTask): string {
 	const text = PHASES[task.phase];
-	return task.phase === 'uploading' || task.phase === 'retrying' ? `${text}, ${task.progress}%` : text;
+	return isSending(task) ? `${text}, ${task.progress}%` : text;
+}
+
+const isSending = (task: UploadTask) => task.phase === 'uploading' || task.phase === 'retrying';
+
+/** How fast this file goes and which way, once known. */
+export function sendingOf({ manager: { speed } }: Transfers, task: UploadTask): { speed: string; direct: boolean } | undefined {
+	if (!isSending(task)) return undefined;
+	return { speed: speedText(speed.bytesPerSecond), direct: speed.atHome };
+}
+
+/** The line under the progress of all files: the speed or, when nothing is being sent, what is being done. */
+export function cardDetails({ manager: { speed }, running }: Transfers): { text: string; direct: boolean } {
+	const current = running.find((task) => task.phase !== 'queued') ?? running[0];
+	return { text: speedText(speed.bytesPerSecond) || (current ? PHASES[current.phase] : ''), direct: speed.atHome };
+}
+
+function speedText(bytesPerSecond: number | undefined): string {
+	return bytesPerSecond === undefined ? '' : `${formatSize(Math.round(bytesPerSecond))}/s`;
 }
 
 /** What the card says; nothing when there is nothing left to watch or decide. */
