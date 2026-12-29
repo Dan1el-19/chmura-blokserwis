@@ -162,6 +162,22 @@ it('gdy stanu serwera nie da się sprawdzić, Direct można wybrać', async () =
 	await expect.element(screen.getByRole('radio', { name: 'Direct' })).toBeEnabled();
 });
 
+it('po wybraniu Direct w domu mówi, że pliki omijają tunel, a poza domem pozwala sprawdzić jeszcze raz', async () => {
+	const homeNetwork = { origin: 'https://s3-lan.example', publicOrigin: 'https://s3.example' };
+	api.getDirectUploadStatus.mockResolvedValue({ available: true, homeNetwork });
+	const answer = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+	const { screen } = await open();
+	// Nothing reaches for the home network, and so the browser does not ask, before the choice.
+	expect(answer).not.toHaveBeenCalled();
+	await screen.getByText('Direct', { exact: true }).click();
+	await expect.element(screen.getByText('Pliki idą na serwer przez internet.')).toBeVisible();
+	answer.mockResolvedValue(new Response());
+	await screen.getByRole('button', { name: 'Sprawdź sieć domową' }).click();
+	await expect.element(screen.getByText(/Jesteś w sieci domowej/)).toBeVisible();
+	expect(answer.mock.calls.map(([url]) => url)).toEqual(Array(2).fill('https://s3-lan.example/health'));
+	answer.mockRestore();
+});
+
 it('mówi, że serwer odmówił', async () => {
 	api.getStorageSettings.mockRejectedValue(new ConnectError('', Code.PermissionDenied));
 	const screen = await render(AdminTestShell, { card: 'magazyn' });

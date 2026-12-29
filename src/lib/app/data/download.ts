@@ -1,6 +1,7 @@
 import { create } from '@bufbuild/protobuf';
 import { catalog } from '#lib/api.js';
 import { EntryKind, GetDownloadRequestSchema, type Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
+import { homeNetwork } from '#lib/home-network.js';
 import { storageErrorMessage } from '#lib/storage-error.js';
 
 const AT_ONCE = 4;
@@ -32,13 +33,14 @@ export async function download(
 	const failed: Entry[] = [];
 	let error: unknown;
 	const waiting = files.values();
+	await homeNetwork.check();
 	const work = async () => {
 		for (const file of waiting) {
 			try {
 				const { url } = await catalog.getDownload(
 					create(GetDownloadRequestSchema, { spaceId: file.spaceId, entryId: file.id })
 				);
-				save(url, file.name, files.length === 1);
+				save(homeNetwork.address(url), file.name, files.length === 1);
 			} catch (cause) {
 				error ??= cause;
 				failed.push(file);

@@ -1,3 +1,4 @@
+import { homeNetwork } from './home-network.js';
 import { calculateMd5InChunks, type ChecksumOptions } from './checksum.js';
 
 export const MAX_UPLOAD_BYTES = 100_000_000;
@@ -92,7 +93,8 @@ export function uploadToTarget(
 			return;
 		}
 
-		request.open('PUT', url);
+		const address = homeNetwork.address(url);
+		request.open('PUT', address);
 		for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
 		request.upload.onprogress = (event) => {
 			if (!settled && !options.signal.aborted && event.lengthComputable)
@@ -105,6 +107,8 @@ export function uploadToTarget(
 		};
 		request.onerror = () => {
 			finish();
+			// The next address leads through the tunnel.
+			if (address !== url) homeNetwork.failed();
 			reject(new UploadTransportError());
 		};
 		request.onabort = () => {

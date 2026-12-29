@@ -11,6 +11,7 @@ import type { Account } from '../auth/session.svelte.js';
 import type { Toasts } from '../ui/toast.svelte.js';
 import type { Target } from './changes.svelte.js';
 import { keys } from './keys.js';
+import { homeNetwork } from '#lib/home-network.js';
 import { directUploadOptions, limitsOptions } from './settings.js';
 import { readUploadMode } from './upload-mode.js';
 
@@ -73,6 +74,7 @@ export class Transfers {
 				this.#toasts.show('Serwer jest nieosiągalny, więc Direct nie działa. Zmień miejsce zapisu na Auto lub R2 albo spróbuj później.');
 				return;
 			}
+			if (mode === UploadMode.RUSTFS) await homeNetwork.check();
 			await this.manager.addChecked(
 				files,
 				{ spaceId: target.spaceId, parentId: target.folderId || undefined, label: target.label, mode },
@@ -86,7 +88,7 @@ export class Transfers {
 	/** Continues a large file; after a reload the person has to choose it again. */
 	async resume(id: string, file?: File): Promise<void> {
 		try {
-			await this.#loadLimits();
+			await Promise.all([this.#loadLimits(), homeNetwork.check()]);
 			this.manager.resume(id, file);
 		} catch (error) {
 			this.#toasts.show(storageErrorMessage(error));
@@ -100,7 +102,10 @@ export class Transfers {
 
 	/** False only when the state is known; otherwise starting the upload tells. */
 	async #serverMayAnswer(): Promise<boolean> {
-		return this.#client.fetchQuery(directUploadOptions(this.#account)).catch(() => true);
+		return this.#client.fetchQuery(directUploadOptions(this.#account)).then(
+			({ available }) => available,
+			() => true
+		);
 	}
 
 	async #loadLimits() {

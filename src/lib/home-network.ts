@@ -1,0 +1,83 @@
+import type { HomeNetworkRoute } from './gen/unisourcecfl/storage/v1/storage_pb.js';
+
+type Route = Pick<HomeNetworkRoute, 'origin' | 'publicOrigin'>;
+
+const STORED = 'unisource-cloud:home-network';
+const PROBE_MS = 1_000;
+/** The browser may first ask the person, and the check waits for the answer. */
+const ASK_MS = 60_000;
+const FRESH_MS = 30_000;
+
+/**
+ * The server with RustFS inside the home network, reached without the tunnel. The way is kept in this browser only after
+ * a check that the person started, because browsers ask for consent to reach the local network.
+ */
+export class HomeNetwork {
+	#reached?: { route: Route; at: number };
+
+	/** Asks for consent when needed, so call it only for something the person has just clicked. */
+	async connect(route: Route): Promise<boolean> {
+		const reached = await this.#probe(route, ASK_MS);
+		if (reached) localStorage.setItem(STORED, JSON.stringify({ origin: route.origin, publicOrigin: route.publicOrigin }));
+		return reached;
+	}
+
+	/** Never asks: without an earlier `connect` or with consent taken back the answer is no. */
+	async check(): Promise<boolean> {
+		const route = stored();
+		if (!route) return false;
+		if (this.#reached && Date.now() - this.#reached.at < FRESH_MS) return true;
+		const consent = await localNetworkConsent();
+		if (consent === 'prompt' || consent === 'denied') {
+			this.failed();
+			return false;
+		}
+		return this.#probe(route, PROBE_MS);
+	}
+
+	/** The same address through the home network after a successful check; an address of another store stays as it is. */
+	address(url: string): string {
+		const route = this.#reached?.route;
+		if (!route) return url;
+		const target = new URL(url);
+		return target.origin === route.publicOrigin ? route.origin + target.pathname + target.search : url;
+	}
+
+	/** From now on everything goes through the tunnel, until the next check. */
+	failed(): void {
+		this.#reached = undefined;
+	}
+
+	async #probe(route: Route, timeout: number): Promise<boolean> {
+		const ok = await fetch(`${route.origin}/health`, {
+			cache: 'no-store',
+			credentials: 'omit',
+			signal: AbortSignal.timeout(timeout)
+		}).then(
+			(response) => response.ok,
+			() => false
+		);
+		this.#reached = ok ? { route, at: Date.now() } : undefined;
+		return ok;
+	}
+}
+
+function stored(): Route | undefined {
+	try {
+		const { origin, publicOrigin } = JSON.parse(localStorage.getItem(STORED) ?? '{}');
+		return typeof origin === 'string' && typeof publicOrigin === 'string' ? { origin, publicOrigin } : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** Undefined in browsers that do not know this permission. */
+async function localNetworkConsent(): Promise<PermissionState | undefined> {
+	try {
+		return (await navigator.permissions.query({ name: 'local-network' as PermissionName })).state;
+	} catch {
+		return undefined;
+	}
+}
+
+export const homeNetwork = new HomeNetwork();

@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file unisourcecfl/storage/v1/storage.proto.
  */
 export const file_unisourcecfl_storage_v1_storage: GenFile = /*@__PURE__*/
-  fileDesc("CiV1bmlzb3VyY2VjZmwvc3RvcmFnZS92MS9zdG9yYWdlLnByb3RvEhd1bmlzb3VyY2VjZmwuc3RvcmFnZS52MSIYChZHZXRVcGxvYWRMaW1pdHNSZXF1ZXN0IqIBChdHZXRVcGxvYWRMaW1pdHNSZXNwb25zZRIYChBtYXhfdXBsb2FkX2J5dGVzGAEgASgEEhAKCHJldmlzaW9uGAIgASgEEhIKCmNhbl9tYW5hZ2UYAyABKAgSRwoJbXVsdGlwYXJ0GAQgASgLMjQudW5pc291cmNlY2ZsLnN0b3JhZ2UudjEuTXVsdGlwYXJ0VXBsb2FkQ2FwYWJpbGl0aWVzIh4KHEdldERpcmVjdFVwbG9hZFN0YXR1c1JlcXVlc3QiRQodR2V0RGlyZWN0VXBsb2FkU3RhdHVzUmVzcG9uc2USEQoJYXZhaWxhYmxlGAEgASgIEhEKCXNlcnZlcl9vbhgCIAEoCCIbChlHZXRTdG9yYWdlU2V0dGluZ3NSZXF1ZXN0IlgKGkdldFN0b3JhZ2VTZXR0aW5nc1Jlc3BvbnNlEjoKCHNldHRpbmdzGAEgASgLMigudW5pc291cmNlY2ZsLnN0b3JhZ2UudjEuU3RvcmFnZVNldHRpbmdzIocBChxVcGRhdGVTdG9yYWdlU2V0dGluZ3NSZXF1ZXN0EhkKEWV4cGVjdGVkX3JldmlzaW9uGAEgASgEEhgKEG1heF91cGxvYWRfYnl0ZXMYAiABKAQSFgoOcjJfbGltaXRfYnl0ZXMYAyABKAQSGgoScnVzdGZzX2xpbWl0X2J5dGVzGAQgASgEIlsKHVVwZGF0ZVN0b3JhZ2VTZXR0aW5nc1Jlc3BvbnNlEjoKCHNldHRpbmdzGAEgASgLMigudW5pc291cmNlY2ZsLnN0b3JhZ2UudjEuU3RvcmFnZVNldHRpbmdzIuUBCg9TdG9yYWdlU2V0dGluZ3MSEAoIcmV2aXNpb24YASABKAQSGAoQbWF4X3VwbG9hZF9ieXRlcxgCIAEoBBIWCg5yMl9saW1pdF9ieXRlcxgDIAEoBBIaChJydXN0ZnNfbGltaXRfYnl0ZXMYBCABKAQSHQoVcjJfbWF4X2NhcGFjaXR5X2J5dGVzGAUgASgEEiEKGXJ1c3Rmc19tYXhfY2FwYWNpdHlfYnl0ZXMYBiABKAQSFQoNcjJfdXNlZF9ieXRlcxgHIAEoBBIZChFydXN0ZnNfdXNlZF9ieXRlcxgIIAEoBCKNAQobTXVsdGlwYXJ0VXBsb2FkQ2FwYWJpbGl0aWVzEg8KB2VuYWJsZWQYASABKAgSFgoObWF4X2ZpbGVfYnl0ZXMYAiABKAQSFwoPcGFydF9zaXplX2J5dGVzGAMgASgEEhoKEm1heF9wYXJhbGxlbF9wYXJ0cxgEIAEoDRIQCghwcm90b2NvbBgFIAEoCTKfBAoWU3RvcmFnZVNldHRpbmdzU2VydmljZRJ0Cg9HZXRVcGxvYWRMaW1pdHMSLy51bmlzb3VyY2VjZmwuc3RvcmFnZS52MS5HZXRVcGxvYWRMaW1pdHNSZXF1ZXN0GjAudW5pc291cmNlY2ZsLnN0b3JhZ2UudjEuR2V0VXBsb2FkTGltaXRzUmVzcG9uc2UShgEKFUdldERpcmVjdFVwbG9hZFN0YXR1cxI1LnVuaXNvdXJjZWNmbC5zdG9yYWdlLnYxLkdldERpcmVjdFVwbG9hZFN0YXR1c1JlcXVlc3QaNi51bmlzb3VyY2VjZmwuc3RvcmFnZS52MS5HZXREaXJlY3RVcGxvYWRTdGF0dXNSZXNwb25zZRJ9ChJHZXRTdG9yYWdlU2V0dGluZ3MSMi51bmlzb3VyY2VjZmwuc3RvcmFnZS52MS5HZXRTdG9yYWdlU2V0dGluZ3NSZXF1ZXN0GjMudW5pc291cmNlY2ZsLnN0b3JhZ2UudjEuR2V0U3RvcmFnZVNldHRpbmdzUmVzcG9uc2UShgEKFVVwZGF0ZVN0b3JhZ2VTZXR0aW5ncxI1LnVuaXNvdXJjZWNmbC5zdG9yYWdlLnYxLlVwZGF0ZVN0b3JhZ2VTZXR0aW5nc1JlcXVlc3QaNi51bmlzb3VyY2VjZmwuc3RvcmFnZS52MS5VcGRhdGVTdG9yYWdlU2V0dGluZ3NSZXNwb25zZWIGcHJvdG8z");
+  fileDesc("CiV1bmlzb3VyY2VjZmwvc3RvcmFnZS92MS9zdG9yYWdlLnByb3RvEhd1bmlzb3VyY2VjZmwuc3RvcmFnZS52MSIYChZHZXRVcGxvYWRMaW1pdHNSZXF1ZXN0IqIBChdHZXRVcGxvYWRMaW1pdHNSZXNwb25zZRIYChBtYXhfdXBsb2FkX2J5dGVzGAEgASgEEhAKCHJldmlzaW9uGAIgASgEEhIKCmNhbl9tYW5hZ2UYAyABKAgSRwoJbXVsdGlwYXJ0GAQgASgLMjQudW5pc291cmNlY2ZsLnN0b3JhZ2UudjEuTXVsdGlwYXJ0VXBsb2FkQ2FwYWJpbGl0aWVzIh4KHEdldERpcmVjdFVwbG9hZFN0YXR1c1JlcXVlc3QinAEKHUdldERpcmVjdFVwbG9hZFN0YXR1c1Jlc3BvbnNlEhEKCWF2YWlsYWJsZRgBIAEoCBIRCglzZXJ2ZXJfb24YAiABKAgSRAoMaG9tZV9uZXR3b3JrGAMgASgLMikudW5pc291cmNlY2ZsLnN0b3JhZ2UudjEuSG9tZU5ldHdvcmtSb3V0ZUgAiAEBQg8KDV9ob21lX25ldHdvcmsiOQoQSG9tZU5ldHdvcmtSb3V0ZRIOCgZvcmlnaW4YASABKAkSFQoNcHVibGljX29yaWdpbhgCIAEoCSIbChlHZXRTdG9yYWdlU2V0dGluZ3NSZXF1ZXN0IlgKGkdldFN0b3JhZ2VTZXR0aW5nc1Jlc3BvbnNlEjoKCHNldHRpbmdzGAEgASgLMigudW5pc291cmNlY2ZsLnN0b3JhZ2UudjEuU3RvcmFnZVNldHRpbmdzIocBChxVcGRhdGVTdG9yYWdlU2V0dGluZ3NSZXF1ZXN0EhkKEWV4cGVjdGVkX3JldmlzaW9uGAEgASgEEhgKEG1heF91cGxvYWRfYnl0ZXMYAiABKAQSFgoOcjJfbGltaXRfYnl0ZXMYAyABKAQSGgoScnVzdGZzX2xpbWl0X2J5dGVzGAQgASgEIlsKHVVwZGF0ZVN0b3JhZ2VTZXR0aW5nc1Jlc3BvbnNlEjoKCHNldHRpbmdzGAEgASgLMigudW5pc291cmNlY2ZsLnN0b3JhZ2UudjEuU3RvcmFnZVNldHRpbmdzIuUBCg9TdG9yYWdlU2V0dGluZ3MSEAoIcmV2aXNpb24YASABKAQSGAoQbWF4X3VwbG9hZF9ieXRlcxgCIAEoBBIWCg5yMl9saW1pdF9ieXRlcxgDIAEoBBIaChJydXN0ZnNfbGltaXRfYnl0ZXMYBCABKAQSHQoVcjJfbWF4X2NhcGFjaXR5X2J5dGVzGAUgASgEEiEKGXJ1c3Rmc19tYXhfY2FwYWNpdHlfYnl0ZXMYBiABKAQSFQoNcjJfdXNlZF9ieXRlcxgHIAEoBBIZChFydXN0ZnNfdXNlZF9ieXRlcxgIIAEoBCKNAQobTXVsdGlwYXJ0VXBsb2FkQ2FwYWJpbGl0aWVzEg8KB2VuYWJsZWQYASABKAgSFgoObWF4X2ZpbGVfYnl0ZXMYAiABKAQSFwoPcGFydF9zaXplX2J5dGVzGAMgASgEEhoKEm1heF9wYXJhbGxlbF9wYXJ0cxgEIAEoDRIQCghwcm90b2NvbBgFIAEoCTKfBAoWU3RvcmFnZVNldHRpbmdzU2VydmljZRJ0Cg9HZXRVcGxvYWRMaW1pdHMSLy51bmlzb3VyY2VjZmwuc3RvcmFnZS52MS5HZXRVcGxvYWRMaW1pdHNSZXF1ZXN0GjAudW5pc291cmNlY2ZsLnN0b3JhZ2UudjEuR2V0VXBsb2FkTGltaXRzUmVzcG9uc2UShgEKFUdldERpcmVjdFVwbG9hZFN0YXR1cxI1LnVuaXNvdXJjZWNmbC5zdG9yYWdlLnYxLkdldERpcmVjdFVwbG9hZFN0YXR1c1JlcXVlc3QaNi51bmlzb3VyY2VjZmwuc3RvcmFnZS52MS5HZXREaXJlY3RVcGxvYWRTdGF0dXNSZXNwb25zZRJ9ChJHZXRTdG9yYWdlU2V0dGluZ3MSMi51bmlzb3VyY2VjZmwuc3RvcmFnZS52MS5HZXRTdG9yYWdlU2V0dGluZ3NSZXF1ZXN0GjMudW5pc291cmNlY2ZsLnN0b3JhZ2UudjEuR2V0U3RvcmFnZVNldHRpbmdzUmVzcG9uc2UShgEKFVVwZGF0ZVN0b3JhZ2VTZXR0aW5ncxI1LnVuaXNvdXJjZWNmbC5zdG9yYWdlLnYxLlVwZGF0ZVN0b3JhZ2VTZXR0aW5nc1JlcXVlc3QaNi51bmlzb3VyY2VjZmwuc3RvcmFnZS52MS5VcGRhdGVTdG9yYWdlU2V0dGluZ3NSZXNwb25zZWIGcHJvdG8z");
 
 /**
  * @generated from message unisourcecfl.storage.v1.GetUploadLimitsRequest
@@ -89,6 +89,13 @@ export type GetDirectUploadStatusResponse = Message<"unisourcecfl.storage.v1.Get
    * @generated from field: bool server_on = 2;
    */
   serverOn: boolean;
+
+  /**
+   * Set when the server can also be reached inside the home network.
+   *
+   * @generated from field: optional unisourcecfl.storage.v1.HomeNetworkRoute home_network = 3;
+   */
+  homeNetwork?: HomeNetworkRoute | undefined;
 };
 
 /**
@@ -97,6 +104,33 @@ export type GetDirectUploadStatusResponse = Message<"unisourcecfl.storage.v1.Get
  */
 export const GetDirectUploadStatusResponseSchema: GenMessage<GetDirectUploadStatusResponse> = /*@__PURE__*/
   messageDesc(file_unisourcecfl_storage_v1_storage, 3);
+
+/**
+ * A second way to the same server. An address of a file or a file part whose
+ * origin is public_origin also works with that origin replaced by origin; its
+ * path, query and headers stay as they are. GET {origin}/health answers 200
+ * without touching the disk, but only from inside the home network.
+ *
+ * @generated from message unisourcecfl.storage.v1.HomeNetworkRoute
+ */
+export type HomeNetworkRoute = Message<"unisourcecfl.storage.v1.HomeNetworkRoute"> & {
+  /**
+   * @generated from field: string origin = 1;
+   */
+  origin: string;
+
+  /**
+   * @generated from field: string public_origin = 2;
+   */
+  publicOrigin: string;
+};
+
+/**
+ * Describes the message unisourcecfl.storage.v1.HomeNetworkRoute.
+ * Use `create(HomeNetworkRouteSchema)` to create a new message.
+ */
+export const HomeNetworkRouteSchema: GenMessage<HomeNetworkRoute> = /*@__PURE__*/
+  messageDesc(file_unisourcecfl_storage_v1_storage, 4);
 
 /**
  * @generated from message unisourcecfl.storage.v1.GetStorageSettingsRequest
@@ -109,7 +143,7 @@ export type GetStorageSettingsRequest = Message<"unisourcecfl.storage.v1.GetStor
  * Use `create(GetStorageSettingsRequestSchema)` to create a new message.
  */
 export const GetStorageSettingsRequestSchema: GenMessage<GetStorageSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_unisourcecfl_storage_v1_storage, 4);
+  messageDesc(file_unisourcecfl_storage_v1_storage, 5);
 
 /**
  * @generated from message unisourcecfl.storage.v1.GetStorageSettingsResponse
@@ -126,7 +160,7 @@ export type GetStorageSettingsResponse = Message<"unisourcecfl.storage.v1.GetSto
  * Use `create(GetStorageSettingsResponseSchema)` to create a new message.
  */
 export const GetStorageSettingsResponseSchema: GenMessage<GetStorageSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_unisourcecfl_storage_v1_storage, 5);
+  messageDesc(file_unisourcecfl_storage_v1_storage, 6);
 
 /**
  * @generated from message unisourcecfl.storage.v1.UpdateStorageSettingsRequest
@@ -158,7 +192,7 @@ export type UpdateStorageSettingsRequest = Message<"unisourcecfl.storage.v1.Upda
  * Use `create(UpdateStorageSettingsRequestSchema)` to create a new message.
  */
 export const UpdateStorageSettingsRequestSchema: GenMessage<UpdateStorageSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_unisourcecfl_storage_v1_storage, 6);
+  messageDesc(file_unisourcecfl_storage_v1_storage, 7);
 
 /**
  * @generated from message unisourcecfl.storage.v1.UpdateStorageSettingsResponse
@@ -175,7 +209,7 @@ export type UpdateStorageSettingsResponse = Message<"unisourcecfl.storage.v1.Upd
  * Use `create(UpdateStorageSettingsResponseSchema)` to create a new message.
  */
 export const UpdateStorageSettingsResponseSchema: GenMessage<UpdateStorageSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_unisourcecfl_storage_v1_storage, 7);
+  messageDesc(file_unisourcecfl_storage_v1_storage, 8);
 
 /**
  * @generated from message unisourcecfl.storage.v1.StorageSettings
@@ -227,7 +261,7 @@ export type StorageSettings = Message<"unisourcecfl.storage.v1.StorageSettings">
  * Use `create(StorageSettingsSchema)` to create a new message.
  */
 export const StorageSettingsSchema: GenMessage<StorageSettings> = /*@__PURE__*/
-  messageDesc(file_unisourcecfl_storage_v1_storage, 8);
+  messageDesc(file_unisourcecfl_storage_v1_storage, 9);
 
 /**
  * Creation capability; existing sessions remain recoverable when disabled.
@@ -266,7 +300,7 @@ export type MultipartUploadCapabilities = Message<"unisourcecfl.storage.v1.Multi
  * Use `create(MultipartUploadCapabilitiesSchema)` to create a new message.
  */
 export const MultipartUploadCapabilitiesSchema: GenMessage<MultipartUploadCapabilities> = /*@__PURE__*/
-  messageDesc(file_unisourcecfl_storage_v1_storage, 9);
+  messageDesc(file_unisourcecfl_storage_v1_storage, 10);
 
 /**
  * @generated from service unisourcecfl.storage.v1.StorageSettingsService

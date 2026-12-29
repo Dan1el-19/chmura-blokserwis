@@ -22,12 +22,14 @@ export function limitsOptions(account: Account) {
 	});
 }
 
-/** Whether a file can now go straight to the server with RustFS, which is not always on. An error means it is not known. */
+/**
+ * Whether a file can now go straight to the server with RustFS, which is not always on, and how to reach that server from
+ * the home network. An error means it is not known.
+ */
 export function directUploadOptions(account: Account) {
 	return queryOptions({
 		queryKey: keys.directUpload(account),
-		queryFn: async ({ signal }) =>
-			(await storageSettings.getDirectUploadStatus(create(GetDirectUploadStatusRequestSchema), { signal })).available,
+		queryFn: ({ signal }) => storageSettings.getDirectUploadStatus(create(GetDirectUploadStatusRequestSchema), { signal }),
 		staleTime: 0,
 		refetchInterval: SERVER_CHECK_MS,
 		retry: false

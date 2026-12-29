@@ -1,6 +1,7 @@
 import { Code, ConnectError } from '@connectrpc/connect';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Entry } from '#lib/gen/unisourcecfl/catalog/v1/catalog_pb.js';
+import { homeNetwork } from '#lib/home-network.js';
 import { download, downloadMessage } from './download.js';
 
 const { getDownload } = vi.hoisted(() => ({ getDownload: vi.fn() }));
@@ -36,4 +37,18 @@ it('mówi, czego nie udało się pobrać i dlaczego', async () => {
 	const result = await download([file('a'), file('b')]);
 	expect(result.failed.map((entry) => entry.id)).toEqual(['b']);
 	expect(downloadMessage(result)).toBe('Pobieranie: 1. Nie udało się pobrać: 1. Nie znaleziono elementu. Odśwież widok.');
+});
+
+it('w sieci domowej pobiera prosto z serwera, a plik z R2 bez zmian', async () => {
+	const server = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response());
+	await homeNetwork.connect({ origin: 'https://s3-lan.example', publicOrigin: 'https://s3.example' });
+	getDownload.mockImplementation(async ({ entryId }) => ({ url: `https://${entryId}.example/file?x=1` }));
+	await download([file('s3'), file('r2')]);
+	expect(frames().map((frame) => (frame as HTMLIFrameElement).src)).toEqual([
+		'https://s3-lan.example/file?x=1',
+		'https://r2.example/file?x=1'
+	]);
+	homeNetwork.failed();
+	localStorage.clear();
+	server.mockRestore();
 });
