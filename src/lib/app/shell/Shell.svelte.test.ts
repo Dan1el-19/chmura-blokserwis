@@ -1,12 +1,16 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page as browserPage } from 'vitest/browser';
+import type { Transfers } from '../data/transfers.svelte.js';
 import ShellTestShell from './ShellTestShell.svelte';
 
 const fixture = vi.hoisted(() => ({
 	page: { url: new URL('http://localhost/') },
 	listEntries: vi.fn(),
 	getUploadLimits: vi.fn(),
+	uploads: { createUpload: vi.fn(), completeUpload: vi.fn(), cancelUpload: vi.fn() },
+	uploadToTarget: vi.fn(),
+	transfers: undefined as Transfers | undefined,
 	clerk: {
 		user: { id: 'alice' },
 		session: { id: 's1', status: 'active', getToken: async () => 'token' },
@@ -14,6 +18,15 @@ const fixture = vi.hoisted(() => ({
 		addListener: () => () => {}
 	}
 }));
+vi.mock('#lib/upload.js', async (original) => ({
+	...(await original<typeof import('#lib/upload.js')>()),
+	calculateMd5Base64: async () => 'md5',
+	uploadToTarget: fixture.uploadToTarget
+}));
+vi.mock('../data/transfers.svelte.js', async (original) => {
+	const real = await original<typeof import('../data/transfers.svelte.js')>();
+	return { ...real, setTransfers: (transfers: Transfers) => real.setTransfers((fixture.transfers = transfers)) };
+});
 vi.mock('$app/env/public', () => ({ PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_fixture' }));
 vi.mock('$app/state', () => ({ page: fixture.page }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn() }));
@@ -23,7 +36,7 @@ vi.mock('#lib/api.js', () => ({
 	trash: {},
 	multipartUploads: {},
 	storageSettings: { getUploadLimits: fixture.getUploadLimits },
-	uploads: {},
+	uploads: fixture.uploads,
 	identity: { getMe: async () => ({}) },
 	catalog: {
 		getSpaces: async () => ({ spaces: [{ id: 'main', kind: 1 }, { id: 'private', kind: 2 }] }),
@@ -122,4 +135,35 @@ it('pierwszy odnośnik prowadzi do treści', async () => {
 	const first = screen.container.querySelector('a')!;
 	expect(first.textContent!.trim()).toBe('Przejdź do treści');
 	expect(first.getAttribute('href')).toBe(`#${screen.getByRole('main').element().id}`);
+});
+
+it('przy wysyłaniu podaje prędkość i mówi, gdy plik idzie siecią domową', async () => {
+	let progress!: (loaded: number, total: number, atHome: boolean) => void;
+	fixture.listEntries.mockResolvedValue({ entries: [], nextPageToken: '' });
+	fixture.getUploadLimits.mockResolvedValue({ maxUploadBytes: 100_000_000n });
+	fixture.uploads.createUpload.mockResolvedValue({
+		session: { id: 'u1', state: 1, attemptId: 'a1' },
+		target: { url: 'https://upload.example', headers: {} }
+	});
+	fixture.uploads.cancelUpload.mockResolvedValue({});
+	fixture.uploadToTarget.mockImplementation((_file, _url, _headers, { onProgress }) => {
+		progress = onProgress;
+		return new Promise(() => {});
+	});
+	const screen = await render(ShellTestShell);
+	await expect.element(screen.getByRole('main')).toBeVisible();
+	const file = new File([new Uint8Array(40_000_000)], 'Rzut parteru.dwg');
+	await fixture.transfers!.add([file], { spaceId: 'main', folderId: '', label: 'Pliki wspólne' });
+	await vi.waitFor(() => expect(fixture.uploadToTarget).toHaveBeenCalled());
+	progress(18_000_000, 40_000_000, true);
+	const card = screen.getByRole('button', { name: /^Przesyłanie/ });
+	await expect.element(card).toMatchTextContent(/45%.*MB\/s.*Direct/);
+	await card.click();
+	const row = screen.getByRole('dialog').getByRole('listitem');
+	await expect.element(row).toMatchTextContent(/Przesyłam, 45%, .*MB\/s.*Direct/);
+	// The same file through the tunnel loses the badge.
+	progress(20_000_000, 40_000_000, false);
+	await expect.element(row).toMatchTextContent(/Przesyłam, 50%, .*MB\/s/);
+	await expect.element(row).not.toMatchTextContent('Direct');
+	await screen.unmount();
 });

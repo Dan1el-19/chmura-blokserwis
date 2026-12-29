@@ -33,7 +33,7 @@ export type MultipartControllerOptions = {
 	rpc: MultipartRpc;
 	store: MultipartSessionStore;
 	hash?: (file: Blob, signal: AbortSignal) => Promise<MultipartManifest>;
-	put?: (blob: Blob, url: string, headers: Record<string, string>, signal: AbortSignal, onProgress: (loaded: number, total: number) => void) => Promise<void>;
+	put?: (blob: Blob, url: string, headers: Record<string, string>, signal: AbortSignal, onProgress: (loaded: number, total: number, atHome?: boolean) => void) => Promise<void>;
 	onProgress?: (localId: string, partNumber: number, loaded: number, total: number) => void;
 	isOnline?: () => boolean;
 	id?: () => string;
@@ -46,6 +46,8 @@ export type MultipartProgressEvent = {
 	partNumber?: number;
 	loaded?: number;
 	total?: number;
+	/** Present only while bytes are being sent, not for parts that the server already has. */
+	atHome?: boolean;
 	reset?: boolean;
 };
 
@@ -641,8 +643,8 @@ export class MultipartController {
 						const start = (expected.partNumber - 1) * session.partSizeBytes;
 						const blob = file!.slice(start, start + expected.sizeBytes);
 						if (blob.size !== expected.sizeBytes) throw new MultipartFileMismatchError();
-						await this.put(blob, issued.target.url, issued.target.headers, signal, (loaded, total) => {
-							this.reportProgress(session.localId, expected.partNumber, loaded, total);
+						await this.put(blob, issued.target.url, issued.target.headers, signal, (loaded, total, atHome = false) => {
+							this.reportProgress(session.localId, expected.partNumber, loaded, total, false, atHome);
 						});
 						this.assertCurrent(session.localId, generation, signal);
 						const confirm = await this.options.rpc.confirmMultipartPart({
@@ -757,11 +759,11 @@ export class MultipartController {
 		if (owner !== this.ownerId || generation !== this.ownerGeneration) throw new MultipartAccountChangedError();
 	}
 
-	private reportProgress(localId: string, partNumber?: number, loaded?: number, total?: number, reset = false): void {
+	private reportProgress(localId: string, partNumber?: number, loaded?: number, total?: number, reset = false, atHome?: boolean): void {
 		if (partNumber !== undefined && loaded !== undefined && total !== undefined) {
 			this.options.onProgress?.(localId, partNumber, loaded, total);
 		}
-		const event: MultipartProgressEvent = { localId, ...(partNumber === undefined ? {} : { partNumber }), ...(loaded === undefined ? {} : { loaded }), ...(total === undefined ? {} : { total }), ...(reset ? { reset: true } : {}) };
+		const event: MultipartProgressEvent = { localId, ...(partNumber === undefined ? {} : { partNumber }), ...(loaded === undefined ? {} : { loaded }), ...(total === undefined ? {} : { total }), ...(reset ? { reset: true } : {}), ...(atHome === undefined ? {} : { atHome }) };
 		for (const listener of this.progressListeners) listener(event);
 	}
 }

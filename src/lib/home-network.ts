@@ -1,3 +1,4 @@
+import { createSubscriber } from 'svelte/reactivity';
 import type { HomeNetworkRoute } from './gen/unisourcecfl/storage/v1/storage_pb.js';
 
 type Route = Pick<HomeNetworkRoute, 'origin' | 'publicOrigin'>;
@@ -14,6 +15,17 @@ const FRESH_MS = 30_000;
  */
 export class HomeNetwork {
 	#reached?: { route: Route; at: number };
+	#changed?: () => void;
+	#subscribe = createSubscriber((update) => {
+		this.#changed = update;
+		return () => (this.#changed = undefined);
+	});
+
+	/** Whether the last check reached the server; components that read it follow the changes. */
+	get ready(): boolean {
+		this.#subscribe();
+		return this.#reached !== undefined;
+	}
 
 	/** Asks for consent when needed, so call it only for something the person has just clicked. */
 	async connect(route: Route): Promise<boolean> {
@@ -45,7 +57,12 @@ export class HomeNetwork {
 
 	/** From now on everything goes through the tunnel, until the next check. */
 	failed(): void {
-		this.#reached = undefined;
+		this.#set(undefined);
+	}
+
+	#set(reached: { route: Route; at: number } | undefined): void {
+		this.#reached = reached;
+		this.#changed?.();
 	}
 
 	async #probe(route: Route, timeout: number): Promise<boolean> {
@@ -57,7 +74,7 @@ export class HomeNetwork {
 			(response) => response.ok,
 			() => false
 		);
-		this.#reached = ok ? { route, at: Date.now() } : undefined;
+		this.#set(ok ? { route, at: Date.now() } : undefined);
 		return ok;
 	}
 }

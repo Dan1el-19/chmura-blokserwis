@@ -41,6 +41,16 @@ export class Transfers {
 		}
 		return all ? Math.floor((sent / all) * 100) : 0;
 	});
+	/** Whether new files would now go straight to the server in the home network. Only an administrator can choose that way. */
+	directReady(canManage: boolean | undefined): boolean {
+		return !!canManage && readUploadMode(this.#account.userId) === UploadMode.RUSTFS && homeNetwork.ready;
+	}
+
+	/** Looks for the home network again. Not while sending: a busy connection answers late, and the files would leave the short way. */
+	lookForHome(): void {
+		if (!this.running.length && readUploadMode(this.#account.userId) === UploadMode.RUSTFS) void homeNetwork.check();
+	}
+
 	/** The server checks a sent file on its own, so that part survives closing the page. */
 	readonly unsafeToClose = $derived(this.running.some((task) => task.phase !== 'verifying'));
 

@@ -1,7 +1,13 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { Plus } from 'phosphor-svelte';
+	import { getAccount } from '../auth/session.svelte.js';
+	import { limitsOptions } from '../data/settings.js';
 	import { getTransfers } from '../data/transfers.svelte.js';
 	import { getChanges, type Target } from '../data/changes.svelte.js';
+	import { cardText } from '../shell/transfer-text.js';
+	import DirectBadge from '../ui/DirectBadge.svelte';
 	import { desk } from '../ui/desk.js';
 	import Leaving from '../ui/Leaving.svelte';
 	import Menu from '../ui/Menu.svelte';
@@ -12,6 +18,12 @@
 
 	const changes = getChanges();
 	const transfers = getTransfers();
+	const account = getAccount();
+	const limits = createQuery(() => limitsOptions(account));
+	const directReady = $derived(transfers.directReady(limits.data?.canManage));
+	/** On the phone the card of files being sent takes the place of the badge. */
+	const badgeFits = $derived(desk.current || !cardText(transfers));
+	onMount(() => transfers.lookForHome());
 	let input: HTMLInputElement;
 	/** The folder open when the file chooser was; the person can move on before choosing. */
 	let uploadTarget: Target;
@@ -37,6 +49,14 @@
 	];
 </script>
 
+<svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && transfers.lookForHome()} />
+
+{#if directReady && badgeFits}
+	<DirectBadge
+		ready
+		class={desk.current ? 'bg-selection' : 'pointer-events-none absolute right-0 bottom-full mb-2 glass'}
+	/>
+{/if}
 <Menu
 	label="Dodaj"
 	{items}
