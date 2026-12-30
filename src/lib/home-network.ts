@@ -8,6 +8,8 @@ const PROBE_MS = 1_000;
 /** The browser may first ask the person, and the check waits for the answer. */
 const ASK_MS = 60_000;
 const FRESH_MS = 30_000;
+/** One broken request must not send the rest of a large file through the tunnel. */
+const RETURN_MS = 10_000;
 
 /**
  * The server with RustFS inside the home network, reached without the tunnel. The way is kept in this browser only after
@@ -16,6 +18,7 @@ const FRESH_MS = 30_000;
 export class HomeNetwork {
 	#reached?: { route: Route; at: number };
 	#changed?: () => void;
+	#return?: ReturnType<typeof setTimeout>;
 	#subscribe = createSubscriber((update) => {
 		this.#changed = update;
 		return () => (this.#changed = undefined);
@@ -41,7 +44,7 @@ export class HomeNetwork {
 		if (this.#reached && Date.now() - this.#reached.at < FRESH_MS) return true;
 		const consent = await localNetworkConsent();
 		if (consent === 'prompt' || consent === 'denied') {
-			this.failed();
+			this.#set(undefined);
 			return false;
 		}
 		return this.#probe(route, PROBE_MS);
@@ -55,9 +58,11 @@ export class HomeNetwork {
 		return target.origin === route.publicOrigin ? route.origin + target.pathname + target.search : url;
 	}
 
-	/** From now on everything goes through the tunnel, until the next check. */
+	/** From now on everything goes through the tunnel, until the next check, which also comes by itself a moment later. */
 	failed(): void {
 		this.#set(undefined);
+		clearTimeout(this.#return);
+		this.#return = setTimeout(() => void this.check(), RETURN_MS);
 	}
 
 	#set(reached: { route: Route; at: number } | undefined): void {

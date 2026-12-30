@@ -375,6 +375,10 @@ export class UploadManager {
 			task.progress = 0;
 			return;
 		}
+		if (event.read !== undefined) {
+			if (task.phase === 'preparing') task.progress = event.read;
+			return;
+		}
 		if (event.partNumber === undefined || event.loaded === undefined || event.total === undefined) return;
 		if (task.phase === 'preparing' || task.phase === 'queued') task.phase = 'uploading';
 		if (!task.multipartPartProgress) task.multipartPartProgress = {};

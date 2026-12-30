@@ -20,7 +20,7 @@ const PHASES: Record<UploadTask['phase'], string> = {
 
 export function phaseText(task: UploadTask): string {
 	const text = PHASES[task.phase];
-	return isSending(task) ? `${text}, ${task.progress}%` : text;
+	return isSending(task) || (task.phase === 'preparing' && task.progress) ? `${text}, ${task.progress}%` : text;
 }
 
 const isSending = (task: UploadTask) => task.phase === 'uploading' || task.phase === 'retrying';
@@ -34,7 +34,7 @@ export function sendingOf({ manager: { speed } }: Transfers, task: UploadTask): 
 /** The line under the progress of all files: the speed or, when nothing is being sent, what is being done. */
 export function cardDetails({ manager: { speed }, running }: Transfers): { text: string; direct: boolean } {
 	const current = running.find((task) => task.phase !== 'queued') ?? running[0];
-	return { text: speedText(speed.bytesPerSecond) || (current ? PHASES[current.phase] : ''), direct: speed.atHome };
+	return { text: speedText(speed.bytesPerSecond) || (current ? phaseText(current) : ''), direct: speed.atHome };
 }
 
 function speedText(bytesPerSecond: number | undefined): string {

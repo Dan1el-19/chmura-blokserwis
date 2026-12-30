@@ -42,6 +42,28 @@ it('hashes the whole file across its parts', async () => {
 	expect(manifest.contentMd5Base64).toBe(await calculateMd5InChunks(new Blob([bytes])));
 });
 
+it('hashes only the parts, several at once, with the same result', async () => {
+	const bytes = new Uint8Array(4 * MULTIPART_PART_BYTES + 5).map((_, index) => index % 251);
+	const file = new File([bytes], 'large.bin');
+	const progress: number[] = [];
+	const whole = await calculateMultipartManifest(file);
+	const manifest = await calculateMultipartManifest(file, { partsOnly: true, onProgress: (percent) => progress.push(percent) });
+
+	expect(manifest.parts).toEqual(whole.parts);
+	expect(manifest.fingerprintHex).toBe(whole.fingerprintHex);
+	expect(manifest.contentSha256Hex).toBeUndefined();
+	expect(progress).toEqual(progress.toSorted((a, b) => a - b));
+	expect(progress.at(-1)).toBe(100);
+});
+
+it('stops all parts when hashing is aborted', async () => {
+	const controller = new AbortController();
+	const file = new File([new Uint8Array(3 * MULTIPART_PART_BYTES)], 'large.bin');
+	await expect(
+		calculateMultipartManifest(file, { partsOnly: true, signal: controller.signal, onProgress: () => controller.abort() })
+	).rejects.toMatchObject({ name: 'AbortError' });
+});
+
 it('aborts worker hashing before starting another part', async () => {
 	const controller = new AbortController();
 	const bytes = new Uint8Array(3 * 1024 * 1024);

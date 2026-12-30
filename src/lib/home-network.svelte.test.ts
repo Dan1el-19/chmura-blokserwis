@@ -49,3 +49,13 @@ it('po błędzie wysyłania od razu wraca do tunelu', async () => {
 	home.failed();
 	expect(home.address(file)).toBe(file);
 });
+
+it('po błędzie wysyłania sam sprawdza sieć domową po chwili', async () => {
+	const home = new HomeNetwork();
+	await home.connect(route);
+	vi.useFakeTimers();
+	home.failed();
+	expect(home.ready).toBe(false);
+	await vi.advanceTimersByTimeAsync(10_000);
+	expect(home.address(file)).toBe(fileAtHome);
+});
