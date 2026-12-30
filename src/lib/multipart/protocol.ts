@@ -5,7 +5,7 @@ export const MULTIPART_PART_BYTES = 32 * 1024 * 1024;
 export const MAX_MULTIPART_PARTS = Math.ceil(
 	MAX_MULTIPART_FILE_BYTES / MULTIPART_PART_BYTES
 );
-export const MAX_MULTIPART_PARALLEL_PARTS = 2;
+export const MAX_MULTIPART_PARALLEL_PARTS = 4;
 export const MULTIPART_PROTOCOL_V1 = 'MULTIPART_V1';
 export const FINGERPRINT_ALGORITHM = 'file-part-fingerprint-v1';
 
