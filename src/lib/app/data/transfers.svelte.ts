@@ -67,6 +67,7 @@ export class Transfers {
 			ownerId: account.userId,
 			rpc: multipartUploads,
 			store: new IndexedDbMultipartSessionStore(),
+			atHome: () => homeNetwork.ready,
 			...options.multipart
 		});
 		this.manager = new UploadManager((task) => this.#sent(task), this.#multipart);

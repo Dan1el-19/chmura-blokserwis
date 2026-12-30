@@ -43,6 +43,16 @@ it('pamięta drogę po przeładowaniu, a poza domem wraca do tunelu', async () =
 	expect(later.address(file)).toBe(file);
 });
 
+it('po udanym wysłaniu nie sprawdza drogi od nowa', async () => {
+	const home = new HomeNetwork();
+	await home.connect(route);
+	vi.useFakeTimers({ now: Date.now() + 60_000, toFake: ['Date'] });
+	home.worked();
+	server.mockClear();
+	expect(await home.check()).toBe(true);
+	expect(server).not.toHaveBeenCalled();
+});
+
 it('po błędzie wysyłania od razu wraca do tunelu', async () => {
 	const home = new HomeNetwork();
 	await home.connect(route);

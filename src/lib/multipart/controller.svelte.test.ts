@@ -447,10 +447,33 @@ it('replaces a conflicted target ID when the refreshed slot has explicit no-writ
 	expect(state.confirmed()).toEqual(new Set([1, 2, 3, 4]));
 });
 
-it('sends as many parts at once as the server allows, up to four', async () => {
+it.each([
+	['six at home', true, 6],
+	['four over the internet', false, 4]
+])('sends as many parts at once as the server allows, up to %s', async (_name, atHome, expected) => {
 	const { rpc, methods } = createRpc();
+	const eight = Array.from({ length: 8 }, (_, index) => ({ ...manifest.parts[index % 3]!, partNumber: index + 1 }));
+	const size = 8 * MULTIPART_PART_BYTES;
 	const begin = methods.beginMultipartUpload.getMockImplementation()!;
-	methods.beginMultipartUpload.mockImplementation(async (request) => ({ ...(await begin(request)), maxParallelParts: 4 }));
+	methods.beginMultipartUpload.mockImplementation(async (request) => ({ ...(await begin(request)), maxParallelParts: 6 }));
+	const session = (value: { session: unknown }) => ({ ...(value.session as object), sizeBytes: BigInt(size) }) as never;
+	const verified = new Set<number>();
+	const slot = (partNumber: number) => ({ ...(verified.has(partNumber) ? verifiedPart(1) : missingPart(1)), ...eight[partNumber - 1]!, sizeBytes: BigInt(MULTIPART_PART_BYTES) });
+	const read = methods.getMultipartUpload.getMockImplementation()!;
+	methods.getMultipartUpload.mockImplementation(async (request) => {
+		const answer = await read(request);
+		return { ...answer, session: session(answer), parts: eight.map((part) => slot(part.partNumber)) };
+	});
+	methods.getMultipartPartTarget.mockImplementation(async (request) => ({
+		session: session({ session: currentRemoteSession() }),
+		part: { ...slot(request.partNumber), generation: 1n, operationId: request.requestId },
+		target: { url: 'https://storage.example/part', headers: { 'Content-MD5': request.md5Base64 } }
+	}));
+	methods.confirmMultipartPart.mockImplementation(async (request) => {
+		verified.add(request.partNumber);
+		return { session: session({ session: currentRemoteSession() }), part: slot(request.partNumber) };
+	});
+	methods.completeMultipartUpload.mockImplementation(async () => ({ session: session({ session: currentRemoteSession({ state: MultipartUploadState.COMPLETED }) }), entry: undefined }));
 	let running = 0;
 	let most = 0;
 	const put = vi.fn(async () => {
@@ -458,9 +481,13 @@ it('sends as many parts at once as the server allows, up to four', async () => {
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		running--;
 	});
-	const session = await controller(new MemoryStore(), rpc, { capabilities: { ...enabled, maxParallelParts: 4 }, put }).start(fakeFile(), { spaceId: 'space-1' });
-	expect(session.phase).toBe('completed');
-	expect(most).toBe(4);
+	const result = await controller(new MemoryStore(), rpc, {
+		capabilities: { ...enabled, maxParallelParts: 6 }, put, atHome: () => atHome,
+		hash: async () => ({ ...manifest, parts: eight })
+	}).start(fakeFile('large.bin', size), { spaceId: 'space-1' }, UploadMode.RUSTFS);
+	expect(result.phase).toBe('completed');
+	expect(put).toHaveBeenCalledTimes(8);
+	expect(most).toBe(expected);
 });
 
 it('starts the next part while the previous ones are still being confirmed', async () => {

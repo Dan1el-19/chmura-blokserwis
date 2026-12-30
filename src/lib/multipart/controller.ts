@@ -12,7 +12,7 @@ import {
 import { UploadErrorDetailSchema, UploadFailureKind, UploadMode } from '../gen/unisourcecfl/upload/v1/upload_pb.js';
 import { UploadTargetError, UploadTransportError, uploadToTarget } from '../upload.js';
 import { calculateMultipartManifest, type MultipartDigestOptions, type MultipartManifest } from './digest.js';
-import { canCreateMultipartUpload, MAX_MULTIPART_PARALLEL_PARTS, MULTIPART_PART_BYTES } from './protocol.js';
+import { canCreateMultipartUpload, MAX_MULTIPART_PARALLEL_PARTS, MULTIPART_PARALLEL_PARTS_AWAY, MULTIPART_PART_BYTES } from './protocol.js';
 import type { MultipartCapabilities } from './protocol.js';
 import type { MultipartSessionStore, PersistedMultipartSession } from './session-store.js';
 
@@ -36,6 +36,8 @@ export type MultipartControllerOptions = {
 	put?: (blob: Blob, url: string, headers: Record<string, string>, signal: AbortSignal, onProgress: (loaded: number, total: number, atHome?: boolean) => void) => Promise<void>;
 	onProgress?: (localId: string, partNumber: number, loaded: number, total: number) => void;
 	isOnline?: () => boolean;
+	/** Whether the parts go straight to the server in the home network. */
+	atHome?: () => boolean;
 	id?: () => string;
 	maxPartRetries?: number;
 	readinessPollMs?: number;
@@ -655,19 +657,23 @@ export class MultipartController {
 		const parallel = Math.min(MAX_MULTIPART_PARALLEL_PARTS, Math.max(1, session.maxParallelParts ?? 2));
 		// A slot covers the target and the PUT. It is free as soon as the bytes are stored,
 		// so the next part does not wait for the confirmation of the previous one.
-		let freeSlots = parallel;
+		const limit = () => (session.uploadMode === UploadMode.RUSTFS && this.options.atHome?.() ? parallel : Math.min(parallel, MULTIPART_PARALLEL_PARTS_AWAY));
+		let takenSlots = 0;
 		const waiting: (() => void)[] = [];
 		const takeSlot = async (slot: { held: boolean }) => {
-			if (freeSlots > 0) freeSlots--;
+			if (takenSlots < limit()) takenSlots++;
 			else await new Promise<void>((resolve) => { waiting.push(resolve); });
 			slot.held = true;
 		};
 		const freeSlot = (slot: { held: boolean }) => {
 			if (!slot.held) return;
 			slot.held = false;
-			const next = waiting.shift();
-			if (next) next();
-			else freeSlots++;
+			takenSlots--;
+			// The way may have changed since, so the number of slots may have too.
+			while (waiting.length && takenSlots < limit()) {
+				takenSlots++;
+				waiting.shift()!();
+			}
 		};
 		const worker = async (slot: { held: boolean }) => {
 			while (!fatalError) {

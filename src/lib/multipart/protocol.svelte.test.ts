@@ -66,6 +66,8 @@ it('keeps creation disabled unless the injected server capability matches protoc
 	expect(canCreateMultipartUpload(enabled, 100_000_001)).toBe(true);
 	expect(canCreateMultipartUpload({ ...enabled, protocol: '' }, 100_000_001)).toBe(false);
 	expect(canCreateMultipartUpload({ ...enabled, partSizeBytes: 1n }, 100_000_001)).toBe(false);
-	expect(canCreateMultipartUpload({ ...enabled, maxParallelParts: 5 }, 100_000_001)).toBe(false);
+	expect(canCreateMultipartUpload({ ...enabled, maxParallelParts: 0 }, 100_000_001)).toBe(false);
+	// The client keeps to its own limit, so a server that allows more is fine.
+	expect(canCreateMultipartUpload({ ...enabled, maxParallelParts: 50 }, 100_000_001)).toBe(true);
 	expect(canCreateMultipartUpload(enabled, 10_000_000_001)).toBe(false);
 });
