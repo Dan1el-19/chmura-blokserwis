@@ -12,7 +12,7 @@ import {
 import { UploadErrorDetailSchema, UploadFailureKind, UploadMode } from '../gen/unisourcecfl/upload/v1/upload_pb.js';
 import { UploadTargetError, UploadTransportError, uploadToTarget } from '../upload.js';
 import { calculateMultipartManifest, type MultipartDigestOptions, type MultipartManifest } from './digest.js';
-import { canCreateMultipartUpload, MULTIPART_PART_BYTES } from './protocol.js';
+import { canCreateMultipartUpload, MAX_MULTIPART_PARALLEL_PARTS, MULTIPART_PART_BYTES } from './protocol.js';
 import type { MultipartCapabilities } from './protocol.js';
 import type { MultipartSessionStore, PersistedMultipartSession } from './session-store.js';
 
@@ -359,7 +359,7 @@ export class MultipartController {
 		if (!response.session || response.partSizeBytes !== BigInt(session.partSizeBytes) || response.session.protocol !== MultipartProtocol.V1 || response.session.manifestFingerprintHex !== session.fingerprintHex || response.session.sizeBytes !== BigInt(session.sizeBytes)) throw new Error('Multipart server response did not match the requested manifest.');
 		if (response.maxParallelParts < 1) throw new Error('Multipart server returned an invalid parallel part limit.');
 		this.applyRemoteSession(session, response.session);
-		session.maxParallelParts = Math.min(response.maxParallelParts, 2);
+		session.maxParallelParts = Math.min(response.maxParallelParts, MAX_MULTIPART_PARALLEL_PARTS);
 		await this.options.store.put(session);
 	}
 
@@ -695,7 +695,7 @@ export class MultipartController {
 				if (!completed) throw lastError ?? new Error('Multipart part failed.');
 			}
 		};
-		const parallel = Math.min(2, Math.max(1, session.maxParallelParts ?? 2));
+		const parallel = Math.min(MAX_MULTIPART_PARALLEL_PARTS, Math.max(1, session.maxParallelParts ?? 2));
 		const workers = Array.from({ length: Math.min(parallel, pending.length) }, async () => {
 			try { await worker(); } catch (error) { fatalError ??= error; }
 		});

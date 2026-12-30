@@ -447,6 +447,22 @@ it('replaces a conflicted target ID when the refreshed slot has explicit no-writ
 	expect(state.confirmed()).toEqual(new Set([1, 2, 3, 4]));
 });
 
+it('sends as many parts at once as the server allows, up to four', async () => {
+	const { rpc, methods } = createRpc();
+	const begin = methods.beginMultipartUpload.getMockImplementation()!;
+	methods.beginMultipartUpload.mockImplementation(async (request) => ({ ...(await begin(request)), maxParallelParts: 4 }));
+	let running = 0;
+	let most = 0;
+	const put = vi.fn(async () => {
+		most = Math.max(most, ++running);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		running--;
+	});
+	const session = await controller(new MemoryStore(), rpc, { capabilities: { ...enabled, maxParallelParts: 4 }, put }).start(fakeFile(), { spaceId: 'space-1' });
+	expect(session.phase).toBe('completed');
+	expect(most).toBe(4);
+});
+
 it('stops after three trusted target conflict retries', async () => {
 	const store = new MemoryStore();
 	const { rpc, methods, state } = createRpc();
