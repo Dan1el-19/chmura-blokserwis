@@ -252,6 +252,25 @@ it('declares the whole-file digests, so R2 parts can skip the server', async () 
 	}));
 });
 
+it('counts only the parts for the home server and when resuming, and tells how much was read', async () => {
+	const { rpc } = createRpc();
+	const hash = vi.fn(async (_file: Blob, _signal: AbortSignal, options: { onProgress?: (percent: number) => void }) => {
+		options.onProgress?.(50);
+		return manifest;
+	});
+	const subject = controller(new MemoryStore(), rpc, { hash });
+	const read = vi.fn();
+	subject.subscribeProgress((event) => event.read !== undefined && read(event.read));
+	const session = await subject.start(fakeFile(), { spaceId: 'space-1' }, UploadMode.RUSTFS);
+	expect(hash.mock.lastCall?.[2]).toMatchObject({ partsOnly: true });
+	await subject.pause(session.localId);
+	await subject.resume(session.localId, fakeFile());
+	expect(hash.mock.lastCall?.[2]).toMatchObject({ partsOnly: true });
+	await subject.start(fakeFile(), { spaceId: 'space-1' }, UploadMode.AUTO);
+	expect(hash.mock.lastCall?.[2]).toMatchObject({ partsOnly: false });
+	expect(read).toHaveBeenCalledTimes(3);
+});
+
 it('asks again for a part that R2 does not confirm and skips resending what it holds', async () => {
 	const { rpc, methods, state } = createRpc();
 	const put = vi.fn(async () => {});

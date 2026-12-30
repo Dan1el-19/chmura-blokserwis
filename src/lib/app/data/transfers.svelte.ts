@@ -37,7 +37,7 @@ export class Transfers {
 		for (const task of this.running) {
 			all += task.sizeBytes;
 			// Before sending, `progress` tells how much of the file has been read.
-			if (task.phase !== 'checksum') sent += (task.sizeBytes * task.progress) / 100;
+			if (task.phase !== 'checksum' && task.phase !== 'preparing') sent += (task.sizeBytes * task.progress) / 100;
 		}
 		return all ? Math.floor((sent / all) * 100) : 0;
 	});

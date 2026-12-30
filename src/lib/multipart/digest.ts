@@ -1,4 +1,4 @@
-import { createFileDigester, type FileDigest, type PartDigest } from './file-digester.js';
+import { createFileDigester, createPartDigester, type FileDigest, type PartDigest } from './file-digester.js';
 import {
 	buildMultipartFingerprintJson,
 	buildMultipartPartLayout,
@@ -7,7 +7,7 @@ import {
 } from './protocol.js';
 
 export type MultipartDigest = MultipartManifestPart & { md5Base64: string };
-export type MultipartManifest = FileDigest & {
+export type MultipartManifest = Partial<FileDigest> & {
 	sizeBytes: number;
 	partSizeBytes: number;
 	fingerprintHex: string;
@@ -16,7 +16,14 @@ export type MultipartManifest = FileDigest & {
 export type MultipartDigestOptions = {
 	signal?: AbortSignal;
 	onProgress?: (percent: number) => void;
+	/**
+	 * Skips the digests of the whole file, which only a transfer straight to R2 needs. They have to be counted from the
+	 * first byte to the last, while parts alone can be counted several at a time.
+	 */
+	partsOnly?: boolean;
 };
+
+const PARTS_AT_ONCE = 4;
 
 function bytesToHex(bytes: Uint8Array): string {
 	return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -58,6 +65,63 @@ export async function calculateMultipartManifest(
 	options: MultipartDigestOptions = {}
 ): Promise<MultipartManifest> {
 	options.signal?.throwIfAborted();
+	const { parts, content } = await (options.partsOnly ? digestParts(file, options) : digestInOrder(file, options));
+	const fingerprintJson = buildMultipartFingerprintJson(file.size, MULTIPART_PART_BYTES, parts);
+	const fingerprint = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprintJson));
+	options.signal?.throwIfAborted();
+	options.onProgress?.(100);
+	return {
+		sizeBytes: file.size,
+		partSizeBytes: MULTIPART_PART_BYTES,
+		fingerprintHex: bytesToHex(new Uint8Array(fingerprint)),
+		...content,
+		parts
+	};
+}
+
+function partOf(file: Blob, part: { partNumber: number; sizeBytes: number }): Blob {
+	const start = (part.partNumber - 1) * MULTIPART_PART_BYTES;
+	const blob = file.slice(start, start + part.sizeBytes);
+	if (blob.size !== part.sizeBytes) throw new Error('Nie udało się odczytać pełnej części pliku.');
+	return blob;
+}
+
+async function digestParts(file: Blob, options: MultipartDigestOptions): Promise<{ parts: MultipartDigest[]; content?: undefined }> {
+	const layout = buildMultipartPartLayout(file.size);
+	const parts: MultipartDigest[] = [];
+	const waiting = layout.values();
+	let completedBytes = 0;
+	// The first failure stops the others too.
+	const failed = new AbortController();
+	const signal = options.signal ? AbortSignal.any([options.signal, failed.signal]) : failed.signal;
+	const run = async () => {
+		const worker = typeof Worker === 'undefined'
+			? undefined
+			: new Worker(new URL('./part-digest.worker.ts', import.meta.url), { type: 'module' });
+		try {
+			const local = worker ? undefined : await createPartDigester();
+			for (const part of waiting) {
+				signal.throwIfAborted();
+				const blob = partOf(file, part);
+				const digest = worker ? await digestInWorker<PartDigest>(worker, blob, signal) : await local!(blob);
+				signal.throwIfAborted();
+				parts[part.partNumber - 1] = { ...part, ...digest };
+				completedBytes += part.sizeBytes;
+				options.onProgress?.(Math.floor((completedBytes / file.size) * 100));
+			}
+		} catch (error) {
+			failed.abort(error);
+			throw error;
+		} finally {
+			worker?.terminate();
+		}
+	};
+	const cores = globalThis.navigator?.hardwareConcurrency || 2;
+	await Promise.all(Array.from({ length: Math.min(PARTS_AT_ONCE, cores, layout.length) }, run));
+	return { parts };
+}
+
+async function digestInOrder(file: Blob, options: MultipartDigestOptions): Promise<{ parts: MultipartDigest[]; content: FileDigest }> {
 	const layout = buildMultipartPartLayout(file.size);
 	const worker = typeof Worker === 'undefined'
 		? undefined
@@ -68,9 +132,7 @@ export async function calculateMultipartManifest(
 	try {
 		for (const part of layout) {
 			options.signal?.throwIfAborted();
-			const start = (part.partNumber - 1) * MULTIPART_PART_BYTES;
-			const blob = file.slice(start, start + part.sizeBytes);
-			if (blob.size !== part.sizeBytes) throw new Error('Nie udało się odczytać pełnej części pliku.');
+			const blob = partOf(file, part);
 			const digest = worker
 				? await digestInWorker<PartDigest>(worker, blob, options.signal)
 				: await local!.part(blob);
@@ -82,17 +144,7 @@ export async function calculateMultipartManifest(
 		const content = worker
 			? await digestInWorker<FileDigest>(worker, null, options.signal)
 			: local!.finish();
-		const fingerprintJson = buildMultipartFingerprintJson(file.size, MULTIPART_PART_BYTES, parts);
-		const fingerprint = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprintJson));
-		options.signal?.throwIfAborted();
-		options.onProgress?.(100);
-		return {
-			sizeBytes: file.size,
-			partSizeBytes: MULTIPART_PART_BYTES,
-			fingerprintHex: bytesToHex(new Uint8Array(fingerprint)),
-			...content,
-			parts
-		};
+		return { parts, content };
 	} finally {
 		worker?.terminate();
 	}

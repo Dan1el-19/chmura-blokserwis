@@ -11,7 +11,7 @@ import {
 } from '../gen/unisourcecfl/upload/v1/multipart_pb.js';
 import { UploadErrorDetailSchema, UploadFailureKind, UploadMode } from '../gen/unisourcecfl/upload/v1/upload_pb.js';
 import { UploadTargetError, UploadTransportError, uploadToTarget } from '../upload.js';
-import { calculateMultipartManifest, type MultipartManifest } from './digest.js';
+import { calculateMultipartManifest, type MultipartDigestOptions, type MultipartManifest } from './digest.js';
 import { canCreateMultipartUpload, MULTIPART_PART_BYTES } from './protocol.js';
 import type { MultipartCapabilities } from './protocol.js';
 import type { MultipartSessionStore, PersistedMultipartSession } from './session-store.js';
@@ -32,7 +32,7 @@ export type MultipartControllerOptions = {
 	capabilities?: MultipartCapabilities;
 	rpc: MultipartRpc;
 	store: MultipartSessionStore;
-	hash?: (file: Blob, signal: AbortSignal) => Promise<MultipartManifest>;
+	hash?: (file: Blob, signal: AbortSignal, options: Pick<MultipartDigestOptions, 'onProgress' | 'partsOnly'>) => Promise<MultipartManifest>;
 	put?: (blob: Blob, url: string, headers: Record<string, string>, signal: AbortSignal, onProgress: (loaded: number, total: number, atHome?: boolean) => void) => Promise<void>;
 	onProgress?: (localId: string, partNumber: number, loaded: number, total: number) => void;
 	isOnline?: () => boolean;
@@ -49,6 +49,8 @@ export type MultipartProgressEvent = {
 	/** Present only while bytes are being sent, not for parts that the server already has. */
 	atHome?: boolean;
 	reset?: boolean;
+	/** How much of the file has been read before sending, in percent. */
+	read?: number;
 };
 
 export type MultipartDestination = { spaceId: string; parentId?: string; label?: string; name?: string; replaceEntryId?: string; replaceExpectedRevision?: number };
@@ -176,7 +178,7 @@ export class MultipartController {
 		if (!options.ownerId) throw new Error('Multipart sessions must be scoped to a signed-in owner.');
 		this.ownerId = options.ownerId;
 		this.capabilities = options.capabilities;
-		this.hash = options.hash ?? ((file, signal) => calculateMultipartManifest(file, { signal }));
+		this.hash = options.hash ?? ((file, signal, more) => calculateMultipartManifest(file, { ...more, signal }));
 		this.put = options.put ?? ((blob, url, headers, signal, onProgress) => uploadToTarget(blob, url, headers, { signal, onProgress }));
 		this.isOnline = options.isOnline ?? (() => typeof navigator === 'undefined' || navigator.onLine);
 		this.makeId = options.id ?? defaultId;
@@ -215,7 +217,8 @@ export class MultipartController {
 		const abort = new AbortController();
 		this.active.set(localId, { abort, generation });
 		try {
-			const manifest = await this.hash(file, abort.signal);
+			// Files that stay on the home server never take the straight way to R2.
+			const manifest = await this.read(localId, file, abort.signal, uploadMode === UploadMode.RUSTFS);
 			this.assertCurrent(localId, generation, abort.signal);
 			const session: PersistedMultipartSession = {
 				ownerId: this.ownerId,
@@ -253,7 +256,8 @@ export class MultipartController {
 		const abort = new AbortController();
 		this.active.set(localId, { abort, generation });
 		try {
-			const manifest = await this.hash(file, abort.signal);
+			// The parts alone tell whether it is the same file.
+			const manifest = await this.read(localId, file, abort.signal, true);
 			this.assertCurrent(localId, generation, abort.signal);
 			if (file.size !== session.sizeBytes || manifest.fingerprintHex !== session.fingerprintHex) throw new MultipartFileMismatchError();
 			if (manifest.parts.length !== session.parts.length || manifest.parts.some((part, index) => {
@@ -317,6 +321,15 @@ export class MultipartController {
 		if (response.session) this.applyRemoteSession(session, response.session);
 		session.phase = 'cancelled';
 		await this.options.store.put(session);
+	}
+
+	private read(localId: string, file: File, signal: AbortSignal, partsOnly: boolean): Promise<MultipartManifest> {
+		return this.hash(file, signal, {
+			partsOnly,
+			onProgress: (read) => {
+				for (const listener of this.progressListeners) listener({ localId, read });
+			}
+		});
 	}
 
 	private assertCurrent(localId: string, generation: number, signal: AbortSignal): void {
