@@ -215,3 +215,61 @@ it('counts only sent bytes of a large file towards the speed, also when a part s
 	expect(add.mock.calls).toEqual([[40, true], [50, true], [30, false]]);
 	expect(manager.tasks[0].progress).toBe(66);
 });
+
+/** An unfinished upload as it comes back after a reload, and a fresh choice of a file with the same name. */
+async function withInterrupted(sizeBytes: number) {
+	const multipart = {
+		subscribeProgress: () => () => {},
+		start: vi.fn().mockResolvedValue({ phase: 'completed' }),
+		cancel: vi.fn().mockResolvedValue(undefined),
+		pause: vi.fn()
+	};
+	const manager = new UploadManager(() => {}, multipart as unknown as MultipartController);
+	manager.tasks.push({ id: 'stary', multipartLocalId: 'stary', name: 'Film.mp4', sizeBytes, target, phase: 'needsFile', progress: 0 });
+	await manager.addChecked([named('film.mp4')], target, 100);
+	expect(manager.tasks.map((task) => task.phase)).toEqual(['needsFile', 'conflict']);
+	return { manager, multipart, task: manager.tasks[1] };
+}
+
+it('continues an interrupted upload when the same file is chosen again', async () => {
+	const { manager, multipart, task } = await withInterrupted(1);
+	const { file } = task;
+	expect(manager.conflictUpload(task)).toEqual({ interrupted: true, resumable: true });
+	await manager.resolveConflict(task.id, 'resume');
+	await expect.poll(() => manager.tasks.map(({ id, phase }) => [id, phase])).toEqual([['stary', 'done']]);
+	expect(multipart.start).toHaveBeenCalledWith(file, expect.anything(), UploadMode.AUTO, 'stary');
+	expect(api.createUpload).not.toHaveBeenCalled();
+	manager.reset();
+});
+
+it('sends a file anew under its own name in place of an interrupted upload', async () => {
+	const { manager, multipart, task } = await withInterrupted(2);
+	expect(manager.conflictUpload(task)).toEqual({ interrupted: true, resumable: false });
+	await manager.resolveConflict(task.id, 'replace');
+	await expect.poll(() => manager.tasks.map(({ phase }) => phase)).toEqual(['cancelled', 'done']);
+	expect(multipart.cancel).toHaveBeenCalledWith('stary');
+	expect(api.createUpload.mock.calls[0][0].name).toBe('film.mp4');
+	expect(api.createUpload.mock.calls[0][0].replaceEntryId).toBeUndefined();
+	manager.reset();
+});
+
+it('replaces the file in the folder also when an interrupted upload has the same name', async () => {
+	api.listEntries.mockResolvedValue({ entries: [{ id: 'p1', name: 'Film.mp4', kind: EntryKind.FILE, revision: 3 }], nextPageToken: '' });
+	const { manager, multipart, task } = await withInterrupted(1);
+	expect(task.conflictEntry?.id).toBe('p1');
+	expect(manager.conflictUpload(task)).toBeUndefined();
+	await manager.resolveConflict(task.id, 'replace');
+	await expect.poll(() => api.createUpload.mock.calls.length).toBe(1);
+	expect(api.createUpload.mock.calls[0][0]).toMatchObject({ replaceEntryId: 'p1', replaceExpectedRevision: 3 });
+	expect(multipart.cancel).toHaveBeenCalledWith('stary');
+	manager.reset();
+});
+
+it('does not cancel an upload that the server is already saving', async () => {
+	const { manager, multipart, task } = await withInterrupted(1);
+	manager.tasks[0].phase = 'verifying';
+	await manager.resolveConflict(task.id, 'replace');
+	expect(task).toMatchObject({ phase: 'conflict', error: expect.stringContaining('Spróbuj za chwilę') });
+	expect(multipart.cancel).not.toHaveBeenCalled();
+	manager.reset();
+});

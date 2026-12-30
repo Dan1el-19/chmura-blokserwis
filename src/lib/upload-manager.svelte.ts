@@ -77,7 +77,11 @@ export type UploadTask = {
 	storageLocation?: StorageLocation;
 	error?: string;
 };
+export type ConflictChoice = 'keep' | 'replace' | 'resume' | 'skip';
 const terminal = (task: UploadTask) => ['done', 'cancelled', 'error'].includes(task.phase);
+/** The server is putting the file in its folder; cancelling now may come too late. */
+const closing = (task: UploadTask) => task.phase === 'verifying' || task.phase === 'finalizing';
+const interrupted = (task: UploadTask) => !!task.multipartLocalId && (task.phase === 'needsFile' || task.phase === 'paused');
 
 function isSameFolder(a: UploadDestination, b: UploadDestination): boolean {
 	return a.spaceId === b.spaceId && (a.parentId ?? '') === (b.parentId ?? '');
@@ -151,8 +155,10 @@ export class UploadManager {
 			const byName = new SvelteMap<string, Entry | undefined>();
 			for (const entry of await this.destinationEntries(target)) byName.set(uploadNameKey(entry.name), entry);
 			if (generation !== this.generation) return;
-			for (const task of this.tasks)
-				if (!added.includes(task) && !terminal(task) && isSameFolder(task.target, target)) byName.set(uploadNameKey(task.name), undefined);
+			for (const task of this.tasks) {
+				const key = uploadNameKey(task.name);
+				if (!added.includes(task) && !terminal(task) && isSameFolder(task.target, target) && !byName.has(key)) byName.set(key, undefined);
+			}
 			for (const task of added) {
 				if (task.phase !== 'preparing') continue;
 				const key = uploadNameKey(task.name);
@@ -223,10 +229,30 @@ export class UploadManager {
 			task.error = uploadErrorMessage(error);
 		}
 	}
-	async resolveConflict(id: string, choice: 'keep' | 'replace' | 'skip'): Promise<void> {
+	/** Unfinished uploads of the same name to the same folder; those that wait for a decision hold nothing yet. */
+	private rivals(task: UploadTask): UploadTask[] {
+		const key = uploadNameKey(task.name);
+		return this.tasks.filter((other) => other.id !== task.id && !terminal(other) && other.phase !== 'conflict' &&
+			isSameFolder(other.target, task.target) && uploadNameKey(other.name) === key);
+	}
+	/** The unfinished upload that holds the name, when no other file in the folder does. */
+	conflictUpload(task: UploadTask): { interrupted: boolean; resumable: boolean } | undefined {
+		const rivals = this.rivals(task).filter((other) => !task.conflictEntry || other.target.replaceEntryId === task.conflictEntry.id);
+		const stopped = rivals.filter(interrupted);
+		if (stopped.length) return { interrupted: true, resumable: stopped.some((other) => other.sizeBytes === task.sizeBytes) };
+		return rivals.length ? { interrupted: false, resumable: false } : undefined;
+	}
+	async resolveConflict(id: string, choice: ConflictChoice): Promise<void> {
 		const task = this.tasks.find(item => item.id === id);
 		if (!task || task.phase !== 'conflict') return;
 		if (choice === 'skip') { this.cancel(id); return; }
+		if (choice === 'resume') {
+			const stopped = this.rivals(task).find((other) => interrupted(other) && other.sizeBytes === task.sizeBytes);
+			if (!stopped) return;
+			this.tasks = this.tasks.filter((item) => item.id !== id);
+			this.resume(stopped.id, task.file);
+			return;
+		}
 		const generation = this.generation;
 		task.phase = 'preparing';
 		try {
@@ -237,6 +263,15 @@ export class UploadManager {
 			for (const other of this.tasks) if (other.id !== id && !terminal(other) && isSameFolder(other.target, task.target)) occupied.add(uploadNameKey(other.name));
 			const {replaceEntryId: _oldId, replaceExpectedRevision: _oldRevision, ...destination} = task.target;
 			void _oldId; void _oldRevision;
+			if (choice === 'replace' && current?.kind !== EntryKind.FOLDER) {
+				const rivals = this.rivals(task);
+				if (rivals.some(closing)) {
+					task.phase = 'conflict';
+					task.error = 'Poprzedni plik właśnie się zapisuje. Spróbuj za chwilę.';
+					return;
+				}
+				for (const rival of rivals) this.cancel(rival.id);
+			}
 			if (choice === 'replace' && current?.kind === EntryKind.FILE) {
 				task.target = {...destination, name:task.name, replaceEntryId:current.id, replaceExpectedRevision:current.revision};
 			} else if (choice === 'replace' && current) {
@@ -244,6 +279,8 @@ export class UploadManager {
 				task.phase = 'conflict';
 				task.error = 'Folderu nie można zastąpić plikiem.';
 				return;
+			} else if (choice === 'replace') {
+				task.target = {...destination, name:task.name};
 			} else {
 				const name = occupied.has(uploadNameKey(task.name)) ? nextAvailableUploadName(task.name, occupied) : task.name;
 				task.target = {...destination, name};
