@@ -212,6 +212,33 @@ test('duży plik: wstrzymanie, dokończenie po przeładowaniu i zły plik', asyn
 	expect(server.state()).toBe(4);
 });
 
+test('ponowne dodanie przerwanego pliku pozwala go dokończyć', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'to samo co na komputerze, a plik ma 100 MB');
+	test.setTimeout(60_000);
+	const film = sparse(0);
+	const server = multipart();
+	let puts = 0;
+	await openApp(page, { entries, answer: server.answer, delay: (method) => (method === 'PUT' && ++puts > 1 ? 3000 : 0) });
+	await expect(row(page, 'Plan')).toBeVisible();
+	await choose(page, film);
+	await page.getByRole('button', { name: /^Przesyłanie/ }).click();
+	await expect.poll(() => server.confirmed.size, { timeout: 20_000 }).toBe(1);
+	await page.getByRole('button', { name: 'Wstrzymaj' }).click();
+	await expect(page.getByRole('dialog')).toContainText('Wstrzymane');
+	const before = [...server.confirmed];
+
+	await page.reload();
+	await expect(page.getByRole('button', { name: /^Przerwane przesyłanie/ })).toBeVisible();
+	await choose(page, film);
+	const dialog = page.getByRole('dialog', { name: 'Ten plik nie został przesłany do końca' });
+	await expect(dialog.getByRole('button', { name: 'Wyślij od nowa' })).toBeVisible();
+	server.targets.length = 0;
+	puts = -100;
+	await dialog.getByRole('button', { name: 'Dokończ' }).click();
+	await expect(status(page)).toHaveText('Przesłano: 1', { timeout: 20_000 });
+	expect(server.targets.toSorted()).toEqual([1, 2, 3, 4].filter((part) => !before.includes(part)));
+});
+
 test('duży plik można anulować', async ({ page, isMobile }) => {
 	test.skip(isMobile, 'to samo co na komputerze, a plik ma 100 MB');
 	const server = multipart();
