@@ -463,6 +463,29 @@ it('sends as many parts at once as the server allows, up to four', async () => {
 	expect(most).toBe(4);
 });
 
+it('starts the next part while the previous ones are still being confirmed', async () => {
+	const { rpc, methods } = createRpc();
+	const confirm = methods.confirmMultipartPart.getMockImplementation()!;
+	let release!: () => void;
+	const allSent = new Promise<void>((resolve) => { release = resolve; });
+	let sent = 0;
+	methods.confirmMultipartPart.mockImplementation(async (request) => {
+		await allSent;
+		return confirm(request);
+	});
+	const put = vi.fn(async () => { if (++sent === 4) release(); });
+	const session = await controller(new MemoryStore(), rpc, { put }).start(fakeFile(), { spaceId: 'space-1' });
+	expect(session.phase).toBe('completed');
+	expect(put).toHaveBeenCalledTimes(4);
+});
+
+it('reads the part list once when nothing was sent before', async () => {
+	const { rpc, methods } = createRpc();
+	const session = await controller(new MemoryStore(), rpc).start(fakeFile(), { spaceId: 'space-1' });
+	expect(session.phase).toBe('completed');
+	expect(methods.getMultipartUpload.mock.calls.filter(([request]) => request.pageSize === 100)).toHaveLength(1);
+});
+
 it('stops after three trusted target conflict retries', async () => {
 	const store = new MemoryStore();
 	const { rpc, methods, state } = createRpc();

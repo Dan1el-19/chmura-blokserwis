@@ -532,7 +532,12 @@ export class MultipartController {
 		// Target issuance mutates the session revision, so serialize only that short RPC;
 		// the bounded data PUT and receipt lookup run concurrently after each target arrives.
 		let targetTail = Promise.resolve();
-		const issueTarget = async (expected: PersistedMultipartSession['parts'][number]) => {
+		const issueTarget = async (expected: PersistedMultipartSession['parts'][number], firstTry: boolean) => {
+			// The list was read just before the transfer, so a part that was never leased
+			// needs no second look. If another tab took it meanwhile, the server refuses.
+			const known = initialParts.get(expected.partNumber);
+			let trustKnown = firstTry && !expected.targetOperation &&
+				(!known || (known.state === MultipartPartState.MISSING && known.generation === 0n && !known.operationId));
 			let revisionConflicts = 0;
 			let release!: () => void;
 			const previous = targetTail;
@@ -542,7 +547,8 @@ export class MultipartController {
 				while (true) {
 					this.assertCurrent(session.localId, generation, signal);
 					if (fatalError) throw fatalError;
-					const latest = await this.fetchParts(session, signal, generation);
+					const latest = trustKnown ? initialParts : await this.fetchParts(session, signal, generation);
+					trustKnown = false;
 					if (fatalError) throw fatalError;
 					const observed = latest.get(expected.partNumber);
 					if (isVerifiedPart(observed, expected)) return { alreadyConfirmed: true as const };
@@ -585,7 +591,11 @@ export class MultipartController {
 						});
 					} catch (error) {
 						if (!isTrustedRevisionConflict(error)) throw error;
-						if (++revisionConflicts > 3) throw new MultipartRevisionConflictExhaustedError(error);
+						if (++revisionConflicts > 3) {
+							// Set before the queue moves on, so no other part asks for a target.
+							fatalError ??= new MultipartRevisionConflictExhaustedError(error);
+							throw fatalError;
+						}
 						const refreshed = await this.fetchParts(session, signal, generation);
 						const latestPart = refreshed.get(expected.partNumber);
 						if (isVerifiedPart(latestPart, expected)) return { alreadyConfirmed: true as const };
@@ -642,16 +652,35 @@ export class MultipartController {
 		let fatalError: unknown;
 		let providerFailure: UploadTargetError | undefined;
 		const providerFailureParts = new Set<number>();
-		const worker = async () => {
+		const parallel = Math.min(MAX_MULTIPART_PARALLEL_PARTS, Math.max(1, session.maxParallelParts ?? 2));
+		// A slot covers the target and the PUT. It is free as soon as the bytes are stored,
+		// so the next part does not wait for the confirmation of the previous one.
+		let freeSlots = parallel;
+		const waiting: (() => void)[] = [];
+		const takeSlot = async (slot: { held: boolean }) => {
+			if (freeSlots > 0) freeSlots--;
+			else await new Promise<void>((resolve) => { waiting.push(resolve); });
+			slot.held = true;
+		};
+		const freeSlot = (slot: { held: boolean }) => {
+			if (!slot.held) return;
+			slot.held = false;
+			const next = waiting.shift();
+			if (next) next();
+			else freeSlots++;
+		};
+		const worker = async (slot: { held: boolean }) => {
 			while (!fatalError) {
 				const expected = pending[nextIndex++];
 				if (!expected) return;
 				let completed = false;
 				let lastError: unknown;
 				for (let retry = 0; retry < this.maxPartRetries && !completed; retry++) {
+					if (!slot.held) await takeSlot(slot);
+					if (fatalError) return;
 					this.assertCurrent(session.localId, generation, signal);
 					try {
-						const issued = await issueTarget(expected);
+						const issued = await issueTarget(expected, retry === 0);
 						if (issued.alreadyConfirmed) { completed = true; break; }
 						const start = (expected.partNumber - 1) * session.partSizeBytes;
 						const blob = file!.slice(start, start + expected.sizeBytes);
@@ -659,6 +688,7 @@ export class MultipartController {
 						await this.put(blob, issued.target.url, issued.target.headers, signal, (loaded, total, atHome = false) => {
 							this.reportProgress(session.localId, expected.partNumber, loaded, total, false, atHome);
 						});
+						freeSlot(slot);
 						this.assertCurrent(session.localId, generation, signal);
 						const confirm = await this.options.rpc.confirmMultipartPart({
 							uploadId: session.uploadId!, attemptId: session.attemptId ?? '',
@@ -693,11 +723,12 @@ export class MultipartController {
 					}
 				}
 				if (!completed) throw lastError ?? new Error('Multipart part failed.');
+				freeSlot(slot);
 			}
 		};
-		const parallel = Math.min(MAX_MULTIPART_PARALLEL_PARTS, Math.max(1, session.maxParallelParts ?? 2));
-		const workers = Array.from({ length: Math.min(parallel, pending.length) }, async () => {
-			try { await worker(); } catch (error) { fatalError ??= error; }
+		const workers = Array.from({ length: Math.min(parallel * 2, pending.length) }, async () => {
+			const slot = { held: false };
+			try { await worker(slot); } catch (error) { fatalError ??= error; } finally { freeSlot(slot); }
 		});
 		await Promise.all(workers);
 		if (fatalError) {
