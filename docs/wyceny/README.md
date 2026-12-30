@@ -8,7 +8,7 @@ Głównym wzorcem wizualnym generatora jest [wzor-glowny.pdf](wzor-glowny.pdf), 
 - Główny wariant pokazuje sekcję „Wycena”, sumę brutto, a poniżej sekcję „Zakres”. Nagłówki sekcji mają jasne tło i pomarańczowy akcent z lewej.
 - Pozycje zawierają nazwę, opcjonalny krótki opis, ilość × cenę brutto i wartość brutto. Przy mnożniku nie pokazujemy jednostki; waluta pozostaje przy kwocie.
 - Zakres zawiera rzeczowe, krótkie sekcje wynikające z danych wyceny. Nie dopisujemy parametrów, czynności, warunków, gwarancji ani terminów, które nie zostały podane. Nie powtarzamy opisów tylko po to, aby wypełnić przestrzeń.
-- Stopka ma trzy części: po lewej nazwa spółki, wspólnicy i NIP; po prawej telefon, e-mail i strona internetowa w osobnych wierszach; numer strony wyśrodkowany w osi X, wyrównany w pionie do pierwszego wiersza stopki. Dane w makiecie pochodzą ze starszej wyceny i przed wdrożeniem wymagają potwierdzenia.
+- Stopka ma trzy części: po lewej nazwa spółki, wspólnicy i NIP; po prawej telefon, e-mail i strona internetowa w osobnych wierszach; numer strony wyśrodkowany w osi X, wyrównany w pionie do pierwszego wiersza stopki. Pozycje, ceny, numer i data w makiecie są zmyślone. Dane firmy w stopce przed wdrożeniem wymagają potwierdzenia.
 
 ## Zachowanie dokumentów o różnej długości
 

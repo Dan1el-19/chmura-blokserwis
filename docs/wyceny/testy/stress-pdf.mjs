@@ -11,7 +11,7 @@ const assets = '/Users/daniel/Projects/UniSourceGO/internal/quotes/assets';
 const font = (await readFile(path.join(assets, 'InterVariable.woff2'))).toString('base64');
 const logo = (await readFile(path.join(assets, 'BlokserwisLogo.png'))).toString('base64');
 const common = (await readFile(new URL('./wzor.css', import.meta.url), 'utf8')).replace('__FONT_BASE64__', font);
-const head = `<div class="header"><img class="logo" src="data:image/png;base64,${logo}"><div class="meta"><strong>W/024/2026</strong><span class="muted">21 sierpnia 2026</span></div></div>`;
+const head = `<div class="header"><img class="logo" src="data:image/png;base64,${logo}"><div class="meta"><strong>W/000/2026</strong><span class="muted">1 stycznia 2026</span></div></div>`;
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const money = value => new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' }).format(value);
 const footer = `<style>@font-face{font-family:Inter;src:url(data:font/woff2;base64,${font})}</style><div style="position:relative;width:100%;margin:0 19mm;padding-top:3mm;border-top:1px solid #dfe3e6;font-family:Arial,sans-serif;font-size:9.86px;line-height:1.65;color:#697681;display:flex;justify-content:space-between"><div><b>BLOKSERWIS S.C.</b><br>Michał Łodyga, Radosław Beska<br>NIP 7272869572</div><div style="position:absolute;left:50%;transform:translateX(-50%);top:3mm"><b><span class="pageNumber"></span> / <span class="totalPages"></span></b></div><div style="text-align:right">+48 731 188 655<br>biuro@blokserwis.pl<br>blokserwis.pl</div></div>`;
@@ -68,7 +68,7 @@ if (!boundary) throw new Error('No single-page boundary found.');
 const cases = [
   ['01-odniesienie', data(5)],
   ['02-granica-strony', data(boundary)],
-  ['03-dlugie-nazwy', data(8, { long: true, title: 'Monitoring budynku administracyjnego i części magazynowej przy ul. Piotrkowskiej 44 w Łodzi' })],
+  ['03-dlugie-nazwy', data(8, { long: true, title: 'Monitoring budynku administracyjnego i części magazynowej przy ul. Przykładowej 12 w Miastku' })],
   ['04-rozbudowany-zakres', data(5, { scope: Array.from({ length: 8 }, (_, i) => [`${scopes[i % 3][0]} - strefa ${i + 1}`, scopes[i % 3][1] + ' ' + scopes[(i + 1) % 3][1]]) })],
   ['05-duze-kwoty', data(5, { large: true })],
   ['06-trzydziesci-pozycji', data(30)],

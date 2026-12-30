@@ -1,7 +1,7 @@
 import { data as sample, scopes } from './fixtures.mjs';
 import { pathToFileURL } from 'node:url';
 
-const title = 'Monitoring budynku administracyjnego i części magazynowej przy ul. Piotrkowskiej 44 w Łodzi';
+const title = 'Monitoring budynku administracyjnego i części magazynowej przy ul. Przykładowej 12 w Miastku';
 export const prototypeCases = [
   sample(5), sample(7), sample(8,{long:true,title}),
   sample(5,{scope:Array.from({length:8},(_,i)=>[`${scopes[i%3][0]} - strefa ${i+1}`,scopes[i%3][1]+' '+scopes[(i+1)%3][1]])}),
