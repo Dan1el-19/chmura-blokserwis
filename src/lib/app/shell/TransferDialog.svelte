@@ -96,6 +96,7 @@
 		{#key conflict.id}
 			<ConflictDialog
 				task={conflict}
+				upload={manager.conflictUpload(conflict)}
 				choose={(choice) => void manager.resolveConflict(conflict.id, choice)}
 				onclose={() => (postponed = [...postponed, conflict.id])}
 			/>
