@@ -4,9 +4,11 @@ import type { HomeNetworkRoute } from './gen/unisourcecfl/storage/v1/storage_pb.
 type Route = Pick<HomeNetworkRoute, 'origin' | 'publicOrigin'>;
 
 const STORED = 'unisource-cloud:home-network';
-const PROBE_MS = 1_000;
+const PROBE_MS = 2_000;
 /** The browser may first ask the person, and the check waits for the answer. */
 const ASK_MS = 60_000;
+/** Files are waiting to be sent, so they do not wait long for the answer. */
+const ASK_BEFORE_SENDING_MS = 15_000;
 const FRESH_MS = 30_000;
 /** One broken request must not send the rest of a large file through the tunnel. */
 const RETURN_MS = 10_000;
@@ -17,6 +19,9 @@ const RETURN_MS = 10_000;
  */
 export class HomeNetwork {
 	#reached?: { route: Route; at: number };
+	/** Consent for one visit still reads as `prompt`, so a request that got through counts as consent in this page. */
+	#allowed = false;
+	#asked = false;
 	#changed?: () => void;
 	#return?: ReturnType<typeof setTimeout>;
 	#subscribe = createSubscriber((update) => {
@@ -33,7 +38,20 @@ export class HomeNetwork {
 	/** Asks for consent when needed, so call it only for something the person has just clicked. */
 	async connect(route: Route): Promise<boolean> {
 		const reached = await this.#probe(route, ASK_MS);
-		if (reached) localStorage.setItem(STORED, JSON.stringify({ origin: route.origin, publicOrigin: route.publicOrigin }));
+		if (reached) remember(route);
+		return reached;
+	}
+
+	/** Before files chosen by the person are sent to this server. Asks at most once in a page, so it does not get in the way outside home. */
+	async enter(route: Route | undefined): Promise<boolean> {
+		if (await this.check()) return true;
+		if (!route || this.#asked) return false;
+		const consent = await localNetworkConsent();
+		// With consent the check above was enough, unless this browser has never looked for the server.
+		if (consent === 'denied' || (consent !== 'prompt' && stored())) return false;
+		this.#asked = true;
+		const reached = await this.#probe(route, consent === 'granted' ? PROBE_MS : ASK_BEFORE_SENDING_MS);
+		if (reached) remember(route);
 		return reached;
 	}
 
@@ -43,7 +61,7 @@ export class HomeNetwork {
 		if (!route) return false;
 		if (this.#reached && Date.now() - this.#reached.at < FRESH_MS) return true;
 		const consent = await localNetworkConsent();
-		if (consent === 'prompt' || consent === 'denied') {
+		if (consent === 'denied' || (consent === 'prompt' && !this.#allowed)) {
 			this.#set(undefined);
 			return false;
 		}
@@ -84,9 +102,14 @@ export class HomeNetwork {
 			(response) => response.ok,
 			() => false
 		);
+		if (ok) this.#allowed = true;
 		this.#set(ok ? { route, at: Date.now() } : undefined);
 		return ok;
 	}
+}
+
+function remember({ origin, publicOrigin }: Route): void {
+	localStorage.setItem(STORED, JSON.stringify({ origin, publicOrigin }));
 }
 
 function stored(): Route | undefined {

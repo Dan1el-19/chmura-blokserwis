@@ -81,11 +81,12 @@ export class Transfers {
 			const { maxUploadBytes, canManage } = await this.#loadLimits();
 			// Only an administrator sees the choice, so one saved earlier by someone else must not stay in force.
 			const mode = canManage ? readUploadMode(this.#account.userId) : UploadMode.AUTO;
-			if (mode === UploadMode.RUSTFS && !(await this.#serverMayAnswer())) {
+			const direct = mode === UploadMode.RUSTFS ? await this.#directStatus() : undefined;
+			if (direct?.available === false) {
 				this.#toasts.show('Serwer jest nieosiągalny, więc Direct nie działa. Zmień miejsce zapisu na Auto lub R2 albo spróbuj później.');
 				return;
 			}
-			if (mode === UploadMode.RUSTFS) await homeNetwork.check();
+			if (mode === UploadMode.RUSTFS) await homeNetwork.enter(direct?.homeNetwork);
 			await this.manager.addChecked(
 				files,
 				{ spaceId: target.spaceId, parentId: target.folderId || undefined, label: target.label, mode },
@@ -111,12 +112,9 @@ export class Transfers {
 		this.#multipart.setAccountId('signed-out');
 	}
 
-	/** False only when the state is known; otherwise starting the upload tells. */
-	async #serverMayAnswer(): Promise<boolean> {
-		return this.#client.fetchQuery(directUploadOptions(this.#account)).then(
-			({ available }) => available,
-			() => true
-		);
+	/** Nothing when the state is not known; then starting the upload tells. */
+	async #directStatus() {
+		return this.#client.fetchQuery(directUploadOptions(this.#account)).catch(() => undefined);
 	}
 
 	async #loadLimits() {

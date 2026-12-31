@@ -43,6 +43,37 @@ it('pamięta drogę po przeładowaniu, a poza domem wraca do tunelu', async () =
 	expect(later.address(file)).toBe(file);
 });
 
+it('przed wysłaniem pyta w nowej przeglądarce, ale tylko raz', async () => {
+	consent('prompt');
+	server.mockRejectedValue(new TypeError('Failed to fetch'));
+	const home = new HomeNetwork();
+	expect(await home.enter(route)).toBe(false);
+	expect(await home.enter(route)).toBe(false);
+	expect(server).toHaveBeenCalledTimes(1);
+	server.mockImplementation(async () => new Response());
+	const next = new HomeNetwork();
+	expect(await next.enter(route)).toBe(true);
+	expect(next.address(file)).toBe(fileAtHome);
+});
+
+it('nie pyta przed wysłaniem, gdy dostęp odebrano albo serwer nie podał drogi', async () => {
+	expect(await new HomeNetwork().enter(undefined)).toBe(false);
+	consent('denied');
+	expect(await new HomeNetwork().enter(route)).toBe(false);
+	expect(server).not.toHaveBeenCalled();
+});
+
+it('zgoda na jedną wizytę wystarcza do końca tej wizyty', async () => {
+	consent('prompt');
+	const home = new HomeNetwork();
+	await home.connect(route);
+	vi.useFakeTimers({ now: Date.now() + 60_000, toFake: ['Date'] });
+	expect(await home.check()).toBe(true);
+	home.failed();
+	expect(await home.check()).toBe(true);
+	expect(await new HomeNetwork().check()).toBe(false);
+});
+
 it('po udanym wysłaniu nie sprawdza drogi od nowa', async () => {
 	const home = new HomeNetwork();
 	await home.connect(route);
