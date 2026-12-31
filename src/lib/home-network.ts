@@ -58,7 +58,12 @@ export class HomeNetwork {
 		return target.origin === route.publicOrigin ? route.origin + target.pathname + target.search : url;
 	}
 
-	/** From now on everything goes through the tunnel, until the next check, which also comes by itself a moment later. */
+	/** An answer to an upload says as much as a check, which could wait too long while parts hold every connection. */
+	worked(): void {
+		if (this.#reached) this.#reached.at = Date.now();
+	}
+
+	/** From now on everything go through the tunnel, until the next check, which also comes by itself a moment later. */
 	failed(): void {
 		this.#set(undefined);
 		clearTimeout(this.#return);

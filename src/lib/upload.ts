@@ -103,6 +103,7 @@ export function uploadToTarget(
 		};
 		request.onload = () => {
 			finish();
+			if (address !== url) homeNetwork.worked();
 			if (request.status >= 200 && request.status < 300) resolve();
 			else reject(new UploadTargetError(request.status, request.responseText));
 		};

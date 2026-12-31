@@ -5,7 +5,10 @@ export const MULTIPART_PART_BYTES = 32 * 1024 * 1024;
 export const MAX_MULTIPART_PARTS = Math.ceil(
 	MAX_MULTIPART_FILE_BYTES / MULTIPART_PART_BYTES
 );
-export const MAX_MULTIPART_PARALLEL_PARTS = 4;
+/** Straight to the server at home. A browser opens at most six connections to one server. */
+export const MAX_MULTIPART_PARALLEL_PARTS = 6;
+/** Over the internet: more parts would share the same slow link and each would take longer than the gateway waits. */
+export const MULTIPART_PARALLEL_PARTS_AWAY = 4;
 export const MULTIPART_PROTOCOL_V1 = 'MULTIPART_V1';
 export const FINGERPRINT_ALGORITHM = 'file-part-fingerprint-v1';
 
@@ -79,7 +82,6 @@ export function canCreateMultipartUpload(
 		capabilities.protocol === MULTIPART_PROTOCOL_V1 &&
 		capabilities.partSizeBytes === BigInt(MULTIPART_PART_BYTES) &&
 		capabilities.maxParallelParts > 0 &&
-		capabilities.maxParallelParts <= MAX_MULTIPART_PARALLEL_PARTS &&
 		Number.isSafeInteger(sizeBytes) &&
 		sizeBytes > MAX_UPLOAD_BYTES &&
 		sizeBytes <= MAX_MULTIPART_FILE_BYTES &&
