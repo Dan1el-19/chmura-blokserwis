@@ -58,7 +58,7 @@ test.describe('lista', () => {
 		await page.setViewportSize({ width: 360, height: 640 });
 		await open(page, '/wyceny', new FakeQuotes([
 			quote('q1', {}, { title: 'Rampa' }),
-			quote('q2', { number: 'W/013/2026', currentRevision: 1n }, { title: 'Monitoring parkingu i sześciu klatek schodowych', client: 'Wspólnota Mieszkaniowa Zgierska 210', lines: [line('Panel', '1', '1234567,89')] }),
+			quote('q2', { number: 'W/013/2026', currentRevision: 1n }, { title: 'Monitoring parkingu i sześciu klatek schodowych', client: 'Wspólnota Mieszkaniowa Testowa 210', lines: [line('Panel', '1', '1234567,89')] }),
 			quote('q3', {}, { title: 'Brama', client: '', lines: [] }),
 			...Array.from({ length: 12 }, (_, index) => quote(`r${index}`))
 		]));

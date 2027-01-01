@@ -45,7 +45,7 @@ const css = `
   .footer{font-family:Arial,sans-serif}
   .footer b{font-weight:700}
 `;
-const head = `<div class="header"><img class="logo" src="data:image/png;base64,${logo}"><div class="meta"><strong>W/024/2026</strong><span class="muted">21 sierpnia 2026</span></div></div>`;
+const head = `<div class="header"><img class="logo" src="data:image/png;base64,${logo}"><div class="meta"><strong>W/000/2026</strong><span class="muted">1 stycznia 2026</span></div></div>`;
 const band = title => `<h2>${title}</h2>`;
 const tableHead = '<div class="table-head"><span>POZYCJA</span><span>ILOŚĆ I CENA BRUTTO</span><span>WARTOŚĆ BRUTTO</span></div>';
 const intro = d => `<div class="intro-block">${head}<div class="title"><h1>${esc(d.title)}</h1></div></div>`;
@@ -203,7 +203,7 @@ async function render(d, candidate) {
   return { geometry, buffer:await page.pdf({printBackground:true,preferCSSPageSize:true,tagged:true}) };
 }
 
-const longTitle = 'Monitoring budynku administracyjnego i części magazynowej przy ul. Piotrkowskiej 44 w Łodzi';
+const longTitle = 'Monitoring budynku administracyjnego i części magazynowej przy ul. Przykładowej 12 w Miastku';
 const cases = [
   ['01-odniesienie', data(5)],
   ['02-granica-strony', data(7)],
